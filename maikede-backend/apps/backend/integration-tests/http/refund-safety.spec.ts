@@ -91,6 +91,34 @@ medusaIntegrationTestRunner({
         expect(JSON.stringify(completed.data)).not.toMatch(/rf1\.|attempt_id|idempotency_key/)
       })
 
+      it("retains a lost refund response and reconciles only from matching read-only evidence", async () => {
+        const payment = await capturedPayPalPayment(getContainer())
+        const prepare = () => api.post("/admin/refund-intents", {
+          payment_id: payment.id, business_key: randomUUID(), amount: "5.00",
+        }, { headers, validateStatus: () => true })
+        const prepared = await prepare()
+        expect(prepared.status).toBe(200)
+        const id = prepared.data.intent.id
+        const path = `/admin/refund-intents/${id}`
+        const execute = () => api.post(`${path}/execute`, {}, { headers, validateStatus: () => true })
+        gateway.lostResponses.add(id)
+        const first = await execute()
+        expect(first.status).toBe(200)
+        expect(first.data.intent.status).toBe("unknown")
+        expect((await execute()).data.intent.status).toBe("unknown")
+        expect((await prepare()).status).toBe(409)
+        const writes = gateway.refundWrites.filter(({ invoice }) => invoice === id)
+        expect(writes).toHaveLength(1)
+        const bad = await api.post(`${path}/reconcile`, { refund_id: "fixture-unrelated-refund" }, { headers, validateStatus: () => true })
+        expect(bad.status).toBe(409)
+        expect((await prepare()).status).toBe(409)
+        const result = await api.post(`${path}/reconcile`, { refund_id: writes[0].id }, { headers, validateStatus: () => true })
+        expect(result.status).toBe(200)
+        expect(result.data.intent).toMatchObject({ status: "succeeded", external_refund_id: writes[0].id })
+        expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
+        expect(gateway.refundReads.filter((refundId) => refundId === writes[0].id).length).toBeGreaterThan(0)
+      })
+
       it("cancels a generated native order with no payment collections", async () => {
         const orders = getContainer().resolve(Modules.ORDER)
         const original = await orders.createOrders({ currency_code: "usd" })
