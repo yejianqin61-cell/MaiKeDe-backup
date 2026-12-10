@@ -32,7 +32,7 @@ export function validateLocalDockerEndpoint(endpoint) {
   return endpoint
 }
 
-export function buildIsolatedTestEnv(parent, target, name) {
+export function buildIsolatedTestEnv(parent, target, name, { framework = false } = {}) {
   if (!/^maikede_test_refund_[a-f0-9]{24}$/.test(name)) throw new Error("Invalid owned test database name")
   if (!target || !["127.0.0.1", "::1"].includes(target.host) || target.database !== "postgres" ||
     !Number.isInteger(target.port) || target.port < 1 || target.port > 65535 || typeof target.user !== "string" || typeof target.password !== "string") {
@@ -51,7 +51,7 @@ export function buildIsolatedTestEnv(parent, target, name) {
     MAIKEDE_TEST_ISOLATED: "1",
     MAIKEDE_TEST_DB_NAME: name,
     DATABASE_URL: url.href,
-    DB_HOST: target.host,
+    DB_HOST: framework ? "localhost" : target.host,
     DB_PORT: String(target.port),
     DB_USERNAME: target.user,
     DB_PASSWORD: target.password,

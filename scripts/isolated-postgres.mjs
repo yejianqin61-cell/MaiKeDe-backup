@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { execFileSync, spawnSync } from "node:child_process"
+import { lookup } from "node:dns/promises"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
@@ -108,7 +109,14 @@ async function main() {
     } else {
       if (suite === "generate-refund") cleanupDatabase = await createOwnedDatabase(maintenance, name)
       else await assertFreshDatabases(maintenance, name)
-      const env = buildIsolatedTestEnv(process.env, target, name)
+      const framework = suite === "module" || suite === "http"
+      if (framework) {
+        const entries = await lookup("localhost", { all: true })
+        if (!entries.some(({ address }) => address === target.host) || entries.some(({ address }) => !["127.0.0.1", "::1"].includes(address))) {
+          throw new Error("Medusa test localhost must resolve only to loopback and include the owned endpoint")
+        }
+      }
+      const env = buildIsolatedTestEnv(process.env, target, name, { framework })
       const child = spawnSync(process.execPath, command.args, { cwd: backend, env, stdio: "inherit", windowsHide: true, timeout: 20 * 60 * 1000 })
       report.exitCode = child.status === 0 && !child.error && !child.signal ? 0 : child.status || 1
       if (child.error) report.error = child.error.code || "CHILD_ERROR"
