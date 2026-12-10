@@ -11,20 +11,22 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const backend = path.join(root, "maikede-backend/apps/backend")
 const require = createRequire(path.join(backend, "package.json"))
 const { Client } = require("pg")
-const modes = new Set(["probe", "failure-probe", "module", "http", "generate-refund"])
+const frameworkSuites = new Set(["module", "http", "review-http"])
+const modes = new Set(["probe", "failure-probe", ...frameworkSuites, "generate-refund"])
 const argv = process.argv.slice(2)
 const suite = argv.length === 0 ? "probe" : argv[0]?.replace(/^--suite=/, "")
 
 function suiteCommand(mode) {
   if (mode === "module") return { required: "src/modules/refund-safety/__tests__/service.integration.spec.ts", args: ["scripts/run-jest-tests.js", "integration:modules", "--runTestsByPath", "src/modules/refund-safety/__tests__/service.integration.spec.ts"] }
   if (mode === "http") return { required: "integration-tests/http/refund-safety.spec.ts", args: ["scripts/run-jest-tests.js", "integration:http", "--runTestsByPath", "integration-tests/http/refund-safety.spec.ts"] }
+  if (mode === "review-http") return { required: "integration-tests/http/review-delivery.spec.ts", args: ["scripts/run-jest-tests.js", "integration:http", "--runTestsByPath", "integration-tests/http/review-delivery.spec.ts"] }
   if (mode === "generate-refund") return { required: "src/modules/refund-safety/index.ts", args: ["../../node_modules/@medusajs/cli/cli.js", "db:generate", "refund_safety"] }
   return null
 }
 
 async function main() {
   if (argv.length > 1 || (argv.length && !argv[0].startsWith("--suite=")) || !modes.has(suite)) {
-    console.error("Usage: node scripts/isolated-postgres.mjs [--suite=probe|failure-probe|module|http|generate-refund]")
+    console.error("Usage: node scripts/isolated-postgres.mjs [--suite=probe|failure-probe|module|http|review-http|generate-refund]")
     return 2
   }
   const id = randomBytes(12).toString("hex")
@@ -37,7 +39,7 @@ async function main() {
   let container
   let cleanupDatabase
   try {
-    if (process.env.MAIKEDE_TEST_DATABASE_URL && ["module", "http"].includes(suite)) throw new Error("Framework suites require an owned disposable Docker instance")
+    if (process.env.MAIKEDE_TEST_DATABASE_URL && frameworkSuites.has(suite)) throw new Error("Framework suites require an owned disposable Docker instance")
     if (command && !existsSync(path.join(backend, command.required))) throw new Error("Requested refund integration suite is not delivered yet")
     if (process.env.MAIKEDE_TEST_DATABASE_URL) {
       target = validateTestDatabaseTarget(process.env.MAIKEDE_TEST_DATABASE_URL, process.env.MAIKEDE_TEST_DATABASE_OWNED)
@@ -109,7 +111,7 @@ async function main() {
     } else {
       if (suite === "generate-refund") cleanupDatabase = await createOwnedDatabase(maintenance, name)
       else await assertFreshDatabases(maintenance, name)
-      const framework = suite === "module" || suite === "http"
+      const framework = frameworkSuites.has(suite)
       if (framework) {
         const entries = await lookup("localhost", { all: true })
         if (!entries.some(({ address }) => address === target.host) || entries.some(({ address }) => !["127.0.0.1", "::1"].includes(address))) {

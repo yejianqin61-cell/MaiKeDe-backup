@@ -1,0 +1,85 @@
+import { randomUUID } from "node:crypto"
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { Modules, ProductStatus } from "@medusajs/framework/utils"
+import { createApiKeysWorkflow, createSalesChannelsWorkflow, linkSalesChannelsToApiKeyWorkflow, setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+
+if (process.env.MAIKEDE_TEST_ISOLATED !== "1" || !/^maikede_test_refund_[a-f0-9]{24}$/.test(process.env.MAIKEDE_TEST_DB_NAME ?? "")) {
+  throw new Error("Run the review HTTP suite through the isolated PostgreSQL harness.")
+}
+
+jest.setTimeout(120_000)
+
+async function createCustomer(container: MedusaContainer) {
+  const email = `review-${randomUUID()}@example.invalid`
+  const password = randomUUID()
+  const customer = await container.resolve(Modules.CUSTOMER).createCustomers({ email, has_account: true })
+  const registered = await container.resolve(Modules.AUTH).register("emailpass", { body: { email, password } })
+  if (!registered.success || !registered.authIdentity) throw new Error("Failed to register isolated customer fixture.")
+  await setAuthAppMetadataWorkflow(container).run({
+    input: { authIdentityId: registered.authIdentity.id, actorType: "customer", value: customer.id },
+  })
+  return { id: customer.id, email, password }
+}
+
+medusaIntegrationTestRunner({
+  dbName: process.env.MAIKEDE_TEST_DB_NAME,
+  testSuite: ({ api, getContainer }) => {
+    describe("product review delivery", () => {
+      it("lets only the verified buyer publish a review without exposing customer identity", async () => {
+        const container = getContainer()
+        const { result: [channel] } = await createSalesChannelsWorkflow(container).run({
+          input: { salesChannelsData: [{ name: "Isolated review channel" }] },
+        })
+        const { result: [key] } = await createApiKeysWorkflow(container).run({
+          input: { api_keys: [{ title: "Isolated reviews", type: "publishable", created_by: "" }] },
+        })
+        await linkSalesChannelsToApiKeyWorkflow(container).run({ input: { id: key.id, add: [channel.id] } })
+        const headers = { "x-publishable-api-key": key.token }
+        const product = await container.resolve(Modules.PRODUCT).createProducts({
+          title: "Isolated review product", status: ProductStatus.PUBLISHED,
+        })
+        const differentProduct = await container.resolve(Modules.PRODUCT).createProducts({
+          title: "Unrelated review product", status: ProductStatus.PUBLISHED,
+        })
+        const buyer = await createCustomer(container)
+        const other = await createCustomer(container)
+        const order = await container.resolve(Modules.ORDER).createOrders({
+          currency_code: "usd", customer_id: buyer.id, sales_channel_id: channel.id,
+          items: [{ title: product.title, product_id: product.id, quantity: 1, unit_price: 19 }],
+        })
+        const login = async (customer: typeof buyer) => {
+          const { data } = await api.post("/auth/customer/emailpass", { email: customer.email, password: customer.password })
+          expect(typeof data.token).toBe("string")
+          return { ...headers, authorization: `Bearer ${data.token}` }
+        }
+        const buyerHeaders = await login(buyer)
+        const otherHeaders = await login(other)
+        const path = `/store/products/${product.id}/reviews`
+        const body = { product_id: product.id, rating: 2, title: "Fixture rating", content: "Fixture review text", images: [] }
+        const submit = (requestHeaders: Record<string, string>, payload: Record<string, unknown> = body) =>
+          api.post(path, payload, { headers: requestHeaders, validateStatus: () => true })
+
+        const created = await submit(buyerHeaders)
+        expect(created.status).toBe(201)
+        expect(typeof created.data.review.id).toBe("string")
+        expect((await submit(headers)).status).toBe(401)
+        expect((await submit(otherHeaders)).status).toBe(403)
+        expect((await submit({ ...otherHeaders, "x-customer-id": buyer.id })).status).toBe(401)
+        expect((await submit(otherHeaders, { ...body, customer_id: buyer.id })).status).toBe(400)
+        expect((await submit(buyerHeaders, { ...body, product_id: "prod_wrong" })).status).toBe(400)
+
+        const listed = await api.get(path, { headers })
+        expect(listed.data).toMatchObject({ count: 1, average_rating: 2, flagged_count: 1 })
+        expect(listed.data.reviews).toEqual([expect.objectContaining({
+          id: created.data.review.id, product_id: product.id, rating: 2, author_name: "Verified buyer", flagged: true,
+        })])
+        const unrelated = await api.get(`/store/products/${differentProduct.id}/reviews`, { headers })
+        expect(unrelated.data).toMatchObject({ reviews: [], count: 0, average_rating: null, flagged_count: 0 })
+        for (const privateValue of [buyer.id, buyer.email, other.id, other.email, order.id]) {
+          expect(JSON.stringify(listed.data)).not.toContain(privateValue)
+        }
+      })
+    })
+  },
+})
