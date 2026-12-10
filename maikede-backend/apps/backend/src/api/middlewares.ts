@@ -1,7 +1,7 @@
 import { authenticate, authorize, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
-import { prepareRefundIntentBody } from "./admin/refund-intents/contract"
+import { emptyRefundIntentBody, prepareRefundIntentBody } from "./admin/refund-intents/contract"
 import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation } from "./admin/refund-safety"
 import { requireOwnCustomer } from "./auth/customer-author"
 import { optionalCustomer } from "./store/questions/optional-customer"
@@ -35,6 +35,11 @@ export default defineMiddlewares({
         authorizeRefundMutation,
         validateAndTransformBody(prepareRefundIntentBody),
       ],
+    },
+    {
+      matcher: "/admin/refund-intents/:id/execute",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), authorizeRefundMutation, validateAndTransformBody(emptyRefundIntentBody)],
     },
     {
       matcher: "/admin/payments/:id/refund",

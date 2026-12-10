@@ -10,6 +10,8 @@ export const prepareRefundIntentBody = z.strictObject({
   note: z.string().trim().max(500).optional(),
 })
 
+export const emptyRefundIntentBody = z.strictObject({})
+
 export type PrepareRefundIntentBody = z.infer<typeof prepareRefundIntentBody>
 
 export function refundActor(req: AuthenticatedMedusaRequest): string {
