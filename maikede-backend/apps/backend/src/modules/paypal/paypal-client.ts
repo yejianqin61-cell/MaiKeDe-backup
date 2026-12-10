@@ -56,9 +56,15 @@ export class PayPalRestClient {
   protected readonly options: PayPalProviderOptions
   protected readonly fetchImpl: typeof fetch
   protected tokenCache?: { token: string; expires_at: number }
+  protected readonly requestTimeoutMs: number
 
   constructor(options: PayPalProviderOptions) {
     this.options = options ?? {}
+    const timeout = this.options.request_timeout_ms ?? 10000
+    if (!Number.isSafeInteger(timeout) || timeout < 10 || timeout > 60000) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal request timeout must be an integer between 10 and 60000 ms.")
+    }
+    this.requestTimeoutMs = timeout
     this.fetchImpl = this.options.fetch_impl ?? fetch.bind(globalThis)
   }
 
@@ -83,6 +89,37 @@ export class PayPalRestClient {
     }
   }
 
+  protected async fetchBody(url: string, init: RequestInit): Promise<{ response: Response; body: unknown }> {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let timedOut = false
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true
+        controller.abort()
+        reject(new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0, undefined))
+      }, this.requestTimeoutMs)
+    })
+    const operation = (async () => {
+      const response = await this.fetchImpl(url, { ...init, signal: controller.signal })
+      const body = await this.parseBody(response)
+      return { response, body }
+    })()
+    try {
+      return await Promise.race([operation, deadline])
+    } catch (error) {
+      if (timedOut) {
+        throw new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0, undefined)
+      }
+      if (error instanceof PayPalApiError) {
+        throw error
+      }
+      throw new PayPalApiError("PayPal network request failed before a verified response.", 0, undefined)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   protected async getAccessToken(): Promise<string> {
     this.assertCredentials()
     const now = Date.now()
@@ -93,7 +130,7 @@ export class PayPalRestClient {
     const basic = Buffer.from(
       `${this.options.client_id}:${this.options.client_secret}`
     ).toString("base64")
-    const res = await this.fetchImpl(`${this.baseUrl}/v1/oauth2/token`, {
+    const { response: res, body } = await this.fetchBody(`${this.baseUrl}/v1/oauth2/token`, {
       method: "POST",
       headers: {
         Authorization: `Basic ${basic}`,
@@ -101,7 +138,6 @@ export class PayPalRestClient {
       },
       body: "grant_type=client_credentials",
     })
-    const body = await this.parseBody(res)
     if (!res.ok) {
       throw new PayPalApiError(
         `PayPal OAuth token request failed with status ${res.status}`,
@@ -146,7 +182,7 @@ export class PayPalRestClient {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal POST requires an idempotency request ID.")
     }
     const token = await this.getAccessToken()
-    const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
+    const { response: res, body: parsed } = await this.fetchBody(`${this.baseUrl}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -155,7 +191,6 @@ export class PayPalRestClient {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-    const parsed = await this.parseBody(res)
     if (!res.ok) {
       throw new PayPalApiError(
         `PayPal ${method} ${path} failed with status ${res.status}`,

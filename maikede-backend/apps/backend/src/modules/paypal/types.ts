@@ -20,6 +20,7 @@ export interface PayPalProviderOptions {
   environment?: PayPalEnvironment | string
   return_url?: string
   cancel_url?: string
+  request_timeout_ms?: number
   /**
    * Overridable fetch implementation. Unit tests inject a mock here so no
    * real HTTP call is ever made; production always uses the global fetch.

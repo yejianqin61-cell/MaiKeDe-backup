@@ -82,6 +82,9 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
   }
 
   static validateOptions(options: PayPalProviderOptions): void {
+    if (options.request_timeout_ms !== undefined && (!Number.isSafeInteger(options.request_timeout_ms) || options.request_timeout_ms < 10 || options.request_timeout_ms > 60000)) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal request timeout must be an integer between 10 and 60000 ms.")
+    }
     // Credentials may legitimately be absent (sandbox pre-integration / CI
     // without secrets) — only malformed values are rejected here.
     if (
