@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { assertFreshDatabases, buildIsolatedTestEnv, createOwnedDatabaseName, validateLocalDockerEndpoint, validateTestDatabaseTarget } from "./test-database.mjs"
+import { assertFreshDatabases, buildIsolatedTestEnv, cleanupOwnedContainer, createOwnedDatabase, createOwnedDatabaseName, validateLocalDockerEndpoint, validateTestDatabaseTarget } from "./test-database.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const backend = path.join(root, "maikede-backend/apps/backend")
@@ -34,9 +34,9 @@ async function main() {
   let target
   let docker
   let container
-  let verifiedFresh = false
-  let mayHaveCreatedDatabase = false
+  let cleanupDatabase
   try {
+    if (process.env.MAIKEDE_TEST_DATABASE_URL && ["module", "http"].includes(suite)) throw new Error("Framework suites require an owned disposable Docker instance")
     if (command && !existsSync(path.join(backend, command.required))) throw new Error("Requested refund integration suite is not delivered yet")
     if (process.env.MAIKEDE_TEST_DATABASE_URL) {
       target = validateTestDatabaseTarget(process.env.MAIKEDE_TEST_DATABASE_URL, process.env.MAIKEDE_TEST_DATABASE_OWNED)
@@ -63,8 +63,11 @@ async function main() {
       container = { name: `maikede-refund-${id}`, nonce: id }
       report.container = container.name
       const password = randomBytes(24).toString("hex")
-      docker("start", ["run", "--detach", "--rm", "--pull=never", "--name", container.name, "--label", "com.maikede.quality=refund-safety", "--label", `com.maikede.quality.run=${id}`, "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER", "--env", "POSTGRES_PASSWORD", "--env", "POSTGRES_DB", "postgres:16-alpine"], { POSTGRES_USER: "maikede_test", POSTGRES_PASSWORD: password, POSTGRES_DB: "postgres" })
-      const published = docker("port inspection", ["port", container.name, "5432/tcp"])
+      const createdContainerId = docker("start", ["run", "--detach", "--rm", "--pull=never", "--name", container.name, "--label", "com.maikede.quality=refund-safety", "--label", `com.maikede.quality.run=${id}`, "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER", "--env", "POSTGRES_PASSWORD", "--env", "POSTGRES_DB", "postgres:16-alpine"], { POSTGRES_USER: "maikede_test", POSTGRES_PASSWORD: password, POSTGRES_DB: "postgres" })
+      if (!/^[a-f0-9]{64}$/.test(createdContainerId)) throw new Error("Docker returned an invalid immutable container id")
+      container.id = createdContainerId
+      report.containerId = container.id
+      const published = docker("port inspection", ["port", container.id, "5432/tcp"])
       const port = /^127\.0\.0\.1:([0-9]+)$/.exec(published)?.[1]
       if (!port) throw new Error("Docker did not publish an unambiguous loopback port")
       target = validateTestDatabaseTarget(`postgresql://maikede_test:${password}@127.0.0.1:${port}/postgres`, "1")
@@ -84,11 +87,8 @@ async function main() {
     if (!maintenance) throw new Error("Isolated PostgreSQL did not become ready")
     const version = await maintenance.query("SHOW server_version_num")
     if (Number(version.rows[0]?.server_version_num) < 150000) throw new Error("PostgreSQL 15 or newer is required")
-    await assertFreshDatabases(maintenance, name)
-    verifiedFresh = true
-    mayHaveCreatedDatabase = true
     if (suite === "probe" || suite === "failure-probe") {
-      await maintenance.query(`CREATE DATABASE "${name}"`)
+      cleanupDatabase = await createOwnedDatabase(maintenance, name)
       const first = new Client({ ...target, database: name, ssl: false })
       const second = new Client({ ...target, database: name, ssl: false })
       try {
@@ -106,7 +106,8 @@ async function main() {
       }
       report.exitCode = suite === "failure-probe" ? 7 : 0
     } else {
-      if (suite === "generate-refund") await maintenance.query(`CREATE DATABASE "${name}"`)
+      if (suite === "generate-refund") cleanupDatabase = await createOwnedDatabase(maintenance, name)
+      else await assertFreshDatabases(maintenance, name)
       const env = buildIsolatedTestEnv(process.env, target, name)
       const child = spawnSync(process.execPath, command.args, { cwd: backend, env, stdio: "inherit", windowsHide: true, timeout: 20 * 60 * 1000 })
       report.exitCode = child.status === 0 && !child.error && !child.signal ? 0 : child.status || 1
@@ -120,10 +121,7 @@ async function main() {
     let cleanup = true
     if (maintenance) {
       try {
-        if (verifiedFresh && mayHaveCreatedDatabase) {
-          await maintenance.query(`DROP DATABASE IF EXISTS "${name}-template" WITH (FORCE)`)
-          await maintenance.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
-        }
+        if (!container && cleanupDatabase) await cleanupDatabase()
       } catch {
         cleanup = false
       }
@@ -131,13 +129,7 @@ async function main() {
     }
     if (container && docker) {
       try {
-        const present = docker("cleanup lookup", ["container", "ls", "--all", "--filter", `name=^/${container.name}$`, "--format", "{{.ID}}"])
-        if (present) {
-          const nonce = docker("cleanup ownership", ["inspect", "--format", '{{index .Config.Labels "com.maikede.quality.run"}}', container.name])
-          const owner = docker("cleanup owner", ["inspect", "--format", '{{index .Config.Labels "com.maikede.quality"}}', container.name])
-          if (nonce !== container.nonce || owner !== "refund-safety") throw new Error("Cleanup target is not owned")
-          docker("cleanup", ["container", "rm", "--force", container.name])
-        }
+        report.cleanupContainerId = cleanupOwnedContainer(docker, container)
       } catch {
         cleanup = false
       }

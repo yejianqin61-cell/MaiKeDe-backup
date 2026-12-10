@@ -1,6 +1,8 @@
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 
-loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+if (!(process.env.NODE_ENV === "test" && process.env.MAIKEDE_TEST_ISOLATED === "1")) {
+  loadEnv(process.env.NODE_ENV || "development", process.cwd())
+}
 
 module.exports = defineConfig({
   projectConfig: {

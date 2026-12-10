@@ -38,7 +38,7 @@ export function buildIsolatedTestEnv(parent, target, name) {
     !Number.isInteger(target.port) || target.port < 1 || target.port > 65535 || typeof target.user !== "string" || typeof target.password !== "string") {
     throw new Error("Invalid isolated test database target")
   }
-  const env = Object.fromEntries(Object.entries(parent).filter(([key]) => !/^(DB_|PG|DATABASE_|PAYPAL_|REFUND_|JWT_|COOKIE_|REDIS_|MEDUSA_|MAIKEDE_TEST_|NODE_ENV$|NODE_OPTIONS$|STORE_CORS$|ADMIN_CORS$|AUTH_CORS$)/i.test(key)))
+  const env = Object.fromEntries(Object.entries(parent).filter(([key]) => !/^(DB_|PG|DATABASE_|PAYPAL_|REFUND_|JWT_|COOKIE_|REDIS_|MEDUSA_|MAIKEDE_TEST_|NODE_ENV$|NODE_OPTIONS$|NODE_USE_ENV_PROXY$|NODE_TLS_REJECT_UNAUTHORIZED$|NODE_EXTRA_CA_CERTS$|HTTPS?_PROXY$|ALL_PROXY$|NO_PROXY$|STORE_CORS$|ADMIN_CORS$|AUTH_CORS$)/i.test(key)))
   const url = new URL("postgresql://127.0.0.1/postgres")
   url.hostname = target.host === "::1" ? "[::1]" : target.host
   url.port = String(target.port)
@@ -73,6 +73,37 @@ export function buildIsolatedTestEnv(parent, target, name) {
 
 export function createOwnedDatabaseName() {
   return `maikede_test_refund_${randomBytes(12).toString("hex")}`
+}
+
+export async function createOwnedDatabase(client, name) {
+  await assertFreshDatabases(client, name)
+  await client.query(`CREATE DATABASE "${name}"`)
+  let active = true
+  return async () => {
+    if (!active) return
+    await client.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+    active = false
+  }
+}
+
+export function cleanupOwnedContainer(docker, reference) {
+  if (!reference || !/^[a-f0-9]{24}$/.test(reference.nonce)) throw new Error("Invalid owned container reference")
+  if (reference.id !== undefined && !/^[a-f0-9]{64}$/.test(reference.id)) throw new Error("Invalid immutable owned container id")
+  const filters = reference.id
+    ? ["--filter", `id=${reference.id}`]
+    : ["--filter", "label=com.maikede.quality=refund-safety", "--filter", `label=com.maikede.quality.run=${reference.nonce}`]
+  const candidates = docker("cleanup lookup", ["container", "ls", "--all", "--no-trunc", ...filters, "--format", "{{.ID}}"])
+    .split(/\s+/).filter(Boolean)
+  if (candidates.length === 0) return null
+  if (candidates.length !== 1 || !/^[a-f0-9]{64}$/.test(candidates[0]) || (reference.id && candidates[0] !== reference.id)) {
+    throw new Error("Ambiguous immutable owned container id")
+  }
+  const id = candidates[0]
+  const nonce = docker("cleanup ownership", ["inspect", "--format", '{{index .Config.Labels "com.maikede.quality.run"}}', id])
+  const owner = docker("cleanup owner", ["inspect", "--format", '{{index .Config.Labels "com.maikede.quality"}}', id])
+  if (nonce !== reference.nonce || owner !== "refund-safety") throw new Error("Container cleanup target is not owned")
+  docker("cleanup", ["container", "rm", "--force", id])
+  return id
 }
 
 export async function assertFreshDatabases(client, name) {
