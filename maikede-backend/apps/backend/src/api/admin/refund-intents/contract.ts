@@ -30,7 +30,7 @@ export function refundActor(req: AuthenticatedMedusaRequest): string {
   return actor_id
 }
 
-export function refundIntentResponse(intent: Pick<RefundIntentRecord, "id" | "payment_id" | "amount_minor" | "currency_code" | "status" | "created_at" | "updated_at" | "note" | "external_refund_id">) {
-  const { id, payment_id, amount_minor, currency_code, status, created_at, updated_at, note, external_refund_id } = intent
-  return { id, payment_id, amount_minor, currency_code, status, created_at, updated_at, note, external_refund_id }
+export function refundIntentResponse(intent: Pick<RefundIntentRecord, "id" | "payment_id" | "amount_minor" | "currency_code" | "status" | "created_at" | "updated_at" | "note" | "external_refund_id" | "dispatch_expires_at">) {
+  const { id, payment_id, amount_minor, currency_code, status, created_at, updated_at, note, external_refund_id, dispatch_expires_at } = intent
+  return { id, payment_id, amount_minor, currency_code, status, created_at, updated_at, note, external_refund_id, dispatch_expires_at }
 }
