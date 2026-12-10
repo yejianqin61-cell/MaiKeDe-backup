@@ -330,7 +330,7 @@ describe("PayPalPaymentProviderService", () => {
         await expect(service[operation]({
           amount,
           currency_code: "usd",
-          data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: "usd", contract_version: 2 },
+          data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: "usd", contract_version: 2, capture_verified: true, status: "COMPLETED" },
         } as never)).rejects.toThrow()
         expect(calls).toHaveLength(0)
       }
@@ -345,7 +345,7 @@ describe("PayPalPaymentProviderService", () => {
         await expect(service[operation]({
           amount: 5,
           currency_code: currency,
-          data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: currency, contract_version: 2 },
+          data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: currency, contract_version: 2, capture_verified: true, status: "COMPLETED" },
         } as never)).rejects.toThrow()
         expect(calls).toHaveLength(0)
       }
