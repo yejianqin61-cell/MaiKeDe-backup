@@ -118,6 +118,9 @@ function sessionData(overrides: Record<string, unknown> = {}) {
   return { id: "ORDER-1", amount: "19.99", currency_code: "usd", contract_version: 2, ...overrides }
 }
 
+const sessionContext = { idempotency_key: "payses_fixture" }
+const refundContext = { idempotency_key: "refund_fixture" }
+
 describe("toMajorUnitString", () => {
   it.each([
     [19.99, "19.99"],
@@ -191,7 +194,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.initiatePayment({
+      const result = await service.initiatePayment({ context: sessionContext,
         amount: 19.99 as never,
         currency_code: "usd",
       } as never)
@@ -235,7 +238,7 @@ describe("PayPalPaymentProviderService", () => {
         tokenRoute,
         { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-1", status: "CREATED", links: [] } }) },
       ])
-      const result = await service.initiatePayment({ amount: 19.99, currency_code: "usd", data: inputData } as never)
+      const result = await service.initiatePayment({ context: sessionContext, amount: 19.99, currency_code: "usd", data: inputData } as never)
       expect({ ...inputData, ...result.data }).toEqual(expect.objectContaining({
         capture_id: null,
         capture_verified: false,
@@ -260,7 +263,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      await service.initiatePayment({ amount: 100 as never, currency_code: "usd" } as never)
+      await service.initiatePayment({ context: sessionContext, amount: 100 as never, currency_code: "usd" } as never)
       await service.getPaymentStatus({ data: sessionData() } as never)
 
       expect(calls.filter((call) => call.url === `${SANDBOX}/v1/oauth2/token`)).toHaveLength(1)
@@ -273,7 +276,7 @@ describe("PayPalPaymentProviderService", () => {
       })
 
       await expect(
-        service.initiatePayment({ amount: 19.99 as never, currency_code: "usd" } as never)
+        service.initiatePayment({ context: sessionContext, amount: 19.99 as never, currency_code: "usd" } as never)
       ).rejects.toThrow(/not configured/i)
       expect(calls).toHaveLength(0)
     })
@@ -289,7 +292,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       await expect(
-        service.initiatePayment({ amount: 19.99 as never, currency_code: "usd" } as never)
+        service.initiatePayment({ context: sessionContext, amount: 19.99 as never, currency_code: "usd" } as never)
       ).rejects.toThrow(/failed with status 422/)
     })
 
@@ -310,7 +313,7 @@ describe("PayPalPaymentProviderService", () => {
         { environment: "live" }
       )
 
-      const result = await service.initiatePayment({
+      const result = await service.initiatePayment({ context: sessionContext,
         amount: 19.99 as never,
         currency_code: "usd",
       } as never)
@@ -327,7 +330,7 @@ describe("PayPalPaymentProviderService", () => {
           tokenRoute,
           { name: "fallback", match: () => true, reply: () => ({ body: completedOrder() }) },
         ])
-        await expect(service[operation]({
+        await expect(service[operation]({ context: sessionContext,
           amount,
           currency_code: "usd",
           data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: "usd", contract_version: 2, capture_verified: true, status: "COMPLETED" },
@@ -342,7 +345,7 @@ describe("PayPalPaymentProviderService", () => {
           tokenRoute,
           { name: "fallback", match: () => true, reply: () => ({ body: completedOrder() }) },
         ])
-        await expect(service[operation]({
+        await expect(service[operation]({ context: sessionContext,
           amount: 5,
           currency_code: currency,
           data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: currency, contract_version: 2, capture_verified: true, status: "COMPLETED" },
@@ -356,7 +359,7 @@ describe("PayPalPaymentProviderService", () => {
         tokenRoute,
         { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-EUR", status: "CREATED" } }) },
       ])
-      await service.initiatePayment({ amount: "19.99", currency_code: "eur" } as never)
+      await service.initiatePayment({ context: sessionContext, amount: "19.99", currency_code: "eur" } as never)
       expect(jsonBody(calls.find((call) => call.url.endsWith("/orders"))).purchase_units[0].amount).toEqual({ currency_code: "EUR", value: "19.99" })
     })
   })
@@ -457,7 +460,7 @@ describe("PayPalPaymentProviderService", () => {
           { name: "order", match: () => true, reply: () => ({ body: completedOrder() }) },
         ])
         const data = { id: "ORDER-1", amount: "0.20", currency_code: "usd", capture_id: "CAPTURE-1", client: { contract_version: 2, amount: "19.99" } }
-        await expect(service[operation]({ data, amount: 5, currency_code: "usd" } as never)).rejects.toThrow(/contract|legacy|recreate/i)
+        await expect(service[operation]({ context: sessionContext, data, amount: 5, currency_code: "usd" } as never)).rejects.toThrow(/contract|legacy|recreate/i)
         expect(await service.getPaymentStatus({ data } as never)).toEqual({ status: "error" })
         expect(calls).toHaveLength(0)
       }
@@ -542,7 +545,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.refundPayment({
+      const result = await service.refundPayment({ context: refundContext,
         data: sessionData({ capture_id: "CAPTURE-1", capture_verified: true, status: "COMPLETED" }),
         amount: 5 as never,
       } as never)
@@ -567,7 +570,7 @@ describe("PayPalPaymentProviderService", () => {
         tokenRoute,
         { name: "refund", match: () => true, reply: () => ({ body: refund }) },
       ])
-      await expect(service.refundPayment({
+      await expect(service.refundPayment({ context: refundContext,
         data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true }),
         amount: 5,
       } as never)).rejects.toThrow(/refund/i)
@@ -578,14 +581,14 @@ describe("PayPalPaymentProviderService", () => {
         tokenRoute,
         { name: "refund", match: () => true, reply: () => ({ body: { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "5.00" } } }) },
       ])
-      await expect(service.refundPayment({ data: sessionData({ capture_id: "STALE-CAPTURE" }), amount: 5 } as never)).rejects.toThrow(/capture/i)
+      await expect(service.refundPayment({ context: refundContext, data: sessionData({ capture_id: "STALE-CAPTURE" }), amount: 5 } as never)).rejects.toThrow(/capture/i)
       expect(calls).toHaveLength(0)
     })
 
     it("refuses to refund an uncaptured payment", async () => {
       const { service } = createService([])
       await expect(
-        service.refundPayment({ data: sessionData(), amount: 5 as never } as never)
+        service.refundPayment({ context: refundContext, data: sessionData(), amount: 5 as never } as never)
       ).rejects.toThrow(/capture id/)
     })
   })
@@ -663,6 +666,61 @@ describe("PayPalPaymentProviderService", () => {
 
       const result = await service.getPaymentStatus({ data: sessionData() } as never)
       expect(result.status).toBe("error")
+    })
+  })
+
+  describe("provider request identities", () => {
+    it("keeps creation request IDs stable for one business key and distinct for another", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-1", status: "CREATED" } }) },
+      ])
+      for (const key of ["session-a", "session-b", "session-a"]) {
+        await service.initiatePayment({ amount: 19.99, currency_code: "usd", context: { idempotency_key: key } } as never)
+      }
+      const keys = calls.filter((call) => call.url.endsWith("/orders")).map((call) => call.headers["paypal-request-id"])
+      expect(keys).toHaveLength(3)
+      keys.forEach((key) => expect(key).toMatch(/^[a-f0-9]{38}$/))
+      expect(keys[0]).toBe(keys[2])
+      expect(keys[0]).not.toBe(keys[1])
+    })
+
+    it("uses the same capture key across authorization and admin capture contexts", async () => {
+      const keys: (string | undefined)[] = []
+      for (const operation of ["authorizePayment", "capturePayment"] as const) {
+        const { service, calls } = createService([
+          tokenRoute,
+          { name: "get", match: (url) => !url.endsWith("/capture"), reply: () => ({ body: { id: "ORDER-1", status: "APPROVED", purchase_units: [{ amount: { currency_code: "USD", value: "19.99" } }] } }) },
+          { name: "capture", match: () => true, reply: () => ({ body: completedOrder() }) },
+        ])
+        await service[operation]({ data: sessionData(), context: { idempotency_key: operation } } as never)
+        keys.push(calls.find((call) => call.url.endsWith("/capture"))?.headers["paypal-request-id"])
+      }
+      expect(keys[0]).toMatch(/^[a-f0-9]{38}$/)
+      expect(keys[0]).toBe(keys[1])
+    })
+
+    it("separates distinct partial refunds but preserves one refund retry identity", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "refund", match: () => true, reply: () => ({ body: { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "5.00" } } }) },
+      ])
+      for (const key of ["refund-a", "refund-b", "refund-a"]) {
+        await service.refundPayment({ amount: 5, data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true }), context: { idempotency_key: key } } as never)
+      }
+      const keys = calls.filter((call) => call.url.endsWith("/refund")).map((call) => call.headers["paypal-request-id"])
+      keys.forEach((key) => expect(key).toMatch(/^[a-f0-9]{38}$/))
+      expect(keys[0]).not.toBe(keys[1])
+      expect(keys[0]).toBe(keys[2])
+    })
+
+    it.each(["initiatePayment", "refundPayment"] as const)("requires a business key before %s can contact PayPal", async (operation) => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "fallback", match: () => true, reply: () => ({ body: { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "5.00" } } }) },
+      ])
+      await expect(service[operation]({ amount: 5, currency_code: "usd", data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true }) } as never)).rejects.toThrow(/idempotency|business key/i)
+      expect(calls).toHaveLength(0)
     })
   })
 
