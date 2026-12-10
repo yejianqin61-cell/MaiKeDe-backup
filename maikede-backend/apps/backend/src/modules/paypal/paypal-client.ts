@@ -141,13 +141,17 @@ export class PayPalRestClient {
     }
   }
 
-  protected async request(method: string, path: string, body?: unknown): Promise<any> {
+  protected async request(method: string, path: string, body?: unknown, requestId?: string): Promise<any> {
+    if (method === "POST" && (typeof requestId !== "string" || !/^[a-f0-9]{38}$/.test(requestId))) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal POST requires an idempotency request ID.")
+    }
     const token = await this.getAccessToken()
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
+        ...(requestId ? { "PayPal-Request-Id": requestId } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -168,6 +172,7 @@ export class PayPalRestClient {
     reference_id?: string
     custom_id?: string
     description?: string
+    request_id?: string
   }): Promise<PayPalOrder> {
     const payload: Record<string, unknown> = {
       intent: "CAPTURE",
@@ -189,19 +194,19 @@ export class PayPalRestClient {
         ...(this.options.cancel_url ? { cancel_url: this.options.cancel_url } : {}),
       }
     }
-    return this.request("POST", "/v2/checkout/orders", payload)
+    return this.request("POST", "/v2/checkout/orders", payload, input.request_id)
   }
 
   async getOrder(orderId: string): Promise<PayPalOrder> {
     return this.request("GET", `/v2/checkout/orders/${encodeURIComponent(orderId)}`)
   }
 
-  async captureOrder(orderId: string): Promise<PayPalOrder> {
-    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`)
+  async captureOrder(orderId: string, requestId?: string): Promise<PayPalOrder> {
+    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, undefined, requestId)
   }
 
-  async cancelOrder(orderId: string): Promise<PayPalOrder | null> {
-    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/cancel`)
+  async cancelOrder(orderId: string, requestId?: string): Promise<PayPalOrder | null> {
+    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/cancel`, undefined, requestId)
   }
 
   async patchOrder(orderId: string, patches: unknown[]): Promise<PayPalOrder> {
@@ -216,6 +221,7 @@ export class PayPalRestClient {
     capture_id: string
     amount_value: string
     currency_code: string
+    request_id?: string
   }): Promise<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } } & Record<string, unknown>> {
     return this.request(
       "POST",
@@ -225,7 +231,8 @@ export class PayPalRestClient {
           currency_code: input.currency_code.toUpperCase(),
           value: input.amount_value,
         },
-      }
+      },
+      input.request_id
     )
   }
 }

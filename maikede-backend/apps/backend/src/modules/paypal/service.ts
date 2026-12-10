@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import {
   AbstractPaymentProvider,
   BigNumber,
@@ -106,6 +107,13 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     return orderId
   }
 
+  protected requestId(action: string, key: unknown): string {
+    if (typeof key !== "string" || !key.trim() || key.length > 512) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal requires a valid idempotency business key.")
+    }
+    return createHash("sha256").update(JSON.stringify([action, key])).digest("hex").slice(0, 38)
+  }
+
   protected requireContract(data: Record<string, unknown>): void {
     if (data.contract_version !== 2) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal legacy amount contract: recreate an unpaid session or reconcile an existing transaction before continuing.")
@@ -164,6 +172,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     const order = await this.client_.createOrder({
       amount_value: amountValue,
       currency_code: currencyCode,
+      request_id: this.requestId("create", input.context?.idempotency_key),
     })
     const approveUrl = order.links?.find((link) => link.rel === "approve")?.href
 
@@ -197,7 +206,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       if (!this.matchesOrder(order, previous)) {
         return { status: "error", data: this.orderToData(order, previous) }
       }
-      order = await this.client_.captureOrder(orderId)
+      order = await this.client_.captureOrder(orderId, this.requestId("capture", orderId))
     }
     const data = this.orderToData(order, previous)
     if (this.verifiedCapture(order, previous)) {
@@ -224,7 +233,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal order does not match the expected payment.")
     }
     if (order.status === "APPROVED") {
-      order = await this.client_.captureOrder(orderId)
+      order = await this.client_.captureOrder(orderId, this.requestId("capture", orderId))
     }
     if (!this.verifiedCapture(order, data)) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal capture is not completed or cannot be verified.")
@@ -255,6 +264,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       capture_id: captureId,
       amount_value: amountValue,
       currency_code: currencyCode,
+      request_id: this.requestId(`refund:${captureId}`, input.context?.idempotency_key),
     })
     if (typeof refund?.id !== "string" || !refund.id.trim() || refund.status !== "COMPLETED" ||
       !this.matchesAmount(refund.amount, { amount: amountValue, currency_code: currencyCode })) {
@@ -283,7 +293,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal captured payments must use refund instead of cancellation.")
     }
 
-    const canceled = await this.client_.cancelOrder(orderId)
+    const canceled = await this.client_.cancelOrder(orderId, this.requestId("cancel", orderId))
     return {
       data: {
         ...data,
