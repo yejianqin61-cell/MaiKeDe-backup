@@ -45,7 +45,7 @@
 | 场景 | 输入 | 预期 | 入口 |
 | --- | --- | --- | --- |
 | 完整扣款 | 版本 2、19.99 USD；远端单捕获同金额 COMPLETED | captured 且保存 capture ID | authorizePayment |
-| 不完整扣款 | 父 COMPLETED；缺 ID、状态或金额 | error 或抛错；无成功捕获引用 | authorizePayment、capturePayment |
+| 不完整扣款 | 父 COMPLETED；缺 ID、状态或金额 | authorize 返回 error；capture 必须抛错；无成功捕获引用 | authorizePayment、capturePayment |
 | 不一致 | 错订单、EUR、0.20 或多个捕获 | 不返回成功 | authorizePayment、getPaymentStatus |
 | 旧会话 | 缺版本且 amount=0.20 | 拒绝继续交易，要求重建或核对 | 所有资金写入口 |
 | 重读与退款 | 真实完成重读；退款 PENDING/无 ID | 重读不重复扣款；退款不记完成 | authorizePayment、refundPayment |
