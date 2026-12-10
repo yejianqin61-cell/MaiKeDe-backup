@@ -283,6 +283,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization requires a current policy and matching environment.")
     }
     const authorization = input.context?.idempotency_key
+    const now = Date.now()
     let claims: ReturnType<typeof verifyRefundAuthorization>
     try {
       claims = verifyRefundAuthorization(authorization, {
@@ -290,32 +291,39 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
         amount: amountValue,
         currency_code: currencyCode,
         environment: this.client_.environment,
-      }, this.options_.refund_guard_secret)
+      }, this.options_.refund_guard_secret, { now, allowExpiredForRead: true })
     } catch {
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal requires valid signed refund authorization.")
     }
-    const refund = await this.client_.refundCapture({
-      capture_id: captureId,
-      amount_value: amountValue,
-      currency_code: currencyCode,
-      intent_id: claims.intent_id,
-      request_id: this.requestId(`refund:${captureId}`, authorization),
-    })
-    if (typeof refund?.id !== "string" || !refund.id.trim() || refund.status !== "COMPLETED" ||
-      !this.matchesAmount(refund.amount, { amount: amountValue, currency_code: currencyCode })) {
-      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "PayPal refund is not completed or its amount cannot be verified; reconcile before retrying with the same refund key.")
+    const target = { capture_id: captureId, amount_value: amountValue, currency_code: currencyCode, intent_id: claims.intent_id }
+    const reconciliation = data.refund_reconciliation
+    let refundId: string
+    if (reconciliation && typeof reconciliation === "object" && Object.prototype.hasOwnProperty.call(reconciliation, claims.intent_id)) {
+      const mapped = (reconciliation as Record<string, unknown>)[claims.intent_id]
+      if (typeof mapped !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid PayPal refund reconciliation mapping.")
+      refundId = (await this.client_.getVerifiedRefund({ ...target, refund_id: mapped })).id
+    } else {
+      if (claims.expires_at <= now) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization expired.")
+      const refund = await this.client_.refundCapture({
+        ...target,
+        expires_at: claims.expires_at,
+        request_id: this.requestId(`refund:${captureId}`, authorization),
+      })
+      if (typeof refund?.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(refund.id) || refund.status !== "COMPLETED" ||
+        !this.matchesAmount(refund.amount, { amount: amountValue, currency_code: currencyCode })) {
+        throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "PayPal refund is not completed or its amount cannot be verified; reconcile without resending the refund.")
+      }
+      refundId = refund.id
     }
 
-    const previousRefundIds = Array.isArray(data.refund_ids)
-      ? (data.refund_ids as string[])
-      : []
-    const refundIds = refund.id ? [...previousRefundIds, refund.id] : previousRefundIds
-
+    const previousRefundIds = Array.isArray(data.refund_ids) ? data.refund_ids.filter((value) => typeof value === "string") : []
+    const references = data.refund_references
     return {
       data: {
         ...data,
-        last_refund_id: refund.id,
-        refund_ids: refundIds,
+        last_refund_id: refundId,
+        refund_ids: [...new Set([...previousRefundIds, refundId])],
+        refund_references: { ...(references && typeof references === "object" ? references : {}), [claims.intent_id]: refundId },
       },
     }
   }

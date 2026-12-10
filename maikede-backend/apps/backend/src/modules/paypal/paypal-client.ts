@@ -100,7 +100,7 @@ export class PayPalRestClient {
       }, this.requestTimeoutMs)
     })
     const operation = (async () => {
-      const response = await this.fetchImpl(url, { ...init, signal: controller.signal })
+      const response = await this.fetchImpl(url, { ...init, redirect: "error", signal: controller.signal })
       const body = await this.parseBody(response)
       return { response, body }
     })()
@@ -178,18 +178,21 @@ export class PayPalRestClient {
     }
   }
 
-  protected async request(method: string, path: string, body?: unknown, requestId?: string, representation = false): Promise<any> {
+  protected async request(method: string, path: string, body?: unknown, requestId?: string, refundExpiresAt?: number): Promise<any> {
     if (method === "POST" && (typeof requestId !== "string" || !/^[a-f0-9]{38}$/.test(requestId))) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal POST requires an idempotency request ID.")
     }
     const token = await this.getAccessToken()
+    if (refundExpiresAt !== undefined && (!Number.isSafeInteger(refundExpiresAt) || refundExpiresAt <= Date.now())) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization expired before dispatch.")
+    }
     const { response: res, body: parsed } = await this.fetchBody(`${this.baseUrl}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         ...(requestId ? { "PayPal-Request-Id": requestId } : {}),
-        ...(representation ? { Prefer: "return=representation" } : {}),
+        ...(refundExpiresAt !== undefined ? { Prefer: "return=representation" } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -253,11 +256,37 @@ export class PayPalRestClient {
     )
   }
 
+  async getVerifiedRefund(input: {
+    refund_id: string
+    intent_id: string
+    capture_id: string
+    amount_value: string
+    currency_code: string
+  }): Promise<{ id: string }> {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(input.refund_id) || !/^[A-Za-z0-9_-]{1,128}$/.test(input.capture_id)) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid PayPal refund evidence identifier.")
+    }
+    const refund: unknown = await this.request("GET", `/v2/payments/refunds/${encodeURIComponent(input.refund_id)}`)
+    const evidence = refund as {
+      id?: unknown; status?: unknown; invoice_id?: unknown; amount?: { value?: unknown; currency_code?: unknown };
+      links?: { rel?: unknown; href?: unknown }[]
+    } | null
+    const parent = `${this.baseUrl}/v2/payments/captures/${encodeURIComponent(input.capture_id)}`
+    const parents = Array.isArray(evidence?.links) ? evidence.links.filter((link) => link?.rel === "up") : []
+    if (evidence?.id !== input.refund_id || evidence.status !== "COMPLETED" || evidence.invoice_id !== input.intent_id ||
+      evidence.amount?.currency_code !== input.currency_code.toUpperCase() || evidence.amount?.value !== input.amount_value ||
+      parents.length !== 1 || parents[0].href !== parent) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "PayPal refund evidence does not match the original intent.")
+    }
+    return { id: input.refund_id }
+  }
+
   async refundCapture(input: {
     capture_id: string
     amount_value: string
     currency_code: string
     intent_id: string
+    expires_at: number
     request_id?: string
   }): Promise<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } } & Record<string, unknown>> {
     return this.request(
@@ -271,7 +300,7 @@ export class PayPalRestClient {
         invoice_id: input.intent_id,
       },
       input.request_id,
-      true
+      input.expires_at
     )
   }
 }
