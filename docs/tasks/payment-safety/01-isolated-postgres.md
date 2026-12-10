@@ -16,8 +16,8 @@
 
 **已确定**
 - 创建 scripts/isolated-postgres.mjs 和 scripts/test-database.mjs；后者导出 validateTestDatabaseTarget、createOwnedDatabaseName、assertFreshDatabases，入口不读取应用 .env。
-- 默认 Docker 启动 postgres:16-alpine，绑定 127.0.0.1 随机端口、随机测试凭证、唯一名字和归属标签；只停止自己的容器。
-- 外部 CI 测试实例必须显式提供 MAIKEDE_TEST_DATABASE_URL 和 MAIKEDE_TEST_DATABASE_OWNED=1，且只能指向回环地址。
+- 默认 Docker 启动缓存的 postgres:16-alpine（pull=never），绑定127.0.0.1随机端口、随机凭证和归属标签；先验证daemon为本地pipe/socket并固定host，只停止拥有相同随机标签的容器。
+- 外部CI给 MAIKEDE_TEST_DATABASE_URL、MAIKEDE_TEST_DATABASE_OWNED=1，只接受回环 postgres 库，无 ?/#。子进程清理继承配置；NODE_ENV=test 且 MAIKEDE_TEST_ISOLATED=1 时跳过业务 dotenv。
 - 库名固定前缀 maikede_test_refund_ 加 24 位随机十六进制，启动前确认库和模板不存在；只允许 probe、module、http、generate-refund 固定模式，不接受 shell 命令或 URL query 参数。
 
 **范围与入口**

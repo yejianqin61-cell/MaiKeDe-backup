@@ -74,11 +74,16 @@
 - 金额在自有账本以最多 18 位的正整数字符串表示分，使用 BigInt 运算；USD/EUR 两位精度与上一阶段相同。
 - 账本与意图主键确定生成，并用非部分唯一索引约束支付和业务 UUID。金额、币种和捕获一旦准备不能修改。
 - prepared、dispatching、unknown 都占用 active_intent。只有未派发 prepared 可取消；完成状态只能依据可信原生成功记录或网关 GET 核对。
-- 首次 claim 固定 5 分钟签名截止，重试不刷新。dispatching 或 unknown 不再 POST；进程丢失后的状态只允许本地成功记录恢复或人工提交外部退款 ID 后 GET 对账。
-- 对账先校验固定 PayPal GET 接口返回的 amount、status、id 和 up 捕获链接，绝不访问响应里的任意 URL。
+- 首次 claim 固定 5 分钟签名截止和 dispatch lease，不刷新。dispatching 或 unknown 不再 POST；活跃 dispatching 只读本地成功记录，lease 到期或明确转 unknown 后才可 GET 对账；退款意图 ID 必须匹配。
+- 首次退款用 invoice_id 写入本地意图 ID，并请求 Prefer: return=representation。对账必须核对该 invoice_id、amount、status、id 和 up 捕获链接；不接受仅同金额同捕获的外部退款，也不访问响应链接。
 - 已核实外部退款 ID 经唯一约束绑定意图。服务端把对账引用写入支付数据的保留映射，再用原始固定业务键恢复原生记账；provider 此分支只能 GET，不受 POST 截止限制。
 - 原生 Admin 退款直接拒绝；仍有未退款 PayPal 实扣的订单取消先拒绝；通用工作流执行的写入口关闭。所有 PayPal 退款最终都经过 provider 验签。
 - 自有入口不会自动释放 unknown。无外部退款 ID 且网关结果未知时显示待人工核对；该限制比猜测“未退款”更保守。
+
+## 外部协议依据是什么？
+
+2026-12-10 核对 [PayPal Refund captured payment](https://developer.paypal.com/api/payments/v2/captures-refund)：invoice_id 可传 1–127 字符；默认 return=minimal 可能只有 ID、状态和链接，需要显式 return=representation。
+[Show refund details](https://developer.paypal.com/api/payments/v2/refunds-get) 的 GET 路径和示例给出 invoice_id、amount 及 up 捕获链接。这里把这些字段设为安全核对条件，不把公开文档替代真实商户验收。
 
 ## 如何回退？
 
