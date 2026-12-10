@@ -28,6 +28,8 @@ function loadPaymentModule(url) {
 const payment = new URL("src/modules/paypal/", backend)
 const { PayPalPaymentProviderService } = loadPaymentModule(new URL("service.ts", payment))
 const { PayPalRestClient } = loadPaymentModule(new URL("paypal-client.ts", payment))
+const { signRefundAuthorization } = loadPaymentModule(new URL("src/lib/refund-authorization.ts", backend))
+const guardSecret = "fixture-paypal-contract-refund-guard-secret"
 const orderId = "FIXTURE-ORDER"
 const captureId = "FIXTURE-CAPTURE"
 const collections = "/v2/checkout/orders"
@@ -39,10 +41,15 @@ function paypalOptions(fetch, extra = {}) {
   return {
     client_id: "fixture-client",
     client_secret: "fixture-secret",
+    refund_guard_secret: guardSecret,
     environment: "sandbox",
     fetch_impl: fetch,
     ...extra,
   }
+}
+
+function refundKey(intent, capture, now) {
+  return signRefundAuthorization({ intent_id: `rfi_${intent}`, capture_id: capture, amount: "5.00", currency_code: "usd", environment: "sandbox", expires_at: now + 250_000 }, guardSecret, now)
 }
 
 function completedOrder(value = "19.99", id = orderId, capture = captureId) {
@@ -189,8 +196,9 @@ test("provider retries and separate refunds on one capture send the right reques
   const captured = await service.authorizePayment({ data, context: { idempotency_key: "fixture-session" } })
   assert.equal(captured.status, "captured")
 
+  const now = Date.now()
   for (const key of ["refund-a", "refund-b", "refund-a"]) {
-    await service.refundPayment({ data: captured.data, amount: 5, context: { idempotency_key: key } })
+    await service.refundPayment({ data: captured.data, amount: 5, context: { idempotency_key: refundKey(key, captureId, now) } })
   }
   const refundIds = requests.filter(({ path }) => path === refundPath).map(({ requestId }) => requestId)
   assert.equal(refundIds.length, 3)
@@ -213,14 +221,18 @@ test("the same refund business key does not cross capture boundaries", async () 
     if (path === `${collections}/${otherOrder}`) return Response.json(completedOrder("19.99", otherOrder, otherCapture))
     assert.fail(`Unexpected fixture request: ${path}`)
   })
+  const now = Date.now()
+  const firstKey = refundKey("shared-fixture-intent", captureId, now)
   for (const key of ["session-a", "session-b"]) {
     const captured = await service.authorizePayment({ data: await initiate(service, key) })
     assert.equal(captured.status, "captured")
-    await service.refundPayment({
-      data: captured.data,
-      amount: 5,
-      context: { idempotency_key: "same-refund-key" },
-    })
+    if (captured.data.capture_id === otherCapture) {
+      const count = requests.length
+      await assert.rejects(service.refundPayment({ data: captured.data, amount: 5, context: { idempotency_key: firstKey } }), /authorization/i)
+      assert.equal(requests.length, count)
+    }
+    const authorization = refundKey("shared-fixture-intent", captured.data.capture_id, now)
+    await service.refundPayment({ data: captured.data, amount: 5, context: { idempotency_key: authorization } })
   }
   const refunds = requests.filter(({ path }) => path.endsWith("/refund"))
   assert.deepEqual(refunds.map(({ path }) => path), [refundPath, otherRefundPath])

@@ -35,6 +35,7 @@ module.exports = defineConfig({
             options: {
               client_id: process.env.PAYPAL_CLIENT_ID,
               client_secret: process.env.PAYPAL_CLIENT_SECRET,
+              refund_guard_secret: process.env.REFUND_GUARD_SECRET,
               environment: process.env.PAYPAL_ENVIRONMENT ?? 'sandbox',
               return_url: process.env.PAYPAL_RETURN_URL,
               cancel_url: process.env.PAYPAL_CANCEL_URL,

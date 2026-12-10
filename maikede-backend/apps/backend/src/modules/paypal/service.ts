@@ -29,6 +29,7 @@ import type {
 } from "@medusajs/framework/types"
 import { PayPalApiError, PayPalOrder, PayPalRestClient } from "./paypal-client"
 import { PayPalProviderOptions } from "./types"
+import { assertRefundGuardSecret, verifyRefundAuthorization } from "../../lib/refund-authorization"
 
 type InjectedDependencies = {
   logger?: Logger
@@ -117,6 +118,14 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     return createHash("sha256").update(JSON.stringify([action, key])).digest("hex").slice(0, 38)
   }
 
+  protected requireRefundGuard(): void {
+    try {
+      assertRefundGuardSecret(this.options_.refund_guard_secret)
+    } catch {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund guard configuration is missing or invalid.")
+    }
+  }
+
   protected requireContract(data: Record<string, unknown>): void {
     if (data.contract_version !== 2) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal legacy amount contract: recreate an unpaid session or reconcile an existing transaction before continuing.")
@@ -172,6 +181,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     const currencyCode = typeof input.currency_code === "string" ? input.currency_code.toLowerCase() : ""
     const amountValue = toMajorUnitString(input.amount, currencyCode)
 
+    this.requireRefundGuard()
     const order = await this.client_.createOrder({
       amount_value: amountValue,
       currency_code: currencyCode,
@@ -193,6 +203,9 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
         currency_code: currencyCode,
         environment: this.client_.environment,
         contract_version: 2,
+        refund_policy_version: 1,
+        refund_references: {},
+        refund_reconciliation: {},
       },
     }
   }
@@ -209,6 +222,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       if (!this.matchesOrder(order, previous)) {
         return { status: "error", data: this.orderToData(order, previous) }
       }
+      this.requireRefundGuard()
       order = await this.client_.captureOrder(orderId, this.requestId("capture", orderId))
     }
     const data = this.orderToData(order, previous)
@@ -236,6 +250,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal order does not match the expected payment.")
     }
     if (order.status === "APPROVED") {
+      this.requireRefundGuard()
       order = await this.client_.captureOrder(orderId, this.requestId("capture", orderId))
     }
     if (!this.verifiedCapture(order, data)) {
@@ -263,11 +278,26 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     }
 
     const amountValue = toMajorUnitString(input.amount, currencyCode)
+    this.requireRefundGuard()
+    if (data.refund_policy_version !== 1 || data.environment !== this.client_.environment) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization requires a current policy and matching environment.")
+    }
+    const authorization = input.context?.idempotency_key
+    try {
+      verifyRefundAuthorization(authorization, {
+        capture_id: captureId,
+        amount: amountValue,
+        currency_code: currencyCode,
+        environment: this.client_.environment,
+      }, this.options_.refund_guard_secret)
+    } catch {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal requires valid signed refund authorization.")
+    }
     const refund = await this.client_.refundCapture({
       capture_id: captureId,
       amount_value: amountValue,
       currency_code: currencyCode,
-      request_id: this.requestId(`refund:${captureId}`, input.context?.idempotency_key),
+      request_id: this.requestId(`refund:${captureId}`, authorization),
     })
     if (typeof refund?.id !== "string" || !refund.id.trim() || refund.status !== "COMPLETED" ||
       !this.matchesAmount(refund.amount, { amount: amountValue, currency_code: currencyCode })) {

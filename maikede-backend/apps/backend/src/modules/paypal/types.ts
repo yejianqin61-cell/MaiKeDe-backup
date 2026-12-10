@@ -17,6 +17,7 @@ export type PayPalEnvironment = "sandbox" | "live"
 export interface PayPalProviderOptions {
   client_id?: string
   client_secret?: string
+  refund_guard_secret?: string
   environment?: PayPalEnvironment | string
   return_url?: string
   cancel_url?: string
