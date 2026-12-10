@@ -1,4 +1,7 @@
-import { authenticate, configureStoreSearch, defineMiddlewares } from "@medusajs/framework/http"
+import { authenticate, authorize, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
+import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
+import { prepareRefundIntentBody } from "./admin/refund-intents/contract"
 import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation } from "./admin/refund-safety"
 import { requireOwnCustomer } from "./auth/customer-author"
 import { optionalCustomer } from "./store/questions/optional-customer"
@@ -9,8 +12,30 @@ const workflowMutationRoutes = [
   "/admin/workflows-executions/:workflow_id/steps/failure",
 ]
 
+const refundMutationPolicies = authorize([
+  { resource: "refund", operation: PolicyOperation.create },
+  { resource: "order", operation: PolicyOperation.update },
+])
+
+function authorizeRefundMutation(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  const auth = (req as AuthenticatedMedusaRequest).auth_context
+  if (auth?.actor_type !== "user" || !auth.actor_id || !auth.auth_identity_id) {
+    return next(new MedusaError(MedusaError.Types.UNAUTHORIZED, "Managed refunds require an authenticated admin user."))
+  }
+  return refundMutationPolicies(req as AuthenticatedMedusaRequest, res, next)
+}
+
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: "/admin/refund-intents",
+      methods: ["POST"],
+      middlewares: [
+        authenticate("user", ["session", "bearer"]),
+        authorizeRefundMutation,
+        validateAndTransformBody(prepareRefundIntentBody),
+      ],
+    },
     {
       matcher: "/admin/payments/:id/refund",
       methods: ["POST"],
