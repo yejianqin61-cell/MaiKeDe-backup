@@ -3,7 +3,7 @@ import Medusa from "@medusajs/js-sdk"
 import { Badge, Button, Container, Heading, Input, Label, Table, Text, Textarea } from "@medusajs/ui"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
-import { createRefundSubmission, formatRefundAmount, readRefundDraft, refundActions } from "./refund-operations"
+import { createRefundSubmission, formatRefundAmount, isRefundAccessDenied, readRefundDraft, refundActions, refundRequestStatus } from "./refund-operations"
 import type { RefundAction, RefundDraft, RefundStatus } from "./refund-operations"
 
 const client = new Medusa({ baseUrl: "/", auth: { type: "session" } }).client
@@ -45,7 +45,7 @@ function sessionStorageOrUndefined() {
 }
 
 function actionMessage(action: "prepare" | RefundAction, error: unknown): string {
-  const status = error && typeof error === "object" && "status" in error ? error.status : undefined
+  const status = refundRequestStatus(error)
   if (status === 401 || status === 403) return "Your session or permissions do not allow this refund action."
   if (action === "prepare" && error instanceof Error && error.message.startsWith("Retry the previous payment")) return error.message
   if (action === "prepare" && (status === 400 || status === 404)) return "Check that the payment exists and enter a positive amount with two decimal places."
@@ -82,6 +82,24 @@ const RefundsPage = () => {
   ))
   const actionActive = useRef(false)
   const listEpoch = useRef(0)
+  const detailEpoch = useRef(0)
+  const accessEpoch = useRef(0)
+  const readDenied = useRef(false)
+
+  const denyRead = useCallback(() => {
+    listEpoch.current += 1
+    detailEpoch.current += 1
+    accessEpoch.current += 1
+    readDenied.current = true
+    setIntents([])
+    setCount(0)
+    setSelected(null)
+    setEvidence("")
+    setConfirming(false)
+    setMessage(null)
+    setLoading(false)
+    setListError("Your session or permissions do not allow reading refunds.")
+  }, [])
 
   const load = useCallback(async () => {
     const version = ++listEpoch.current
@@ -91,16 +109,19 @@ const RefundsPage = () => {
         query: { limit: pageSize, offset, ...(filter ? { payment_id: filter } : {}) },
       })
       if (version !== listEpoch.current) return
+      readDenied.current = false
       setIntents(response.intents)
       setCount(response.count)
       setSelected((previous) => previous ? response.intents.find(({ id }) => id === previous.id) ?? previous : null)
       setListError(null)
-    } catch {
-      if (version === listEpoch.current) setListError("Refunds could not be loaded. Refresh to try again.")
+    } catch (error) {
+      if (version !== listEpoch.current) return
+      if (isRefundAccessDenied(error)) denyRead()
+      else setListError("Refunds could not be loaded. Refresh to try again.")
     } finally {
       if (version === listEpoch.current) setLoading(false)
     }
-  }, [filter, offset])
+  }, [denyRead, filter, offset])
 
   useEffect(() => {
     void load()
@@ -108,6 +129,7 @@ const RefundsPage = () => {
   }, [load])
 
   function choose(intent: RefundIntent) {
+    detailEpoch.current += 1
     setSelected(intent)
     setEvidence(intent.external_refund_id ?? "")
     setMessage(null)
@@ -117,15 +139,19 @@ const RefundsPage = () => {
   async function act(action: "prepare" | RefundAction, run: () => Promise<IntentResponse>) {
     if (actionActive.current) return
     actionActive.current = true
+    const accessAtStart = accessEpoch.current
     listEpoch.current += 1
+    detailEpoch.current += 1
     setBusy(true)
     setLoading(false)
     setMessage(null)
     try {
       const { intent } = await run()
-      choose(intent)
       if (action === "prepare") setForm({ payment_id: "", amount: "", note: "" })
-      if (intent.status === "unknown") setMessage("The refund is not confirmed. The amount remains reserved; do not send another refund.")
+      if (accessAtStart === accessEpoch.current && !readDenied.current) {
+        choose(intent)
+        if (intent.status === "unknown") setMessage("The refund is not confirmed. The amount remains reserved; do not send another refund.")
+      }
       void load()
     } catch (error) {
       setMessage(actionMessage(action, error))
@@ -216,11 +242,14 @@ const RefundsPage = () => {
           )}
           {selected.status === "dispatching" && actions.length === 0 && <Text size="small">A refund attempt is in progress. Refresh to check its status.</Text>}
           <div><Button variant="secondary" disabled={busy} onClick={async () => {
+            const version = ++detailEpoch.current
             try {
               const response = await client.fetch<IntentResponse>(`${endpoint}/${encodeURIComponent(selected.id)}`)
-              choose(response.intent)
-            } catch {
-              setMessage("Could not refresh this refund. Try refreshing the list.")
+              if (version === detailEpoch.current && !readDenied.current) choose(response.intent)
+            } catch (error) {
+              if (version !== detailEpoch.current) return
+              if (isRefundAccessDenied(error)) denyRead()
+              else setMessage("Could not refresh this refund. Try refreshing the list.")
             }
           }}>Refresh selected status</Button></div>
         </Container>

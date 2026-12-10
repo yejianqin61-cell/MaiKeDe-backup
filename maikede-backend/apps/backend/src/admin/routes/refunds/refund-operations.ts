@@ -7,6 +7,16 @@ type DraftIdentity = Pick<RefundPrepareRequest, "payment_id" | "amount" | "busin
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
 const storageKey = "maikede.admin.refunds.prepare.v1"
 
+export function refundRequestStatus(error: unknown): number | undefined {
+  const status = error && typeof error === "object" && "status" in error ? error.status : undefined
+  return typeof status === "number" ? status : undefined
+}
+
+export function isRefundAccessDenied(error: unknown): boolean {
+  const status = refundRequestStatus(error)
+  return status === 401 || status === 403
+}
+
 export function refundActions(status: RefundStatus, expiresAt: string | null, now = Date.now()): RefundAction[] {
   if (status === "prepared") return ["execute", "cancel"]
   if (status === "unknown") return ["reconcile"]
@@ -63,8 +73,8 @@ export function createRefundSubmission<T>(
       clearDraft()
       return response
     }, (error: unknown) => {
-      const status = error && typeof error === "object" && "status" in error ? error.status : undefined
-      if (!earlierOutcomeUnknown && (status === 400 || status === 404 || status === 409)) clearDraft()
+      const status = refundRequestStatus(error)
+      if (!earlierOutcomeUnknown && (isRefundAccessDenied(error) || status === 400 || status === 404 || status === 409)) clearDraft()
       else earlierOutcomeUnknown = true
       throw error
     }).finally(() => {
