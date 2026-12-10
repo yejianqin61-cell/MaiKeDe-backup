@@ -16,10 +16,10 @@
 - 安装版 `@medusajs/payment/dist/services/payment-module.js:242–311,452–470` — captured 与退款返回怎样影响本地记账？
 
 **已确定**
-- 写操作与状态查询要求 `contract_version: 2`、正数主金额和 USD/EUR；旧会话明确拒绝，依据阶段计划。
+- 写操作与状态查询要求版本 2 的正数主金额和 USD/EUR；旧会话拒绝。初始会话显式清除捕获、退款和批准链接保留字段，防止上游合并客户 data 后继承伪值。
 - 只接受单 purchase unit、单 COMPLETED capture；订单 ID、unit/capture 金额与币种都匹配服务端会话才返回 captured。
 - 仅 APPROVED 的查询返回 pending；缺失或无效捕获不得继承 previous.capture_id，也不得覆盖服务端预期金额。
-- 退款只有非空 ID 且 COMPLETED 才成功；捕获后取消必须拒绝并提示走退款；依据阶段计划及安装版记账行为。
+- 退款只有非空 ID、COMPLETED 且响应金额币种匹配本次请求才成功；捕获后取消必须拒绝并提示走退款；依据阶段计划及安装版记账行为。
 
 **范围与入口**
 - 仅既有 provider 公开方法、响应类型与原单测；HTTP 替身是唯一替换边界。
@@ -48,5 +48,6 @@
 | 不完整扣款 | 父 COMPLETED；缺 ID、状态或金额 | authorize 返回 error；capture 必须抛错；无成功捕获引用 | authorizePayment、capturePayment |
 | 不一致 | 错订单、EUR、0.20 或多个捕获 | 不返回成功 | authorizePayment、getPaymentStatus |
 | 旧会话 | 缺版本且 amount=0.20 | 拒绝继续交易，要求重建或核对 | 所有资金写入口 |
-| 重读与退款 | 真实完成重读；退款 PENDING/无 ID | 重读不重复扣款；退款不记完成 | authorizePayment、refundPayment |
+| 重读与退款 | 真实完成重读；退款 PENDING/无 ID/错金额 | 重读不重复扣款；不匹配退款不记完成 | authorizePayment、refundPayment |
+| 初始保留字段 | 客户 data 提供伪捕获、退款和 approve_url | provider 返回 null、false、空列表以覆盖伪值 | initiatePayment |
 | 仅批准与取消 | APPROVED；已捕获后请求取消 | pending；取消拒绝并走退款 | getPaymentStatus、cancelPayment |
