@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
 
 test("isolated database configuration rejects remote targets before connecting", async () => {
   const { validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
@@ -43,6 +45,20 @@ test("only known local Docker transports can create test resources", async () =>
   }
   assert.equal(validateLocalDockerEndpoint("npipe:////./pipe/dockerDesktopLinuxEngine"), "npipe:////./pipe/dockerDesktopLinuxEngine")
   assert.equal(validateLocalDockerEndpoint("unix:///var/run/docker.sock"), "unix:///var/run/docker.sock")
+})
+
+test("the database CLI refuses unknown modes before contacting Docker", () => {
+  const cli = fileURLToPath(new URL("../../scripts/isolated-postgres.mjs", import.meta.url))
+  const result = spawnSync(process.execPath, [cli, "--suite=probe;unsafe"], { encoding: "utf8", env: { ...process.env, DOCKER_BIN: "definitely-not-a-docker-command" } })
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /Usage:/)
+})
+
+test("the database CLI rejects an external instance without ownership before connecting", () => {
+  const cli = fileURLToPath(new URL("../../scripts/isolated-postgres.mjs", import.meta.url))
+  const result = spawnSync(process.execPath, [cli, "--suite=probe"], { encoding: "utf8", env: { ...process.env, DOCKER_BIN: "definitely-not-a-docker-command", MAIKEDE_TEST_DATABASE_URL: "postgres://fixture:fixture@127.0.0.1:1/postgres", MAIKEDE_TEST_DATABASE_OWNED: "0" } })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /ownership/i)
 })
 
 test("test children cannot inherit application payment or database settings", async () => {
