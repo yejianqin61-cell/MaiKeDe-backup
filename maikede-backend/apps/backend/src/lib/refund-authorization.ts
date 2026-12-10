@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
+import { MedusaError } from "@medusajs/framework/utils"
 
 export type RefundAuthorizationTarget = {
   capture_id: string
@@ -19,16 +20,16 @@ const intentPattern = /^rfi_[A-Za-z0-9_-]{1,80}$/
 const tokenPattern = /^rf1\.(rfi_[A-Za-z0-9_-]{1,80})\.([1-9][0-9]{0,15})\.([a-f0-9]{64})$/
 
 function invalidAuthorization(): never {
-  throw new Error("Invalid or expired refund authorization.")
+  throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Invalid or expired refund authorization.")
 }
 
 export function assertRefundGuardSecret(secret: unknown): asserts secret is string {
   if (typeof secret !== "string" || !secret.trim()) {
-    throw new Error("Refund guard secret configuration is missing or invalid.")
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Refund guard secret configuration is missing or invalid.")
   }
   const size = Buffer.byteLength(secret, "utf8")
   if (size < 32 || size > 4096) {
-    throw new Error("Refund guard secret configuration is missing or invalid.")
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Refund guard secret configuration is missing or invalid.")
   }
 }
 
