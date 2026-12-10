@@ -553,6 +553,19 @@ describe("PayPalPaymentProviderService", () => {
   })
 
   describe("refund authorization", () => {
+    it("replaces caller-supplied refund maps and policy on creation", async () => {
+      const { service } = createService([
+        tokenRoute,
+        { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-1", status: "CREATED" } }) },
+      ], { refund_guard_secret: "fixture-refund-guard-key-32-bytes-or-more" } as never)
+      const requested = { refund_policy_version: 900, refund_references: { fake: "refund" }, refund_reconciliation: { fake: "refund" } }
+      const result = await service.initiatePayment({ data: requested, amount: 19.99, currency_code: "usd", context: sessionContext } as never)
+      const persisted = { ...requested, ...result.data }
+      expect(persisted.refund_policy_version).toBe(1)
+      expect(persisted.refund_references).toEqual({})
+      expect(persisted.refund_reconciliation).toEqual({})
+    })
+
     it("rejects an ordinary business key before any refund HTTP request", async () => {
       const { service, calls } = createService([
         tokenRoute,
