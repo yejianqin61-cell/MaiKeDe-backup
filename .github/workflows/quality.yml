@@ -67,3 +67,33 @@ jobs:
           name: quality-refund-database
           path: .quality/*refund*.json
           if-no-files-found: warn
+  refund-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            maikede-backend/package-lock.json
+            maikede-e2e/package-lock.json
+      - name: Install backend from lockfile
+        working-directory: maikede-backend
+        run: npm ci --no-audit --no-fund
+      - name: Install existing browser tooling
+        working-directory: maikede-e2e
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium for isolated UI checks
+        working-directory: maikede-e2e
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify refund admin interactions
+        run: npm run check:refund-browser
+      - name: Preserve synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-refund-browser
+          path: .quality/refund-admin-browser.*
+          if-no-files-found: warn
