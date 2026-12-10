@@ -1,0 +1,158 @@
+import { randomBytes } from "node:crypto"
+import { execFileSync, spawnSync } from "node:child_process"
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import { assertFreshDatabases, buildIsolatedTestEnv, createOwnedDatabaseName, validateLocalDockerEndpoint, validateTestDatabaseTarget } from "./test-database.mjs"
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+const backend = path.join(root, "maikede-backend/apps/backend")
+const require = createRequire(path.join(backend, "package.json"))
+const { Client } = require("pg")
+const modes = new Set(["probe", "failure-probe", "module", "http", "generate-refund"])
+const argv = process.argv.slice(2)
+const suite = argv.length === 0 ? "probe" : argv[0]?.replace(/^--suite=/, "")
+
+function suiteCommand(mode) {
+  if (mode === "module") return { required: "src/modules/refund-safety/__tests__/service.integration.spec.ts", args: ["scripts/run-jest-tests.js", "integration:modules", "--runTestsByPath", "src/modules/refund-safety/__tests__/service.integration.spec.ts"] }
+  if (mode === "http") return { required: "integration-tests/http/refund-safety.spec.ts", args: ["scripts/run-jest-tests.js", "integration:http", "--runTestsByPath", "integration-tests/http/refund-safety.spec.ts"] }
+  if (mode === "generate-refund") return { required: "src/modules/refund-safety/index.ts", args: ["../../node_modules/@medusajs/cli/cli.js", "db:generate", "refund_safety"] }
+  return null
+}
+
+async function main() {
+  if (argv.length > 1 || (argv.length && !argv[0].startsWith("--suite=")) || !modes.has(suite)) {
+    console.error("Usage: node scripts/isolated-postgres.mjs [--suite=probe|failure-probe|module|http|generate-refund]")
+    return 2
+  }
+  const id = randomBytes(12).toString("hex")
+  const name = createOwnedDatabaseName()
+  const report = { at: new Date().toISOString(), suite, runId: id, database: name, passed: false, cleanup: false, exitCode: 1 }
+  const command = suiteCommand(suite)
+  let maintenance
+  let target
+  let docker
+  let container
+  let verifiedFresh = false
+  let mayHaveCreatedDatabase = false
+  try {
+    if (command && !existsSync(path.join(backend, command.required))) throw new Error("Requested refund integration suite is not delivered yet")
+    if (process.env.MAIKEDE_TEST_DATABASE_URL) {
+      target = validateTestDatabaseTarget(process.env.MAIKEDE_TEST_DATABASE_URL, process.env.MAIKEDE_TEST_DATABASE_OWNED)
+    } else {
+      const binary = process.env.DOCKER_BIN || "docker"
+      let endpoint
+      try {
+        if (process.env.DOCKER_HOST && process.env.DOCKER_CONTEXT) throw new Error("Ambiguous Docker endpoint")
+        endpoint = process.env.DOCKER_HOST || execFileSync(binary, ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15000, windowsHide: true }).trim()
+      } catch {
+        throw new Error("Unable to determine the local Docker endpoint")
+      }
+      validateLocalDockerEndpoint(endpoint)
+      const dockerEnv = { ...process.env }
+      for (const key of Object.keys(dockerEnv)) if (/^DOCKER_(HOST|CONTEXT|TLS_VERIFY|CERT_PATH)$/i.test(key)) delete dockerEnv[key]
+      docker = (operation, args, extra = {}) => {
+        try {
+          return execFileSync(binary, ["--host", endpoint, ...args], { env: { ...dockerEnv, ...extra }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000, maxBuffer: 1024 * 1024, windowsHide: true }).trim()
+        } catch (error) {
+          throw new Error(`Isolated Docker ${operation} failed (${error.status ?? error.code ?? "unknown"})`)
+        }
+      }
+      docker("cached image check", ["image", "inspect", "postgres:16-alpine", "--format", "{{.Id}}"])
+      container = { name: `maikede-refund-${id}`, nonce: id }
+      report.container = container.name
+      const password = randomBytes(24).toString("hex")
+      docker("start", ["run", "--detach", "--rm", "--pull=never", "--name", container.name, "--label", "com.maikede.quality=refund-safety", "--label", `com.maikede.quality.run=${id}`, "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER", "--env", "POSTGRES_PASSWORD", "--env", "POSTGRES_DB", "postgres:16-alpine"], { POSTGRES_USER: "maikede_test", POSTGRES_PASSWORD: password, POSTGRES_DB: "postgres" })
+      const published = docker("port inspection", ["port", container.name, "5432/tcp"])
+      const port = /^127\.0\.0\.1:([0-9]+)$/.exec(published)?.[1]
+      if (!port) throw new Error("Docker did not publish an unambiguous loopback port")
+      target = validateTestDatabaseTarget(`postgresql://maikede_test:${password}@127.0.0.1:${port}/postgres`, "1")
+    }
+    const until = Date.now() + 30000
+    while (!maintenance && Date.now() < until) {
+      const candidate = new Client({ ...target, ssl: false, connectionTimeoutMillis: 1000 })
+      try {
+        await candidate.connect()
+        await candidate.query("SELECT 1")
+        maintenance = candidate
+      } catch {
+        await candidate.end().catch(() => {})
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+    }
+    if (!maintenance) throw new Error("Isolated PostgreSQL did not become ready")
+    const version = await maintenance.query("SHOW server_version_num")
+    if (Number(version.rows[0]?.server_version_num) < 150000) throw new Error("PostgreSQL 15 or newer is required")
+    await assertFreshDatabases(maintenance, name)
+    verifiedFresh = true
+    mayHaveCreatedDatabase = true
+    if (suite === "probe" || suite === "failure-probe") {
+      await maintenance.query(`CREATE DATABASE "${name}"`)
+      const first = new Client({ ...target, database: name, ssl: false })
+      const second = new Client({ ...target, database: name, ssl: false })
+      try {
+        await first.connect()
+        await second.connect()
+        await first.query("CREATE TABLE isolation_probe (value integer NOT NULL)")
+        await first.query("INSERT INTO isolation_probe(value) VALUES ($1)", [19])
+        const observed = await second.query("SELECT value FROM isolation_probe")
+        if (observed.rows.length !== 1 || observed.rows[0].value !== 19) throw new Error("Isolated database probe did not round-trip")
+        report.probeValue = 19
+        report.independentConnections = 2
+      } finally {
+        await first.end().catch(() => {})
+        await second.end().catch(() => {})
+      }
+      report.exitCode = suite === "failure-probe" ? 7 : 0
+    } else {
+      if (suite === "generate-refund") await maintenance.query(`CREATE DATABASE "${name}"`)
+      const env = buildIsolatedTestEnv(process.env, target, name)
+      const child = spawnSync(process.execPath, command.args, { cwd: backend, env, stdio: "inherit", windowsHide: true, timeout: 20 * 60 * 1000 })
+      report.exitCode = child.status === 0 && !child.error && !child.signal ? 0 : child.status || 1
+      if (child.error) report.error = child.error.code || "CHILD_ERROR"
+    }
+    report.passed = report.exitCode === 0
+  } catch (error) {
+    report.error = error instanceof Error ? error.message : "Isolated database run failed"
+    console.error(`[isolated-db] ${report.error}`)
+  } finally {
+    let cleanup = true
+    if (maintenance) {
+      try {
+        if (verifiedFresh && mayHaveCreatedDatabase) {
+          await maintenance.query(`DROP DATABASE IF EXISTS "${name}-template" WITH (FORCE)`)
+          await maintenance.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+        }
+      } catch {
+        cleanup = false
+      }
+      await maintenance.end().catch(() => { cleanup = false })
+    }
+    if (container && docker) {
+      try {
+        const present = docker("cleanup lookup", ["container", "ls", "--all", "--filter", `name=^/${container.name}$`, "--format", "{{.ID}}"])
+        if (present) {
+          const nonce = docker("cleanup ownership", ["inspect", "--format", '{{index .Config.Labels "com.maikede.quality.run"}}', container.name])
+          const owner = docker("cleanup owner", ["inspect", "--format", '{{index .Config.Labels "com.maikede.quality"}}', container.name])
+          if (nonce !== container.nonce || owner !== "refund-safety") throw new Error("Cleanup target is not owned")
+          docker("cleanup", ["container", "rm", "--force", container.name])
+        }
+      } catch {
+        cleanup = false
+      }
+    }
+    report.cleanup = cleanup
+    if (!cleanup) {
+      report.passed = false
+      report.exitCode = report.exitCode || 1
+      console.error("[isolated-db] Owned-resource cleanup needs attention")
+    }
+    mkdirSync(path.join(root, ".quality"), { recursive: true })
+    writeFileSync(path.join(root, `.quality/refund-db-${id}.json`), JSON.stringify(report, null, 2) + "\n")
+    console.log(`[isolated-db] suite=${suite} passed=${report.passed} cleanup=${report.cleanup} exit=${report.exitCode}`)
+  }
+  return report.exitCode
+}
+
+process.exitCode = await main()

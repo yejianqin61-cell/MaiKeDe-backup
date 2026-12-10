@@ -7,6 +7,7 @@
   "scripts": {
     "check": "node scripts/quality.mjs",
     "check:build": "node scripts/quality.mjs --build",
+    "check:db": "node scripts/isolated-postgres.mjs",
     "test:quality": "node --test tests/quality/*.test.mjs"
   }
 }
