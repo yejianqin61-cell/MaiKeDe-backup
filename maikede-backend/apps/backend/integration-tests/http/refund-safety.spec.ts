@@ -119,6 +119,26 @@ medusaIntegrationTestRunner({
         expect(gateway.refundReads.filter((refundId) => refundId === writes[0].id).length).toBeGreaterThan(0)
       })
 
+      it("allows admins to read and cancel an unclaimed intent without touching the gateway", async () => {
+        const payment = await capturedPayPalPayment(getContainer())
+        const response = await api.post("/admin/refund-intents", {
+          payment_id: payment.id, business_key: randomUUID(), amount: "5.00", note: "operator fixture",
+        }, { headers, validateStatus: () => true })
+        expect(response.status).toBe(200)
+        const { id } = response.data.intent
+        const path = `/admin/refund-intents/${id}`
+        const details = await api.get(path, { headers, validateStatus: () => true })
+        expect(details.status).toBe(200)
+        expect(details.data.intent).toMatchObject({ id, note: "operator fixture", status: "prepared" })
+        const list = await api.get(`/admin/refund-intents?payment_id=${payment.id}&limit=5`, { headers })
+        expect(list.data.intents.map((intent: { id: string }) => intent.id)).toEqual([id])
+        const cancelled = await api.post(`${path}/cancel`, {}, { headers })
+        expect(cancelled.data.intent.status).toBe("cancelled")
+        const replay = await api.post(`${path}/execute`, {}, { headers })
+        expect(replay.data.intent.status).toBe("cancelled")
+        expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(0)
+      })
+
       it("cancels a generated native order with no payment collections", async () => {
         const orders = getContainer().resolve(Modules.ORDER)
         const original = await orders.createOrders({ currency_code: "usd" })
