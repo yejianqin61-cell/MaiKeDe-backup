@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import {
   createStep,
@@ -24,8 +25,8 @@ type LinkService = {
 }
 type FileService = {
   createFiles: (
-    data: Array<{ filename: string; mimeType: string; content: string; access: "public" }>
-  ) => Promise<Array<{ id: string; url?: string }>>
+    data: Array<{ filename: string; mimeType: string; content: string; access: "private" }>
+  ) => Promise<Array<{ id: string }>>
   deleteFiles: (ids: string[]) => Promise<void>
 }
 
@@ -41,7 +42,6 @@ export interface CreateReviewInput {
 
 interface StoredImage {
   key: string
-  url: string
 }
 
 interface CreateReviewRowInput {
@@ -88,7 +88,7 @@ const checkPurchaseStep = createStep(
 
 const storeReviewImagesStep = createStep(
   "store-review-images",
-  async (input: { customer_id: string; images: string[] }, { container }) => {
+  async (input: { images: string[] }, { container }) => {
     if (!input.images.length) {
       return new StepResponse<{ files: StoredImage[] }>({ files: [] })
     }
@@ -103,14 +103,14 @@ const storeReviewImagesStep = createStep(
     })
     const files = container.resolve(Modules.FILE) as FileService
     const uploaded = await files.createFiles(
-      decoded.map((image, index) => ({
-        filename: `review/${input.customer_id}-${Date.now()}-${index}.${image.ext}`,
+      decoded.map((image) => ({
+        filename: `review-${randomUUID()}.${image.ext}`,
         mimeType: image.type,
         content: image.bytes.toString("base64"),
-        access: "public" as const,
+        access: "private" as const,
       }))
     )
-    return new StepResponse({ files: uploaded.map((f) => ({ key: f.id, url: f.url ?? "" })) })
+    return new StepResponse({ files: uploaded.map((file) => ({ key: file.id })) })
   },
   async (data: { files: StoredImage[] } | undefined, { container }) => {
     if (!data?.files.length) return
@@ -190,9 +190,9 @@ export const createReviewWorkflow = createWorkflow(
         // transform is called only after the purchase check passed; the
         // branch keeps a non-purchaser's images from being stored if it runs.
         if (!data.purchase.purchased) {
-          return { customer_id: data.input.customer_id, images: [] }
+          return { images: [] }
         }
-        return { customer_id: data.input.customer_id, images: data.input.images }
+        return { images: data.input.images }
       })
     )
     const review = createReviewRowStep(

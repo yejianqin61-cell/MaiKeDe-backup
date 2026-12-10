@@ -10,7 +10,8 @@ const fixtureMediaRoot = isolated ? process.env.MAIKEDE_TEST_MEDIA_ROOT : undefi
 const mediaOptions = fixtureMediaRoot ? {
   upload_dir: join(fixtureMediaRoot, "public"),
   private_upload_dir: join(fixtureMediaRoot, "private"),
-} : undefined
+} : { private_upload_dir: join(process.cwd(), ".private-files") }
+const useLocalMedia = Boolean(fixtureMediaRoot) || process.env.EXECUTION_CONTEXT !== "medusa-cloud"
 
 module.exports = defineConfig({
   projectConfig: {
@@ -24,7 +25,7 @@ module.exports = defineConfig({
     }
   },
   modules: [
-    ...(mediaOptions ? [{
+    ...(useLocalMedia ? [{
       resolve: "@medusajs/medusa/file",
       options: { providers: [{ resolve: "@medusajs/medusa/file-local", id: "local", options: mediaOptions }] },
     }] : []),

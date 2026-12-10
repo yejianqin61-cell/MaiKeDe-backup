@@ -8,3 +8,4 @@ build/
 docs/decisions/0001-tech-stack.md.bak
 proposal/extracted.txt
 .quality/
+.private-files/

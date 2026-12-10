@@ -150,7 +150,8 @@ test("isolated application and Jest configuration never load business dotenv", (
       const env = isolated ? { NODE_ENV: "test", MAIKEDE_TEST_ISOLATED: "1", TEST_TYPE: "unit" } : { NODE_ENV: "development" }
       const utils = { loadEnv() { loads++ }, defineConfig(config) { return config } }
       const fixtureModule = { exports: {} }
-      new Function("require", "module", "exports", "process", code)(() => utils, fixtureModule, fixtureModule.exports, { env, cwd: () => "fixture" })
+      const requireFixture = (name) => name === "node:path" ? require(name) : utils
+      new Function("require", "module", "exports", "process", code)(requireFixture, fixtureModule, fixtureModule.exports, { env, cwd: () => "fixture" })
       assert.equal(loads, isolated ? 0 : 1, `${filename}: isolated=${isolated}`)
     }
   }
