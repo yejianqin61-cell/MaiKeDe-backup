@@ -111,6 +111,69 @@ medusaIntegrationTestRunner({
         expect((await api.get(secondPath, { headers })).data.count).toBe(1)
       })
 
+      it("publishes only operator-approved answers and enforces separate admin permissions", async () => {
+        const { headers, buyer, buyerHeaders, product, differentProduct } = await reviewFixture()
+        const container = getContainer()
+        const admin = async () => {
+          const email = `question-${randomUUID()}@example.invalid`
+          const password = randomUUID()
+          const user = await container.resolve(Modules.USER).createUsers({ email })
+          const registered = await container.resolve(Modules.AUTH).register("emailpass", { body: { email, password } })
+          if (!registered.success || !registered.authIdentity) throw new Error("Failed to register isolated admin fixture.")
+          await setAuthAppMetadataWorkflow(container).run({ input: {
+            authIdentityId: registered.authIdentity.id, actorType: "user", value: user.id,
+          } })
+          const { data } = await api.post("/auth/user/emailpass", { email, password })
+          return { id: user.id, headers: { authorization: `Bearer ${data.token}` } }
+        }
+        const writer = await admin()
+        const reader = await admin()
+        const unauthorized = await admin()
+        const readEnv = process.env.QUESTION_MODERATOR_READ_IDS
+        const writeEnv = process.env.QUESTION_MODERATOR_WRITE_IDS
+        process.env.QUESTION_MODERATOR_READ_IDS = `${reader.id}, ${writer.id}`
+        process.env.QUESTION_MODERATOR_WRITE_IDS = writer.id
+        try {
+          const questionText = "Is the isolated product available?"
+          const submitted = await api.post("/store/questions", { product_id: product.id, question: questionText }, { headers: buyerHeaders })
+          expect(submitted.status).toBe(201)
+          expect(submitted.data.question.status).toBe("pending")
+          const guest = await api.post("/store/questions", { product_id: product.id, question: "Does the fixture come in blue?" }, { headers })
+          expect(guest.data.question.status).toBe("pending")
+          const id = submitted.data.question.id
+          const publicList = (productId = product.id) => api.get("/store/questions", { headers, params: { product_id: productId } })
+          const queue = (requestHeaders: Record<string, string>) => api.get("/admin/product-questions", {
+            headers: requestHeaders, params: { limit: 1 }, validateStatus: () => true,
+          })
+          const mutate = (requestHeaders: Record<string, string>, body: Record<string, unknown>) => api.post(`/admin/product-questions/${id}`, body, {
+            headers: requestHeaders, validateStatus: () => true,
+          })
+          const publish = { action: "publish", answer: "  Available   in the fixture. " }
+          expect((await publicList()).data.questions).toEqual([])
+          expect((await queue(unauthorized.headers)).status).toBe(403)
+          expect((await queue(reader.headers)).data).toMatchObject({ count: 2, limit: 1, questions: [expect.objectContaining({ product_id: product.id, status: "pending" })] })
+          expect((await mutate({}, publish)).status).toBe(401)
+          expect((await mutate(buyerHeaders, publish)).status).toBe(401)
+          expect((await mutate(reader.headers, publish)).status).toBe(403)
+          expect((await mutate({ ...unauthorized.headers, "x-user-id": writer.id }, publish)).status).toBe(403)
+          expect((await mutate(writer.headers, { ...publish, asker_id: buyer.id })).status).toBe(400)
+          expect((await mutate(writer.headers, publish)).status).toBe(200)
+          const visible = (await publicList()).data.questions
+          expect(visible).toEqual([expect.objectContaining({ id, question: questionText, answer: "Available in the fixture." })])
+          expect(JSON.stringify(visible)).not.toContain(buyer.id)
+          expect(JSON.stringify(visible)).not.toContain(buyer.email)
+          expect((await publicList(differentProduct.id)).data.questions).toEqual([])
+          expect((await mutate(writer.headers, { action: "hide" })).status).toBe(200)
+          expect((await mutate(writer.headers, publish)).status).toBe(409)
+          expect((await publicList()).data.questions).toEqual([])
+        } finally {
+          if (readEnv === undefined) delete process.env.QUESTION_MODERATOR_READ_IDS
+          else process.env.QUESTION_MODERATOR_READ_IDS = readEnv
+          if (writeEnv === undefined) delete process.env.QUESTION_MODERATOR_WRITE_IDS
+          else process.env.QUESTION_MODERATOR_WRITE_IDS = writeEnv
+        }
+      })
+
       it.each(["complete", "missing", "duplicate"] as const)("applies the review migration to %s historical ownership", async (fixture) => {
         const database = getContainer().resolve(ContainerRegistrationKeys.PG_CONNECTION)
         const schema = `review_fixture_${randomUUID().replace(/-/g, "")}`
