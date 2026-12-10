@@ -55,6 +55,21 @@ medusaIntegrationTestRunner({
         expect(response.status).toBe(200)
       })
 
+      it("requires a signed-in admin for managed refund intents", async () => {
+        const response = await api.post("/admin/refund-intents", {
+          payment_id: "pay_fixture", business_key: randomUUID(), amount: "1.00",
+        }, { validateStatus: () => true })
+        expect(response.status).toBe(401)
+      })
+
+      it("rejects a forged captured balance before payment lookup", async () => {
+        const response = await api.post("/admin/refund-intents", {
+          payment_id: "pay_fixture", business_key: randomUUID(), amount: "1.00", captured_amount: "99999.00",
+        }, { headers, validateStatus: () => true })
+        expect(response.status).toBe(400)
+        expect(JSON.stringify(response.data)).toMatch(/captured_amount/)
+      })
+
       it("cancels a generated native order with no payment collections", async () => {
         const orders = getContainer().resolve(Modules.ORDER)
         const original = await orders.createOrders({ currency_code: "usd" })
