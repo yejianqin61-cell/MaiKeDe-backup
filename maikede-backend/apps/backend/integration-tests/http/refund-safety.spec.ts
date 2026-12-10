@@ -1,0 +1,69 @@
+import { randomUUID } from "node:crypto"
+import { Modules } from "@medusajs/framework/utils"
+import { setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+
+if (process.env.MAIKEDE_TEST_ISOLATED !== "1" || !/^maikede_test_refund_[a-f0-9]{24}$/.test(process.env.MAIKEDE_TEST_DB_NAME ?? "")) {
+  throw new Error("Run the refund HTTP suite through the isolated PostgreSQL harness.")
+}
+
+jest.setTimeout(120_000)
+
+medusaIntegrationTestRunner({
+  dbName: process.env.MAIKEDE_TEST_DB_NAME,
+  testSuite: ({ api, getContainer }) => {
+    describe("native refund protections", () => {
+      let headers: { authorization: string }
+
+      beforeAll(async () => {
+        const container = getContainer()
+        const email = `refund-${randomUUID()}@example.invalid`
+        const password = randomUUID()
+        const user = await container.resolve(Modules.USER).createUsers({ email })
+        const registered = await container.resolve(Modules.AUTH).register("emailpass", { body: { email, password } })
+        if (!registered.success || !registered.authIdentity) throw new Error("Failed to register isolated admin fixture.")
+        await setAuthAppMetadataWorkflow(container).run({
+          input: { authIdentityId: registered.authIdentity.id, actorType: "user", value: user.id },
+        })
+        const login = await api.post("/auth/user/emailpass", { email, password })
+        expect(typeof login.data.token).toBe("string")
+        headers = { authorization: `Bearer ${login.data.token}` }
+      })
+
+      it("keeps native refund authentication in force", async () => {
+        const response = await api.post("/admin/payments/pay_fixture/refund", { amount: 1 }, { validateStatus: () => true })
+        expect(response.status).toBe(401)
+      })
+
+      it("rejects the authenticated native refund before payment lookup", async () => {
+        const response = await api.post("/admin/payments/pay_fixture/refund", { amount: 1 }, { headers, validateStatus: () => true })
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.status).toBeLessThan(500)
+        expect(response.data.message).toMatch(/managed refund process/i)
+      })
+
+      it.each(["run", "steps/success", "steps/failure"])("rejects authenticated generic workflow writes to %s", async (path) => {
+        const body = path === "run" ? {} : { step_id: "fixture", transaction_id: "fixture" }
+        const response = await api.post(`/admin/workflows-executions/refund-payment-workflow/${path}`, body, { headers, validateStatus: () => true })
+        expect(response.status).toBeGreaterThanOrEqual(400)
+        expect(response.status).toBeLessThan(500)
+        expect(response.data.message).toMatch(/generic workflow mutations/i)
+      })
+
+      it("retains authenticated workflow reads", async () => {
+        const response = await api.get("/admin/workflows-executions", { headers })
+        expect(response.status).toBe(200)
+      })
+
+      it("cancels a generated native order with no payment collections", async () => {
+        const orders = getContainer().resolve(Modules.ORDER)
+        const original = await orders.createOrders({ currency_code: "usd" })
+        expect(original.id).toMatch(/^order_/)
+        const response = await api.post(`/admin/orders/${original.id}/cancel`, {}, { headers, validateStatus: () => true })
+        expect(response.status).toBe(200)
+        const updated = await orders.retrieveOrder(original.id)
+        expect(updated.status).toBe("canceled")
+      })
+    })
+  },
+})
