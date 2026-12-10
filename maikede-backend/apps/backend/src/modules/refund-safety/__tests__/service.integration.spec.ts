@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { join } from "node:path"
-import { moduleIntegrationTestRunner } from "@medusajs/test-utils"
+import { MedusaModule } from "@medusajs/framework/modules-sdk"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { initModules, MockEventBusService, moduleIntegrationTestRunner } from "@medusajs/test-utils"
 import { REFUND_SAFETY_MODULE } from ".."
 import RefundBudget from "../models/refund-budget"
 import RefundIntent from "../models/refund-intent"
@@ -30,7 +32,7 @@ moduleIntegrationTestRunner<RefundSafetyModuleService>({
   moduleModels: [RefundBudget, RefundIntent],
   pathToMigrations: join(__dirname, "../migrations"),
   dbName,
-  testSuite: ({ service }) => {
+  testSuite: ({ service, medusaApp, dbConfig }) => {
     describe("refund intention reservation", () => {
       it("returns the same intent for a matching retry and rejects a changed amount", async () => {
         const input = { ...payment(), business_key: randomUUID(), amount_minor: "500" }
@@ -115,6 +117,47 @@ moduleIntegrationTestRunner<RefundSafetyModuleService>({
         expect(results.find(({ status }) => status === "rejected")).toMatchObject({ reason: { type: "conflict" } })
         const stored = await Promise.all([service.read(first.id), service.read(second.id)])
         expect(stored.map(({ status }) => status).sort()).toEqual(["dispatching", "succeeded"])
+      })
+
+      it("rejects adoption when native refund history already exists", async () => {
+        const input = { ...payment(), business_key: randomUUID(), amount_minor: "500", native_refund_count: 1 }
+        await expect(service.prepare(input)).rejects.toMatchObject({ type: "conflict" })
+        await expect(service.listRefundBudgets({ payment_id: input.payment_id })).resolves.toEqual([])
+      })
+
+      it("does not bind a capture to a second budget in the same gateway environment", async () => {
+        const snapshot = payment()
+        await service.prepare({ ...snapshot, business_key: randomUUID(), amount_minor: "500" })
+        await expect(service.prepare({ ...payment(), capture_id: snapshot.capture_id, business_key: randomUUID(), amount_minor: "500" })).rejects.toMatchObject({ type: "conflict" })
+      })
+
+      it("reloads an unknown attempt using a new module instance and independent database pool", async () => {
+        const input = { ...payment(), business_key: randomUUID(), amount_minor: "500" }
+        const prepared = await service.prepare(input)
+        const { intent } = await service.claim(prepared.id)
+        await service.markUnknown(intent.id, intent.attempt_id!)
+        const original = medusaApp.modules[REFUND_SAFETY_MODULE]
+        const modulesConfig = { [REFUND_SAFETY_MODULE]: { resolve: "./src/modules/refund-safety" } }
+        MedusaModule.clearInstances()
+        const { medusaApp: reloadedApp, shutdown } = await initModules({
+          modulesConfig,
+          databaseConfig: dbConfig,
+          cwd: process.cwd(),
+          injectedDependencies: {
+            [ContainerRegistrationKeys.LOGGER]: console,
+            [ContainerRegistrationKeys.CONFIG_MODULE]: { modules: modulesConfig },
+            [Modules.EVENT_BUS]: new MockEventBusService(),
+          },
+        })
+        try {
+          const reloaded: RefundSafetyModuleService = reloadedApp.modules[REFUND_SAFETY_MODULE]
+          expect(reloaded).not.toBe(original)
+          await expect(reloaded.read(intent.id)).resolves.toMatchObject({ status: "unknown", attempt_id: intent.attempt_id })
+          await expect(reloaded.claim(intent.id)).resolves.toMatchObject({ claimed: false })
+          await expect(reloaded.prepare({ ...input, business_key: randomUUID() })).rejects.toMatchObject({ type: "conflict" })
+        } finally {
+          await shutdown()
+        }
       })
     })
   },
