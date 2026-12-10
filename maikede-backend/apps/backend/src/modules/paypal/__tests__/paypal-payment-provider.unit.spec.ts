@@ -627,8 +627,10 @@ describe("PayPalPaymentProviderService", () => {
       } as never)
 
       const refundCall = calls.find((call) => call.url.endsWith("/refund"))
+      expect(refundCall?.headers.prefer).toBe("return=representation")
       expect(jsonBody(refundCall)).toEqual({
         amount: { currency_code: "USD", value: "5.00" },
+        invoice_id: "rfi_refund_fixture",
       })
       expect(result.data?.last_refund_id).toBe("REFUND-1")
       expect(result.data?.refund_ids).toEqual(["REFUND-1"])
