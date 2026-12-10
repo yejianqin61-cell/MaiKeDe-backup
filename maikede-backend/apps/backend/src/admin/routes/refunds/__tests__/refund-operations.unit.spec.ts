@@ -41,6 +41,18 @@ it("reuses an ambiguous request identity after a page reload without storing the
   expect(records.size).toBe(0)
 })
 
+it("lets an operator correct a definitively rejected new payment without forgetting an ambiguous one", async () => {
+  const { storage, uuid } = fixture()
+  const rejected = Object.assign(new Error("Payment not found"), { status: 404 })
+  const send = jest.fn().mockRejectedValueOnce(rejected).mockRejectedValueOnce(new Error("Connection lost"))
+  const submit = createRefundSubmission(send, { storage, uuid })
+  await expect(submit(draft)).rejects.toBe(rejected)
+  await expect(submit({ ...draft, payment_id: "pay_corrected" })).rejects.toThrow("Connection lost")
+  const reopened = createRefundSubmission(jest.fn().mockRejectedValue(rejected), { storage, uuid })
+  await expect(reopened({ ...draft, payment_id: "pay_corrected" })).rejects.toBe(rejected)
+  await expect(reopened(draft)).rejects.toThrow(/previous payment/i)
+})
+
 it("never exposes execution or release in unknown or dispatched states", () => {
   const now = Date.parse("2026-12-10T00:00:00Z")
   expect(refundActions("prepared", null, now)).toEqual(["execute", "cancel"])
