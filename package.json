@@ -8,6 +8,7 @@
     "check": "node scripts/quality.mjs",
     "check:build": "node scripts/quality.mjs --build",
     "check:db": "node scripts/isolated-postgres.mjs",
+    "check:refunds": "node scripts/quality.mjs --refund-db",
     "test:quality": "node --test tests/quality/*.test.mjs"
   }
 }

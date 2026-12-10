@@ -1,5 +1,14 @@
 import { randomBytes } from "node:crypto"
 
+export function refundDatabaseStages(root) {
+  return ["module", "http"].map((suite) => ({
+    name: `database:refund-${suite}`,
+    cwd: root,
+    args: ["scripts/isolated-postgres.mjs", `--suite=${suite}`],
+    timeout: 21 * 60 * 1000,
+  }))
+}
+
 export function validateTestDatabaseTarget(rawUrl, owned) {
   if (owned !== "1") throw new Error("Explicit isolated test database ownership is required")
   if (typeof rawUrl !== "string" || /[?#\u0000-\u0020\u007f]/.test(rawUrl)) {

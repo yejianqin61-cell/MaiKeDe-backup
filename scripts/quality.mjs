@@ -2,11 +2,12 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { runStages } from "./quality-runner.mjs"
+import { refundDatabaseStages } from "./test-database.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const args = process.argv.slice(2)
-if (args.some((arg) => arg !== "--build")) {
-  console.error("Usage: node scripts/quality.mjs [--build]")
+if (args.length > 1 || args.some((arg) => arg !== "--build" && arg !== "--refund-db")) {
+  console.error("Usage: node scripts/quality.mjs [--build|--refund-db]")
   process.exit(2)
 }
 const backend = path.join(root, "maikede-backend/apps/backend")
@@ -31,8 +32,9 @@ if (args.includes("--build")) {
     { name: "build:storefront", cwd: storefront, args: ["node_modules/next/dist/bin/next", "build"], timeout: 600000 }
   )
 }
-const report = { at: new Date().toISOString(), node: process.version, ...runStages(stages) }
+const databaseOnly = args.includes("--refund-db")
+const report = { at: new Date().toISOString(), node: process.version, ...runStages(databaseOnly ? refundDatabaseStages(root) : stages) }
 mkdirSync(path.join(root, ".quality"), { recursive: true })
-writeFileSync(path.join(root, ".quality/latest.json"), JSON.stringify(report, null, 2) + "\n")
+writeFileSync(path.join(root, databaseOnly ? ".quality/refunds.json" : ".quality/latest.json"), JSON.stringify(report, null, 2) + "\n")
 console.table(report.results)
 process.exitCode = report.passed ? 0 : 1
