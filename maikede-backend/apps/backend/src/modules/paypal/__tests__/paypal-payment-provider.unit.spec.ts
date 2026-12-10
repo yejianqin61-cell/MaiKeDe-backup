@@ -552,6 +552,36 @@ describe("PayPalPaymentProviderService", () => {
     })
   })
 
+  describe("refund authorization", () => {
+    it("rejects an ordinary business key before any refund HTTP request", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "refund", match: () => true, reply: () => ({ body: { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "5.00" } } }) },
+      ])
+      await expect(service.refundPayment({ amount: 5, data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true, refund_policy_version: 1 }), context: { idempotency_key: "ordinary-refund-key" } } as never)).rejects.toThrow(/authoriz|signed|guard/i)
+      expect(calls).toHaveLength(0)
+    })
+
+    it("does not create a new payment without refund guard configuration", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-1", status: "CREATED" } }) },
+      ], { refund_guard_secret: undefined } as never)
+      await expect(service.initiatePayment({ amount: 19.99, currency_code: "usd", context: sessionContext } as never)).rejects.toThrow(/guard|configuration/i)
+      expect(calls).toHaveLength(0)
+    })
+
+    it("does not capture an approved payment when refund guard configuration is missing", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "get", match: (url) => !url.endsWith("/capture"), reply: () => ({ body: { id: "ORDER-1", status: "APPROVED", purchase_units: [{ amount: { currency_code: "USD", value: "19.99" } }] } }) },
+        { name: "capture", match: () => true, reply: () => ({ body: completedOrder() }) },
+      ], { refund_guard_secret: undefined } as never)
+      await expect(service.authorizePayment({ data: sessionData({ refund_policy_version: 1 }) } as never)).rejects.toThrow(/guard|configuration/i)
+      expect(calls.filter((call) => call.url.endsWith("/capture"))).toHaveLength(0)
+    })
+  })
+
   describe("refundPayment", () => {
     it("refunds the original capture with the requested amount", async () => {
       const { service, calls } = createService([
