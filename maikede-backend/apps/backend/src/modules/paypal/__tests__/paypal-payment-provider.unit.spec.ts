@@ -296,6 +296,47 @@ describe("PayPalPaymentProviderService", () => {
     })
   })
 
+  describe("amount validation", () => {
+    it.each([0, -1, NaN, Infinity, 19.999, "not-a-number", null, undefined])("rejects invalid major amount %p before any HTTP request", async (amount) => {
+      for (const operation of ["initiatePayment", "updatePayment", "refundPayment"] as const) {
+        const { service, calls } = createService([
+          tokenRoute,
+          { name: "fallback", match: () => true, reply: () => ({ body: completedOrder() }) },
+        ])
+        await expect(service[operation]({
+          amount,
+          currency_code: "usd",
+          data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: "usd", contract_version: 2 },
+        } as never)).rejects.toThrow()
+        expect(calls).toHaveLength(0)
+      }
+    })
+
+    it.each(["jpy", "", "unknown"])("rejects unverified currency %p before any HTTP request", async (currency) => {
+      for (const operation of ["initiatePayment", "updatePayment", "refundPayment"] as const) {
+        const { service, calls } = createService([
+          tokenRoute,
+          { name: "fallback", match: () => true, reply: () => ({ body: completedOrder() }) },
+        ])
+        await expect(service[operation]({
+          amount: 5,
+          currency_code: currency,
+          data: { id: "ORDER-1", capture_id: "CAPTURE-1", amount: "19.99", currency_code: currency, contract_version: 2 },
+        } as never)).rejects.toThrow()
+        expect(calls).toHaveLength(0)
+      }
+    })
+
+    it("sends a euro major amount without scaling", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-EUR", status: "CREATED" } }) },
+      ])
+      await service.initiatePayment({ amount: "19.99", currency_code: "eur" } as never)
+      expect(jsonBody(calls.find((call) => call.url.endsWith("/orders"))).purchase_units[0].amount).toEqual({ currency_code: "EUR", value: "19.99" })
+    })
+  })
+
   describe("authorizePayment", () => {
     it("captures an APPROVED order and reports authorized", async () => {
       const { service, calls } = createService([
