@@ -637,6 +637,27 @@ describe("PayPalPaymentProviderService", () => {
       expect(calls.filter((call) => !call.url.endsWith("/oauth2/token"))).toEqual([expect.objectContaining({ url: target, method: "GET" })])
     })
 
+    it.each([
+      { id: "NOT-THE-REQUESTED-REFUND" },
+      { status: "PENDING" },
+      { invoice_id: "rfi_other" },
+      { amount: { currency_code: "USD", value: "5.01" } },
+      { amount: { currency_code: "EUR", value: "5.00" } },
+      { links: [{ rel: "up", href: `${SANDBOX}/v2/payments/captures/OTHER` }] },
+      { links: [{ rel: "up", href: "https://evidence-fixture.invalid/v2/payments/captures/CAPTURE-1" }] },
+    ])("does not accept or follow altered reconciliation evidence %p", async (override) => {
+      const { client, calls } = createClient([
+        tokenRoute,
+        { name: "evidence", match: (url) => url === `${SANDBOX}/v2/payments/refunds/REFUND-1`, reply: () => ({ body: {
+          id: "REFUND-1", status: "COMPLETED", invoice_id: "rfi_refund_fixture",
+          amount: { currency_code: "USD", value: "5.00" }, links: [{ rel: "up", href: `${SANDBOX}/v2/payments/captures/CAPTURE-1` }],
+          ...override,
+        } }) },
+      ])
+      await expect(client.getVerifiedRefund({ refund_id: "REFUND-1", intent_id: "rfi_refund_fixture", capture_id: "CAPTURE-1", amount_value: "5.00", currency_code: "usd" })).rejects.toThrow(/evidence/i)
+      expect(calls.filter((call) => !call.url.endsWith("/oauth2/token"))).toEqual([expect.objectContaining({ url: `${SANDBOX}/v2/payments/refunds/REFUND-1`, method: "GET" })])
+    })
+
     it("refunds the original capture with the requested amount", async () => {
       const { service, calls } = createService([
         tokenRoute,

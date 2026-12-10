@@ -155,6 +155,33 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     return transition(trx, intent, { status: "unknown" })
   }
 
+  async bindVerifiedEvidence(input: FinishRefundInput): Promise<RefundIntentRecord> {
+    return this.bindVerifiedEvidence_(input)
+  }
+
+  @InjectTransactionManager()
+  protected async bindVerifiedEvidence_(input: FinishRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+    if (!input || !matches(input.attempt_id, keyPattern) || !matches(input.external_refund_id, capturePattern)) {
+      invalid("Invalid verified refund evidence.")
+    }
+    const { trx, budget, intent } = await lockIntent(context, input.id)
+    requireAttempt(intent, input.attempt_id)
+    if (intent.status === "succeeded" && intent.external_refund_id === input.external_refund_id) return intent
+    requireActive(budget, intent)
+    if (intent.status !== "unknown" || (intent.external_refund_id !== null && intent.external_refund_id !== input.external_refund_id)) {
+      conflict("Refund intent already has different evidence or is not ready for reconciliation.")
+    }
+    if (intent.external_refund_id !== null) return intent
+    try {
+      return await transition(trx, intent, { status: "unknown", external_refund_id: input.external_refund_id })
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+        conflict("This gateway refund identifier already belongs to another intent.")
+      }
+      throw error
+    }
+  }
+
   async finish(input: FinishRefundInput): Promise<RefundIntentRecord> {
     return this.finish_(input)
   }
@@ -171,7 +198,8 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
       return intent
     }
     requireActive(budget, intent)
-    if ((intent.status !== "dispatching" && intent.status !== "unknown") || intent.external_refund_id !== null ||
+    if ((intent.status !== "dispatching" && intent.status !== "unknown") ||
+      (intent.external_refund_id !== null && intent.external_refund_id !== input.external_refund_id) ||
       !matches(intent.amount_minor, positiveMinorPattern) || !matches(budget.captured_minor, positiveMinorPattern) || !matches(budget.settled_minor, totalMinorPattern)) {
       conflict("Refund intent cannot be settled in its current state.")
     }

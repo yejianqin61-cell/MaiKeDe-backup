@@ -30,6 +30,7 @@ import type {
 import { PayPalApiError, PayPalOrder, PayPalRestClient } from "./paypal-client"
 import { PayPalProviderOptions } from "./types"
 import { assertRefundGuardSecret, verifyRefundAuthorization } from "../../lib/refund-authorization"
+import { refundReadOnly } from "../../lib/refund-read-only"
 
 type InjectedDependencies = {
   logger?: Logger
@@ -297,10 +298,14 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     }
     const target = { capture_id: captureId, amount_value: amountValue, currency_code: currencyCode, intent_id: claims.intent_id }
     const reconciliation = data.refund_reconciliation
+    const recovery = refundReadOnly.getStore()
+    const hasMapping = !!reconciliation && typeof reconciliation === "object" && Object.prototype.hasOwnProperty.call(reconciliation, claims.intent_id)
     let refundId: string
-    if (reconciliation && typeof reconciliation === "object" && Object.prototype.hasOwnProperty.call(reconciliation, claims.intent_id)) {
-      const mapped = (reconciliation as Record<string, unknown>)[claims.intent_id]
-      if (typeof mapped !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid PayPal refund reconciliation mapping.")
+    if (recovery || hasMapping) {
+      const mapped = hasMapping ? (reconciliation as Record<string, unknown>)[claims.intent_id] : recovery?.refund_id
+      if (typeof mapped !== "string" || (recovery && (recovery.intent_id !== claims.intent_id || recovery.refund_id !== mapped))) {
+        throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid PayPal refund reconciliation mapping.")
+      }
       refundId = (await this.client_.getVerifiedRefund({ ...target, refund_id: mapped })).id
     } else {
       if (claims.expires_at <= now) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization expired.")

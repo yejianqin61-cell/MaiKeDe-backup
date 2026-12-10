@@ -11,6 +11,8 @@ export const prepareRefundIntentBody = z.strictObject({
 })
 
 export const emptyRefundIntentBody = z.strictObject({})
+export const reconcileRefundIntentBody = z.strictObject({ refund_id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/) })
+export type ReconcileRefundIntentBody = z.infer<typeof reconcileRefundIntentBody>
 
 export type PrepareRefundIntentBody = z.infer<typeof prepareRefundIntentBody>
 
