@@ -2,7 +2,7 @@ import { authenticate, authorize, configureStoreSearch, defineMiddlewares, valid
 import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
 import { emptyRefundIntentBody, prepareRefundIntentBody, reconcileRefundIntentBody } from "./admin/refund-intents/contract"
-import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation } from "./admin/refund-safety"
+import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation, redactRefundCapabilities } from "./admin/refund-safety"
 import { requireOwnCustomer } from "./auth/customer-author"
 import { optionalCustomer } from "./store/questions/optional-customer"
 
@@ -33,6 +33,10 @@ const authorizeRefundRead = authenticatedRefundPolicy(authorize([{ resource: "re
 
 export default defineMiddlewares({
   routes: [
+    {
+      matcher: /^\/(?:admin|store)(?=\/|$)/i,
+      middlewares: [redactRefundCapabilities],
+    },
     ...["/admin/refund-intents", "/admin/refund-intents/:id"].map((matcher) => ({
       matcher,
       methods: ["GET" as const],

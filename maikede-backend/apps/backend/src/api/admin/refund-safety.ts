@@ -1,6 +1,14 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError, RefundStatus } from "@medusajs/framework/utils"
 
+const refundCapabilityPattern = /\brf1\.rfi_[A-Za-z0-9_-]{1,80}\.[1-9][0-9]{0,15}\.[a-f0-9]{64}\b/g
+
+export function redactRefundCapabilities(_req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction): void {
+  const send = res.send.bind(res)
+  res.send = (body) => send(typeof body === "string" && body.includes("rf1.rfi_") ? body.replace(refundCapabilityPattern, "[redacted]") : body)
+  next()
+}
+
 const orderPaymentFields = [
   "id",
   "payment_collections.id",
