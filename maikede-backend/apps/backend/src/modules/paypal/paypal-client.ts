@@ -216,7 +216,7 @@ export class PayPalRestClient {
     capture_id: string
     amount_value: string
     currency_code: string
-  }): Promise<{ id?: string; status?: string } & Record<string, unknown>> {
+  }): Promise<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } } & Record<string, unknown>> {
     return this.request(
       "POST",
       `/v2/payments/captures/${encodeURIComponent(input.capture_id)}/refund`,

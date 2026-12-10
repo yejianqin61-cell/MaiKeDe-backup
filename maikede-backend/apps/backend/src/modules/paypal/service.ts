@@ -172,7 +172,11 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       data: {
         id: order.id,
         status: order.status,
-        ...(approveUrl ? { approve_url: approveUrl } : {}),
+        approve_url: approveUrl ?? null,
+        capture_id: null,
+        capture_verified: false,
+        refund_ids: [],
+        last_refund_id: null,
         amount: amountValue,
         currency_code: currencyCode,
         environment: this.client_.environment,
@@ -232,7 +236,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     const data = (input.data ?? {}) as Record<string, unknown>
     this.requireContract(data)
     const captureId = data.capture_id as string | undefined
-    if (!captureId) {
+    if (typeof captureId !== "string" || !captureId.trim() || data.capture_verified !== true || data.status !== "COMPLETED") {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
         "PayPal refund: payment data does not contain the PayPal capture id (payment was never captured)."
@@ -246,11 +250,16 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       )
     }
 
+    const amountValue = toMajorUnitString(input.amount, currencyCode)
     const refund = await this.client_.refundCapture({
       capture_id: captureId,
-      amount_value: toMajorUnitString(input.amount, currencyCode),
+      amount_value: amountValue,
       currency_code: currencyCode,
     })
+    if (typeof refund?.id !== "string" || !refund.id.trim() || refund.status !== "COMPLETED" ||
+      !this.matchesAmount(refund.amount, { amount: amountValue, currency_code: currencyCode })) {
+      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "PayPal refund is not completed or its amount cannot be verified; reconcile before retrying with the same refund key.")
+    }
 
     const previousRefundIds = Array.isArray(data.refund_ids)
       ? (data.refund_ids as string[])
