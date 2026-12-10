@@ -18,7 +18,7 @@
 **已确定**
 - 默认请求截止为 10000 ms，可用 request_timeout_ms 配成 10–60000 的整数；覆盖 fetch 与响应体读取，超时 abort 并拒绝。
 - 创建与退款要求 context.idempotency_key；捕获按订单 ID 稳定；按动作和业务键摘要生成最多 38 字符的 PayPal-Request-Id。
-- 不自动重放业务请求；同一逻辑键可重试，不同退款键不得混用。不能用退款金额当幂等键，依据阶段计划。
+- 不自动重放业务请求；不同退款键不得混用，不用金额去重。异常只保留固定消息和 HTTP 状态，不保留上游响应体或动态资源路径，防止框架日志记录支付资料。
 - 并发 OAuth 共用单个在途请求；失败后允许重试；缓存时长不超过服务端 expires_in。PATCH 204 后读取订单再返回数据。
 
 **范围与入口**
@@ -50,3 +50,4 @@
 | 悬挂与响应丢失 | fetch 或 body.text 不结束、网络拒绝 | 截止后失败、abort；不自动重发写请求 | provider 与客户端公开方法 |
 | 并发 OAuth | 10 个并发调用、首次 token 失败、短有效期 | 每批一个在途 token；失败可重试；不越期缓存 | initiatePayment、getOrder |
 | 空 PATCH 响应 | 204 无 body，随后 GET 返回订单 | 继续核对并返回订单，不解引用 null | updatePayment |
+| 失败隐私 | 5xx body 含测试 token 和客户资料 | 异常序列化与消息不含原文或资源 ID | PayPalRestClient.getOrder |
