@@ -33,8 +33,19 @@ type InjectedDependencies = {
   logger?: Logger
 }
 
-export function toMajorUnitString(amount: unknown): string {
-  return new BigNumber(amount as never).bigNumber!.toFixed(2)
+export function toMajorUnitString(amount: unknown, currencyCode = "usd"): string {
+  if (typeof currencyCode !== "string" || !["usd", "eur"].includes(currencyCode.toLowerCase())) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal currency is not enabled; use USD or EUR.")
+  }
+  try {
+    const value = new BigNumber(amount as never).bigNumber
+    if (!value || !value.isFinite() || value.lte(0) || (value.decimalPlaces() ?? 3) > 2) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid PayPal amount")
+    }
+    return value.toFixed(2)
+  } catch {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal amount must be positive, finite and have at most two decimal places.")
+  }
 }
 
 /**
@@ -119,8 +130,8 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
   }
 
   async initiatePayment(input: InitiatePaymentInput): Promise<InitiatePaymentOutput> {
-    const amountValue = toMajorUnitString(input.amount)
-    const currencyCode = (input.currency_code ?? "").toLowerCase()
+    const currencyCode = typeof input.currency_code === "string" ? input.currency_code.toLowerCase() : ""
+    const amountValue = toMajorUnitString(input.amount, currencyCode)
 
     const order = await this.client_.createOrder({
       amount_value: amountValue,
@@ -210,7 +221,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
 
     const refund = await this.client_.refundCapture({
       capture_id: captureId,
-      amount_value: toMajorUnitString(input.amount),
+      amount_value: toMajorUnitString(input.amount, currencyCode),
       currency_code: currencyCode,
     })
 
@@ -257,8 +268,8 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     const data = (input.data ?? {}) as Record<string, unknown>
     const orderId = this.requireOrderId(data, "update")
 
-    const amountValue = toMajorUnitString(input.amount)
-    const currencyCode = (input.currency_code ?? "").toUpperCase()
+    const currencyCode = typeof input.currency_code === "string" ? input.currency_code.toUpperCase() : ""
+    const amountValue = toMajorUnitString(input.amount, currencyCode)
 
     const order = await this.client_.patchOrder(orderId, [
       {
