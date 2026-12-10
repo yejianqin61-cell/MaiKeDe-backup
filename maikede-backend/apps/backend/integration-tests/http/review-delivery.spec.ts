@@ -26,7 +26,7 @@ medusaIntegrationTestRunner({
   dbName: process.env.MAIKEDE_TEST_DB_NAME,
   testSuite: ({ api, getContainer }) => {
     describe("product review delivery", () => {
-      it("lets only the verified buyer publish a review without exposing customer identity", async () => {
+      async function reviewFixture() {
         const container = getContainer()
         const { result: [channel] } = await createSalesChannelsWorkflow(container).run({
           input: { salesChannelsData: [{ name: "Isolated review channel" }] },
@@ -37,10 +37,10 @@ medusaIntegrationTestRunner({
         await linkSalesChannelsToApiKeyWorkflow(container).run({ input: { id: key.id, add: [channel.id] } })
         const headers = { "x-publishable-api-key": key.token }
         const product = await container.resolve(Modules.PRODUCT).createProducts({
-          title: "Isolated review product", status: ProductStatus.PUBLISHED,
+          title: `Isolated review product ${randomUUID()}`, status: ProductStatus.PUBLISHED,
         })
         const differentProduct = await container.resolve(Modules.PRODUCT).createProducts({
-          title: "Unrelated review product", status: ProductStatus.PUBLISHED,
+          title: `Unrelated review product ${randomUUID()}`, status: ProductStatus.PUBLISHED,
         })
         const buyer = await createCustomer(container)
         const other = await createCustomer(container)
@@ -59,7 +59,11 @@ medusaIntegrationTestRunner({
         const body = { product_id: product.id, rating: 2, title: "Fixture rating", content: "Fixture review text", images: [] }
         const submit = (requestHeaders: Record<string, string>, payload: Record<string, unknown> = body) =>
           api.post(path, payload, { headers: requestHeaders, validateStatus: () => true })
+        return { headers, buyer, other, buyerHeaders, otherHeaders, product, differentProduct, order, path, body, submit }
+      }
 
+      it("lets only the verified buyer publish a review without exposing customer identity", async () => {
+        const { headers, buyer, other, buyerHeaders, otherHeaders, product, differentProduct, order, path, body, submit } = await reviewFixture()
         const created = await submit(buyerHeaders)
         expect(created.status).toBe(201)
         expect(typeof created.data.review.id).toBe("string")
@@ -79,6 +83,15 @@ medusaIntegrationTestRunner({
         for (const privateValue of [buyer.id, buyer.email, other.id, other.email, order.id]) {
           expect(JSON.stringify(listed.data)).not.toContain(privateValue)
         }
+      })
+
+      it("persists exactly one review when eight requests race for the same buyer and product", async () => {
+        const { headers, buyerHeaders, path, submit } = await reviewFixture()
+        const results = await Promise.all(Array.from({ length: 8 }, () => submit(buyerHeaders)))
+        expect(results.map(({ status }) => status).sort()).toEqual([201, 409, 409, 409, 409, 409, 409, 409])
+        const listed = await api.get(path, { headers })
+        expect(listed.data.count).toBe(1)
+        expect(listed.data.reviews).toHaveLength(1)
       })
     })
   },
