@@ -66,6 +66,23 @@ medusaIntegrationTestRunner({
         expect(response.status).toBe(401)
       })
 
+      it("denies managed refund reads and writes to an authenticated user without configured permissions", async () => {
+        const previousRead = process.env.REFUND_OPERATOR_READ_IDS
+        const previousWrite = process.env.REFUND_OPERATOR_WRITE_IDS
+        delete process.env.REFUND_OPERATOR_READ_IDS
+        delete process.env.REFUND_OPERATOR_WRITE_IDS
+        try {
+          const list = await api.get("/admin/refund-intents", { headers, validateStatus: () => true })
+          const prepare = await api.post("/admin/refund-intents", { forbidden_payload: true }, { headers, validateStatus: () => true })
+          expect([list.status, prepare.status]).toEqual([403, 403])
+        } finally {
+          if (previousRead === undefined) delete process.env.REFUND_OPERATOR_READ_IDS
+          else process.env.REFUND_OPERATOR_READ_IDS = previousRead
+          if (previousWrite === undefined) delete process.env.REFUND_OPERATOR_WRITE_IDS
+          else process.env.REFUND_OPERATOR_WRITE_IDS = previousWrite
+        }
+      })
+
       it("rejects a forged captured balance before payment lookup", async () => {
         const response = await api.post("/admin/refund-intents", {
           payment_id: "pay_fixture", business_key: randomUUID(), amount: "1.00", captured_amount: "99999.00",
