@@ -97,6 +97,11 @@ function createService(routes: MockRoute[], options: Partial<PayPalProviderOptio
   return { service, calls, logger }
 }
 
+function createClient(routes: MockRoute[]) {
+  const { fetchImpl, calls } = createMockFetch(routes)
+  return { client: new PayPalRestClient({ client_id: "fixture-client", client_secret: "fixture-secret", fetch_impl: fetchImpl }), calls }
+}
+
 function jsonBody(call: RecordedCall | undefined) {
   return call?.body ? JSON.parse(call.body) : undefined
 }
@@ -682,6 +687,86 @@ describe("PayPalPaymentProviderService", () => {
     })
   })
 
+  describe("gateway error privacy", () => {
+    it("keeps raw response bodies and resource references out of propagated errors", async () => {
+      const { client } = createClient([
+        tokenRoute,
+        { name: "get", match: () => true, reply: () => ({ status: 500, body: { access_token: "fixture-sensitive-token", payer: { email: "private@example.invalid" } } }) },
+      ])
+      let failure: any
+      try {
+        await client.getOrder("ORDER-PRIVATE")
+      } catch (error) {
+        failure = error
+      }
+      expect(failure).toBeInstanceOf(Error)
+      expect(failure.status).toBe(500)
+      expect(JSON.stringify(failure)).not.toMatch(/fixture-sensitive|private@example|access_token|payer/)
+      expect(failure.message).not.toContain("ORDER-PRIVATE")
+    })
+  })
+
+  describe("OAuth concurrency and expiry", () => {
+    it("shares one OAuth request across ten concurrent API calls", async () => {
+      let release: () => void = () => {}
+      const gate = new Promise<void>((resolve) => { release = resolve })
+      const { client, calls } = createClient([
+        { name: "token", match: (url) => url.endsWith("/token"), reply: async () => { await gate; return { body: { access_token: "fixture-token", expires_in: 300 } } } },
+        { name: "get", match: () => true, reply: () => ({ body: completedOrder() }) },
+      ])
+      const pending = Promise.all(Array.from({ length: 10 }, () => client.getOrder("ORDER-1")))
+      await new Promise((resolve) => setImmediate(resolve))
+      release()
+      await pending
+      expect(calls.filter((call) => call.url.endsWith("/token"))).toHaveLength(1)
+    })
+
+    it("releases a failed OAuth request so the next attempt can recover", async () => {
+      let attempts = 0
+      const { client } = createClient([
+        { name: "token", match: (url) => url.endsWith("/token"), reply: () => ++attempts === 1 ? { status: 500 } : { body: { access_token: "fixture-token", expires_in: 300 } } },
+        { name: "get", match: () => true, reply: () => ({ body: completedOrder() }) },
+      ])
+      await expect(client.getOrder("ORDER-1")).rejects.toThrow(/status 500/)
+      expect((await client.getOrder("ORDER-1")).id).toBe("ORDER-1")
+      expect(attempts).toBe(2)
+    })
+
+    it("never caches a ten-second token for sixty seconds", async () => {
+      const clock = jest.spyOn(Date, "now").mockReturnValue(0)
+      try {
+        const { client, calls } = createClient([
+          { name: "token", match: (url) => url.endsWith("/token"), reply: () => ({ body: { access_token: "fixture-token", expires_in: 10 } }) },
+          { name: "get", match: () => true, reply: () => ({ body: completedOrder() }) },
+        ])
+        await client.getOrder("ORDER-1")
+        clock.mockReturnValue(11000)
+        await client.getOrder("ORDER-1")
+        expect(calls.filter((call) => call.url.endsWith("/token"))).toHaveLength(2)
+      } finally {
+        clock.mockRestore()
+      }
+    })
+
+    it.each([0, -1, NaN, undefined])("rejects invalid OAuth lifetime %p before an API operation", async (expires_in) => {
+      const { client, calls } = createClient([
+        { name: "token", match: (url) => url.endsWith("/token"), reply: () => ({ body: { access_token: "fixture-token", expires_in } }) },
+        { name: "get", match: () => true, reply: () => ({ body: completedOrder() }) },
+      ])
+      await expect(client.getOrder("ORDER-1")).rejects.toThrow(/token/i)
+      expect(calls).toHaveLength(1)
+    })
+
+    it.each([{}, 123])("rejects a non-string OAuth token %p", async (access_token) => {
+      const { client, calls } = createClient([
+        { name: "token", match: (url) => url.endsWith("/token"), reply: () => ({ body: { access_token, expires_in: 300 } }) },
+        { name: "get", match: () => true, reply: () => ({ body: completedOrder() }) },
+      ])
+      await expect(client.getOrder("ORDER-1")).rejects.toThrow(/token/i)
+      expect(calls).toHaveLength(1)
+    })
+  })
+
   describe("request deadlines", () => {
     it("bounds a hanging OAuth request and aborts it", async () => {
       let signal: AbortSignal | null | undefined
@@ -791,7 +876,7 @@ describe("PayPalPaymentProviderService", () => {
           name: "patch-order",
           match: (url, init) =>
             url === `${SANDBOX}/v2/checkout/orders/ORDER-1` && init.method === "PATCH",
-          reply: () => ({ body: { id: "ORDER-1", status: "CREATED" } }),
+          reply: () => ({ body: { id: "ORDER-1", status: "CREATED", purchase_units: [{ amount: { currency_code: "USD", value: "12.34" } }] } }),
         },
       ])
 
@@ -809,6 +894,18 @@ describe("PayPalPaymentProviderService", () => {
           value: { currency_code: "USD", value: "12.34" },
         },
       ])
+    })
+
+    it("reads back and verifies the order after a 204 amount update", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "patch", match: (_url, init) => init.method === "PATCH", reply: () => ({ status: 204, body: null }) },
+        { name: "get", match: () => true, reply: () => ({ body: { id: "ORDER-1", status: "CREATED", purchase_units: [{ amount: { currency_code: "USD", value: "12.34" } }] } }) },
+      ])
+      const result = await service.updatePayment({ data: sessionData(), amount: 12.34, currency_code: "usd" } as never)
+      expect(result.data?.status).toBe("CREATED")
+      expect(result.data?.amount).toBe("12.34")
+      expect(calls.filter((call) => call.method === "GET")).toHaveLength(1)
     })
 
     it("retrieves the current order data", async () => {
