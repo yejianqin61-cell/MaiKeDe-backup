@@ -51,6 +51,19 @@ moduleIntegrationTestRunner<RefundSafetyModuleService>({
         expect(rejected).toHaveLength(7)
         expect(rejected).toEqual(Array.from({ length: 7 }, () => expect.objectContaining({ type: "conflict" })))
       })
+
+      it("grants precisely one dispatch claim and never renews its deadline", async () => {
+        const intent = await service.prepare({ ...payment(), business_key: randomUUID(), amount_minor: "500" })
+        const results = await Promise.all(Array.from({ length: 6 }, () => service.claim(intent.id)))
+        const [granted] = results.filter(({ claimed }) => claimed)
+        expect(results.filter(({ claimed }) => claimed)).toHaveLength(1)
+        expect(granted.intent).toMatchObject({ status: "dispatching", attempt_id: expect.any(String), dispatch_expires_at: expect.any(Date) })
+        for (const result of results) {
+          expect(result.intent.attempt_id).toBe(granted.intent.attempt_id)
+          expect(result.intent.dispatch_expires_at).toEqual(granted.intent.dispatch_expires_at)
+        }
+        await expect(service.read(intent.id)).resolves.toMatchObject({ status: "dispatching", attempt_id: granted.intent.attempt_id })
+      })
     })
   },
 })
