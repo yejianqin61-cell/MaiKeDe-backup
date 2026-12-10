@@ -611,6 +611,25 @@ describe("PayPalPaymentProviderService", () => {
   })
 
   describe("refundPayment", () => {
+    it("does not post a refund if its lease expires during OAuth refresh", async () => {
+      const now = 1_800_000_000_000
+      const clock = jest.spyOn(Date, "now").mockReturnValue(now)
+      try {
+        const { service, calls } = createService([
+          { ...tokenRoute, reply: () => {
+            clock.mockReturnValue(now + 250_000)
+            return { body: { access_token: "fixture-token", expires_in: 300 } }
+          } },
+        ])
+        await expect(service.refundPayment({ amount: 5, context: signedRefundContext("refund_fixture", now),
+          data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true }),
+        } as never)).rejects.toThrow(/expired before dispatch/i)
+        expect(calls.map(({ url }) => url)).toEqual([`${SANDBOX}/v1/oauth2/token`])
+      } finally {
+        clock.mockRestore()
+      }
+    })
+
     it("recovers expired signed authority only by checking the mapped refund at the fixed GET endpoint", async () => {
       const target = `${SANDBOX}/v2/payments/refunds/REFUND-1`
       const { service, calls } = createService([

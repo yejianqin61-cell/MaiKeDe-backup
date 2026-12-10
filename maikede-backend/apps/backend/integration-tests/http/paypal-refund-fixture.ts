@@ -77,5 +77,5 @@ export async function capturedPayPalPayment(container: MedusaContainer) {
   if (!authorization?.id) throw new Error("Synthetic PayPal order was not authorized.")
   const payment = await payments.retrievePayment(authorization.id)
   if (!payment.captured_at) throw new Error("Synthetic PayPal payment did not capture.")
-  return payment
+  return { ...payment, linked_order_id: order.id }
 }

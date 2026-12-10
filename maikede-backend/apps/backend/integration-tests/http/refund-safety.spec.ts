@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { Modules } from "@medusajs/framework/utils"
-import { setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
+import { refundPaymentWorkflow, setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
+import { refundTransportKey } from "../../src/workflows/execute-refund-intent"
+import { refundLedger } from "../../src/workflows/refund-intent"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { capturedPayPalPayment, installPayPalRefundFixture } from "./paypal-refund-fixture"
 
@@ -89,6 +91,37 @@ medusaIntegrationTestRunner({
         expect(replay.data.intent).toEqual(completed.data.intent)
         expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
         expect(JSON.stringify(completed.data)).not.toMatch(/rf1\.|attempt_id|idempotency_key/)
+        const cancellation = await api.post(`/admin/orders/${payment.linked_order_id}/cancel`, {}, { headers, validateStatus: () => true })
+        expect(cancellation.status).toBe(200)
+        expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
+      })
+
+      it("keeps a live claim read-only and recovers native success after an interrupted ledger update", async () => {
+        const container = getContainer()
+        const payment = await capturedPayPalPayment(container)
+        const response = await api.post("/admin/refund-intents", {
+          payment_id: payment.id, business_key: randomUUID(), amount: "5.00",
+        }, { headers })
+        const id = response.data.intent.id
+        const ledger = refundLedger(container)
+        const claim = await ledger.claim(id)
+        expect(claim.claimed).toBe(true)
+        const beforeReads = gateway.refundReads.length
+        const path = `/admin/refund-intents/${id}/reconcile`
+        const inFlight = await api.post(path, { refund_id: "fixture-not-yet-visible" }, { headers })
+        expect(inFlight.data.intent).toMatchObject({ status: "dispatching" })
+        expect(gateway.refundReads).toHaveLength(beforeReads)
+        await refundPaymentWorkflow(container).run({ input: {
+          payment_id: payment.id, amount: "5.00", idempotency_key: refundTransportKey(claim.intent),
+        } })
+        expect((await ledger.read(id)).status).toBe("dispatching")
+        const recovered = await api.post(path, { refund_id: "fixture-native-proof-preferred" }, { headers })
+        expect(recovered.data.intent).toMatchObject({ status: "succeeded" })
+        expect(gateway.refundReads).toHaveLength(beforeReads)
+        expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
+        const cancellation = await api.post(`/admin/orders/${payment.linked_order_id}/cancel`, {}, { headers, validateStatus: () => true })
+        expect(cancellation.status).toBeGreaterThanOrEqual(400)
+        expect(cancellation.data.message).toMatch(/verified settlement/i)
       })
 
       it("retains a lost refund response and reconciles only from matching read-only evidence", async () => {
