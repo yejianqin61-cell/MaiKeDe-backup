@@ -81,6 +81,17 @@ test("test children cannot inherit application payment or database settings", as
   assert.ok(!JSON.stringify(env).includes("private-"))
 })
 
+test("framework suites receive a localhost name without changing the pinned numeric database URL", async () => {
+  const { buildIsolatedTestEnv, validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
+  const target = validateTestDatabaseTarget("postgres://fixture:local-fixture@127.0.0.1:55436/postgres", "1")
+  const name = `maikede_test_refund_${"b".repeat(24)}`
+  const env = buildIsolatedTestEnv({ DB_HOST: "outside.invalid" }, target, name, { framework: true })
+  assert.equal(env.DB_HOST, "localhost")
+  assert.equal(new URL(env.DATABASE_URL).hostname, "127.0.0.1")
+  assert.equal(env.DB_PORT, "55436")
+  assert.equal(buildIsolatedTestEnv({}, target, name).DB_HOST, "127.0.0.1")
+})
+
 test("a database creation conflict never grants a cleanup capability", async () => {
   const { createOwnedDatabase } = await import("../../scripts/test-database.mjs")
   const calls = []
