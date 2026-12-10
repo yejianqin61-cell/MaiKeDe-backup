@@ -244,8 +244,12 @@ test("order cancellation does not count failed, pending or malformed refunds as 
       refunds,
       ...overrides,
     }]
-    const graph = async () => ({ data: [{ id: "ord_fixture", payment_collections: [{ payments }] }] })
-    return { method: "POST", params: { id: "ord_fixture" }, scope: { resolve: () => ({ graph }) } }
+    const id = "order_01KCREFUNDFIXTURE0123456789"
+    const graph = async ({ filters }) => {
+      assert.equal(filters.id, id)
+      return { data: [{ id, payment_collections: [{ payments }] }] }
+    }
+    return { method: "POST", params: { id }, scope: { resolve: () => ({ graph }) } }
   }
   const refund = (value, status = "succeeded", id = "ref_fixture") => ({ id, raw_amount: { value }, status })
   for (const refunds of [
