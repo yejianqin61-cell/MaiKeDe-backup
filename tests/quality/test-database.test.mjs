@@ -67,17 +67,61 @@ test("test children cannot inherit application payment or database settings", as
   const { buildIsolatedTestEnv, validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
   const target = validateTestDatabaseTarget("postgres://fixture:local-fixture@127.0.0.1:55436/postgres", "1")
   const name = `maikede_test_refund_${"b".repeat(24)}`
-  const env = buildIsolatedTestEnv({ PATH: "fixture-path", DATABASE_URL: "private-db", PGOPTIONS: "private-options", DB_PASSWORD: "private-db-password", PAYPAL_CLIENT_ID: "private-client", PAYPAL_CLIENT_SECRET: "private-secret", JWT_SECRET: "private-jwt", MEDUSA_CLOUD_API_KEY: "private-cloud" }, target, name)
+  const env = buildIsolatedTestEnv({ PATH: "fixture-path", DATABASE_URL: "private-db", PGOPTIONS: "private-options", DB_PASSWORD: "private-db-password", PAYPAL_CLIENT_ID: "private-client", PAYPAL_CLIENT_SECRET: "private-secret", JWT_SECRET: "private-jwt", MEDUSA_CLOUD_API_KEY: "private-cloud", HTTPS_PROXY: "private-proxy", NODE_USE_ENV_PROXY: "1" }, target, name)
   assert.equal(env.PATH, "fixture-path")
   assert.equal(env.NODE_ENV, "test")
   assert.equal(env.MAIKEDE_TEST_ISOLATED, "1")
   assert.equal(env.MAIKEDE_TEST_DB_NAME, name)
   assert.equal(env.DB_PORT, "55436")
   assert.equal(env.PGOPTIONS, undefined)
+  assert.equal(env.NODE_USE_ENV_PROXY, undefined)
   assert.equal(env.MEDUSA_CLOUD_API_KEY, undefined)
   assert.equal(env.PAYPAL_ENVIRONMENT, "sandbox")
   assert.equal(env.PAYPAL_CLIENT_ID, "isolated-fixture")
   assert.ok(!JSON.stringify(env).includes("private-"))
+})
+
+test("a database creation conflict never grants a cleanup capability", async () => {
+  const { createOwnedDatabase } = await import("../../scripts/test-database.mjs")
+  const calls = []
+  const client = { query: async (sql) => {
+    calls.push(sql)
+    if (sql.startsWith("SELECT ")) return { rows: [] }
+    if (sql.startsWith("CREATE ")) throw Object.assign(new Error("fixture collision"), { code: "42P04" })
+    throw new Error("must not drop a database")
+  } }
+  await assert.rejects(createOwnedDatabase(client, `maikede_test_refund_${"d".repeat(24)}`), /collision/)
+  assert.equal(calls.filter((sql) => sql.startsWith("DROP ")).length, 0)
+})
+
+test("owned database cleanup exists only after creation and is idempotent", async () => {
+  const { createOwnedDatabase } = await import("../../scripts/test-database.mjs")
+  const calls = []
+  const cleanup = await createOwnedDatabase({ query: async (sql) => { calls.push(sql); return { rows: [] } } }, `maikede_test_refund_${"e".repeat(24)}`)
+  await cleanup()
+  await cleanup()
+  assert.equal(calls.filter((sql) => sql.startsWith("CREATE ")).length, 1)
+  assert.equal(calls.filter((sql) => sql.startsWith("DROP ")).length, 1)
+})
+
+test("container cleanup verifies and removes only the immutable owned id", async () => {
+  const { cleanupOwnedContainer } = await import("../../scripts/test-database.mjs")
+  const id = "a".repeat(64)
+  const nonce = "b".repeat(24)
+  const calls = []
+  const docker = (operation, args) => {
+    calls.push([operation, args])
+    if (operation === "cleanup lookup") return id
+    if (operation === "cleanup ownership") return nonce
+    if (operation === "cleanup owner") return "refund-safety"
+    return ""
+  }
+  assert.equal(cleanupOwnedContainer(docker, { id, nonce, name: "unrelated-container-now-uses-the-old-name" }), id)
+  const removals = calls.filter(([operation]) => operation === "cleanup")
+  assert.equal(removals.length, 1)
+  assert.equal(removals[0][1].at(-1), id)
+  assert.ok(calls.every(([, args]) => !args.includes("unrelated-container-now-uses-the-old-name")))
+  assert.throws(() => cleanupOwnedContainer((operation) => operation === "cleanup lookup" ? id : "foreign-owner", { id, nonce }), /owned|owner/i)
 })
 
 test("isolated application and Jest configuration never load business dotenv", () => {
@@ -90,7 +134,8 @@ test("isolated application and Jest configuration never load business dotenv", (
       let loads = 0
       const env = isolated ? { NODE_ENV: "test", MAIKEDE_TEST_ISOLATED: "1", TEST_TYPE: "unit" } : { NODE_ENV: "development" }
       const utils = { loadEnv() { loads++ }, defineConfig(config) { return config } }
-      new Function("require", "module", "process", code)(() => utils, { exports: {} }, { env, cwd: () => "fixture" })
+      const fixtureModule = { exports: {} }
+      new Function("require", "module", "exports", "process", code)(() => utils, fixtureModule, fixtureModule.exports, { env, cwd: () => "fixture" })
       assert.equal(loads, isolated ? 0 : 1, `${filename}: isolated=${isolated}`)
     }
   }
@@ -105,4 +150,5 @@ test("isolated Jest setup refuses non-loopback financial fetches", async () => {
   assert.equal(calls.length, 0)
   assert.equal(await fakeGlobal.fetch("http://127.0.0.1:8001/fixture"), "fixture-response")
   assert.equal(calls.length, 1)
+  assert.equal(calls[0][1]?.redirect, "error")
 })
