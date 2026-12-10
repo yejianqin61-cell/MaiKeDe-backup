@@ -53,6 +53,22 @@ it("lets an operator correct a definitively rejected new payment without forgett
   await expect(reopened(draft)).rejects.toThrow(/previous payment/i)
 })
 
+it.each([401, 403])("releases a first permission refusal %s without discarding an ambiguous draft", async (status) => {
+  const { records, storage, uuid } = fixture()
+  const forbidden = Object.assign(new Error("Access denied"), { status })
+  const send = jest.fn().mockRejectedValueOnce(forbidden).mockRejectedValueOnce(new Error("Connection lost")).mockRejectedValueOnce(forbidden)
+  const submit = createRefundSubmission(send, { storage, uuid })
+  await expect(submit(draft)).rejects.toBe(forbidden)
+  expect(records.size).toBe(0)
+  const changed = { ...draft, amount: "6.00" }
+  await expect(submit(changed)).rejects.toThrow("Connection lost")
+  await expect(submit(changed)).rejects.toBe(forbidden)
+  expect(records.size).toBe(1)
+  expect(send.mock.calls[1][0].business_key).not.toBe(send.mock.calls[0][0].business_key)
+  expect(send.mock.calls[2][0].business_key).toBe(send.mock.calls[1][0].business_key)
+  await expect(submit(draft)).rejects.toThrow(/previous payment/i)
+})
+
 it("never exposes execution or release in unknown or dispatched states", () => {
   const now = Date.parse("2026-12-10T00:00:00Z")
   expect(refundActions("prepared", null, now)).toEqual(["execute", "cancel"])

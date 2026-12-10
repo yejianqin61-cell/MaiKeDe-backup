@@ -59,6 +59,11 @@ try {
   const preparedKeys = []
   const externalRefund = "fixture-gateway-refund"
   let intent
+  let readRevoked = false
+  let holdList = false
+  let holdDetail = false
+  const releaseList = Promise.withResolvers()
+  const releaseDetail = Promise.withResolvers()
   await page.route("**/*", async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -67,7 +72,15 @@ try {
     const respond = (data, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) })
     const base = "/admin/refund-intents"
     const method = request.method()
-    if (url.pathname === base && method === "GET") return respond({ intents: intent ? [intent] : [], count: intent ? 1 : 0 })
+    if (url.pathname === base && method === "GET") {
+      if (readRevoked) return respond({ message: "Denied by isolated policy." }, 403)
+      const snapshot = { intents: intent ? [intent] : [], count: intent ? 1 : 0 }
+      if (holdList) {
+        holdList = false
+        await releaseList.promise
+      }
+      return respond(snapshot)
+    }
     if (url.pathname === base && method === "POST") {
       report.network.prepare++
       const body = request.postDataJSON()
@@ -79,7 +92,15 @@ try {
       if (preparedKeys.length === 1) return route.abort("failed")
       return respond({ intent })
     }
-    if (url.pathname === `${base}/${intent?.id}` && method === "GET") return respond({ intent })
+    if (url.pathname === `${base}/${intent?.id}` && method === "GET") {
+      if (readRevoked) return respond({ message: "Denied by isolated policy." }, 403)
+      const snapshot = { intent }
+      if (holdDetail) {
+        holdDetail = false
+        await releaseDetail.promise
+      }
+      return respond(snapshot)
+    }
     if (url.pathname === `${base}/${intent?.id}/execute` && method === "POST") {
       report.network.execute++
       intent = { ...intent, status: "unknown" }
@@ -128,10 +149,47 @@ try {
   assert.equal(report.network.execute, 1)
   assert.equal(report.network.reconcile, 2)
   assert.doesNotMatch(await page.locator("body").innerText(), /rf1\.|idempotency_key|attempt_id/)
-  assert.deepEqual(browserErrors, [])
   report.checks.push("invalid evidence stays reserved and valid evidence reconciles without redispatch")
   mkdirSync(output, { recursive: true })
   await page.screenshot({ path: path.join(output, "refund-admin-browser.png"), fullPage: true })
+
+  const detailPath = `/admin/refund-intents/${intent.id}`
+  const listPath = "/admin/refund-intents"
+  const isGet = (request, pathname) => request.method() === "GET" && new URL(request.url()).pathname === pathname
+  const currentRow = page.getByRole("button", { name: `View refund ${intent.id}` })
+  const currentDetail = page.locator('[aria-label="Selected refund"]')
+  await page.getByText("Loading refund intents…", { exact: true }).waitFor({ state: "hidden" })
+  await currentRow.waitFor()
+  holdDetail = true
+  holdList = true
+  try {
+    await Promise.all([page.waitForRequest((request) => isGet(request, detailPath)),
+      page.getByRole("button", { name: "Refresh selected status" }).click()])
+    await Promise.all([page.waitForRequest((request) => isGet(request, listPath)),
+      page.getByRole("button", { name: "Refresh list" }).click()])
+    readRevoked = true
+    await page.getByLabel("Filter by payment ID").fill("pay_browser_fixture")
+    await Promise.all([page.waitForResponse((response) => isGet(response.request(), listPath) && response.status() === 403),
+      page.getByRole("button", { name: "Filter", exact: true }).click()])
+    await page.getByRole("alert").waitFor()
+    assert.equal(await currentRow.count(), 0)
+    assert.equal(await currentDetail.count(), 0)
+    assert.match(await page.getByRole("alert").innerText(), /do not allow reading refunds/i)
+    const detailDelivered = page.waitForResponse((response) => isGet(response.request(), detailPath) && response.status() === 200)
+    const listDelivered = page.waitForResponse((response) => isGet(response.request(), listPath) && response.status() === 200)
+    releaseList.resolve()
+    releaseDetail.resolve()
+    const responses = await Promise.all([detailDelivered, listDelivered])
+    await Promise.all(responses.map((response) => response.finished()))
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.equal(await currentRow.count(), 0)
+    assert.equal(await currentDetail.count(), 0)
+    report.checks.push("revoked read access clears records and ignores earlier authorized responses")
+  } finally {
+    releaseList.resolve()
+    releaseDetail.resolve()
+  }
+  assert.deepEqual(browserErrors, [])
   report.passed = true
 } catch (error) {
   report.error = error instanceof Error ? error.message : String(error)
