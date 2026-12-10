@@ -206,6 +206,10 @@ describe("PayPalPaymentProviderService", () => {
           currency_code: "usd",
           environment: "sandbox",
           contract_version: 2,
+          capture_id: null,
+          capture_verified: false,
+          refund_ids: [],
+          last_refund_id: null,
         },
       })
 
@@ -223,6 +227,22 @@ describe("PayPalPaymentProviderService", () => {
       const body = jsonBody(orderCall)
       expect(body.intent).toBe("CAPTURE")
       expect(body.purchase_units[0].amount).toEqual({ currency_code: "USD", value: "19.99" })
+    })
+
+    it("clears customer-supplied reserved fields before the payment module merges data", async () => {
+      const inputData = { capture_id: "CLIENT-CAPTURE", capture_verified: true, refund_ids: ["CLIENT-REFUND"], last_refund_id: "CLIENT-REFUND", approve_url: "https://example.invalid/phishing" }
+      const { service } = createService([
+        tokenRoute,
+        { name: "create", match: () => true, reply: () => ({ body: { id: "ORDER-1", status: "CREATED", links: [] } }) },
+      ])
+      const result = await service.initiatePayment({ amount: 19.99, currency_code: "usd", data: inputData } as never)
+      expect({ ...inputData, ...result.data }).toEqual(expect.objectContaining({
+        capture_id: null,
+        capture_verified: false,
+        refund_ids: [],
+        last_refund_id: null,
+        approve_url: null,
+      }))
     })
 
     it("reuses the cached OAuth token across API calls", async () => {
@@ -518,7 +538,7 @@ describe("PayPalPaymentProviderService", () => {
         {
           name: "refund",
           match: (url) => url === `${SANDBOX}/v2/payments/captures/CAPTURE-1/refund`,
-          reply: () => ({ status: 201, body: { id: "REFUND-1", status: "COMPLETED" } }),
+          reply: () => ({ status: 201, body: { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "5.00" } } }),
         },
       ])
 
@@ -533,6 +553,33 @@ describe("PayPalPaymentProviderService", () => {
       })
       expect(result.data?.last_refund_id).toBe("REFUND-1")
       expect(result.data?.refund_ids).toEqual(["REFUND-1"])
+    })
+
+    it.each([
+      { id: "REFUND-1", status: "PENDING" },
+      { id: "REFUND-1", status: "FAILED" },
+      { status: "COMPLETED" },
+      { id: "REFUND-1", status: "COMPLETED" },
+      { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "6.00" } },
+      { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "EUR", value: "5.00" } },
+    ])("does not report an incomplete refund as successful: %p", async (refund) => {
+      const { service } = createService([
+        tokenRoute,
+        { name: "refund", match: () => true, reply: () => ({ body: refund }) },
+      ])
+      await expect(service.refundPayment({
+        data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true }),
+        amount: 5,
+      } as never)).rejects.toThrow(/refund/i)
+    })
+
+    it("does not trust an unverified capture reference when refunding", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "refund", match: () => true, reply: () => ({ body: { id: "REFUND-1", status: "COMPLETED", amount: { currency_code: "USD", value: "5.00" } } }) },
+      ])
+      await expect(service.refundPayment({ data: sessionData({ capture_id: "STALE-CAPTURE" }), amount: 5 } as never)).rejects.toThrow(/capture/i)
+      expect(calls).toHaveLength(0)
     })
 
     it("refuses to refund an uncaptured payment", async () => {
