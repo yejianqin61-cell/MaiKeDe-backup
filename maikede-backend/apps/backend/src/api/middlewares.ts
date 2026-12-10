@@ -17,16 +17,27 @@ const refundMutationPolicies = authorize([
   { resource: "order", operation: PolicyOperation.update },
 ])
 
-function authorizeRefundMutation(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
-  const auth = (req as AuthenticatedMedusaRequest).auth_context
-  if (auth?.actor_type !== "user" || !auth.actor_id || !auth.auth_identity_id) {
-    return next(new MedusaError(MedusaError.Types.UNAUTHORIZED, "Managed refunds require an authenticated admin user."))
+function authenticatedRefundPolicy(policy: ReturnType<typeof authorize>) {
+  return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+    const request = req as AuthenticatedMedusaRequest
+    const auth = request.auth_context
+    if (auth?.actor_type !== "user" || !auth.actor_id || !auth.auth_identity_id) {
+      return next(new MedusaError(MedusaError.Types.UNAUTHORIZED, "Managed refunds require an authenticated admin user."))
+    }
+    return policy(request, res, next)
   }
-  return refundMutationPolicies(req as AuthenticatedMedusaRequest, res, next)
 }
+
+const authorizeRefundMutation = authenticatedRefundPolicy(refundMutationPolicies)
+const authorizeRefundRead = authenticatedRefundPolicy(authorize([{ resource: "refund", operation: PolicyOperation.read }]))
 
 export default defineMiddlewares({
   routes: [
+    ...["/admin/refund-intents", "/admin/refund-intents/:id"].map((matcher) => ({
+      matcher,
+      methods: ["GET" as const],
+      middlewares: [authenticate("user", ["session", "bearer"]), authorizeRefundRead],
+    })),
     {
       matcher: "/admin/refund-intents",
       methods: ["POST"],
@@ -36,11 +47,11 @@ export default defineMiddlewares({
         validateAndTransformBody(prepareRefundIntentBody),
       ],
     },
-    {
-      matcher: "/admin/refund-intents/:id/execute",
-      methods: ["POST"],
+    ...["/admin/refund-intents/:id/execute", "/admin/refund-intents/:id/cancel"].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
       middlewares: [authenticate("user", ["session", "bearer"]), authorizeRefundMutation, validateAndTransformBody(emptyRefundIntentBody)],
-    },
+    })),
     {
       matcher: "/admin/refund-intents/:id/reconcile",
       methods: ["POST"],

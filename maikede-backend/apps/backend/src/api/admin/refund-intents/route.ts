@@ -1,7 +1,19 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { prepareRefundIntentWorkflow, refundLedger } from "../../../workflows/refund-intent"
-import { refundActor, refundIntentResponse } from "./contract"
+import { MedusaError } from "@medusajs/framework/utils"
+import { refundActor, refundIntentListQuery, refundIntentResponse } from "./contract"
 import type { PrepareRefundIntentBody } from "./contract"
+
+export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
+  refundActor(req)
+  const parsed = refundIntentListQuery.safeParse(req.query)
+  if (!parsed.success) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid refund intent list query.")
+  const { payment_id, limit, offset } = parsed.data
+  const [intents, count] = await refundLedger(req.scope).listAndCountRefundIntents(payment_id ? { payment_id } : {}, {
+    take: limit, skip: offset, order: { created_at: "DESC", id: "DESC" },
+  })
+  res.json({ intents: intents.map(refundIntentResponse), count, limit, offset })
+}
 
 export async function POST(req: AuthenticatedMedusaRequest<PrepareRefundIntentBody>, res: MedusaResponse) {
   const actor_id = refundActor(req)

@@ -10,6 +10,12 @@ export const prepareRefundIntentBody = z.strictObject({
   note: z.string().trim().max(500).optional(),
 })
 
+export const refundIntentListQuery = z.strictObject({
+  payment_id: z.string().regex(/^pay_[A-Za-z0-9_-]{1,128}$/).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(25),
+  offset: z.coerce.number().int().min(0).max(1000).default(0),
+})
+
 export const emptyRefundIntentBody = z.strictObject({})
 export const reconcileRefundIntentBody = z.strictObject({ refund_id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/) })
 export type ReconcileRefundIntentBody = z.infer<typeof reconcileRefundIntentBody>
