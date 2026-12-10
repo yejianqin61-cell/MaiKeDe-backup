@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { join } from "node:path"
 import { moduleIntegrationTestRunner } from "@medusajs/test-utils"
 import { REFUND_SAFETY_MODULE } from ".."
 import RefundBudget from "../models/refund-budget"
@@ -27,6 +28,7 @@ moduleIntegrationTestRunner<RefundSafetyModuleService>({
   moduleName: REFUND_SAFETY_MODULE,
   resolve: "./src/modules/refund-safety",
   moduleModels: [RefundBudget, RefundIntent],
+  pathToMigrations: join(__dirname, "../migrations"),
   dbName,
   testSuite: ({ service }) => {
     describe("refund intention reservation", () => {

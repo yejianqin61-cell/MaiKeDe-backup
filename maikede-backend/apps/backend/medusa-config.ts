@@ -17,6 +17,7 @@ module.exports = defineConfig({
   },
   modules: [
     { resolve: './src/modules/inquiry' },
+    { resolve: './src/modules/refund-safety' },
     // R-4 reviews and Q&A (docs/tasks/phase-b2/r4-reviews-backend.md).
     { resolve: './src/modules/review' },
     {
