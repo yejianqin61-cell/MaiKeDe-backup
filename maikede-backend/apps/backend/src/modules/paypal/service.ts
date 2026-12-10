@@ -283,8 +283,9 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization requires a current policy and matching environment.")
     }
     const authorization = input.context?.idempotency_key
+    let claims: ReturnType<typeof verifyRefundAuthorization>
     try {
-      verifyRefundAuthorization(authorization, {
+      claims = verifyRefundAuthorization(authorization, {
         capture_id: captureId,
         amount: amountValue,
         currency_code: currencyCode,
@@ -297,6 +298,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       capture_id: captureId,
       amount_value: amountValue,
       currency_code: currencyCode,
+      intent_id: claims.intent_id,
       request_id: this.requestId(`refund:${captureId}`, authorization),
     })
     if (typeof refund?.id !== "string" || !refund.id.trim() || refund.status !== "COMPLETED" ||

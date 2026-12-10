@@ -178,7 +178,7 @@ export class PayPalRestClient {
     }
   }
 
-  protected async request(method: string, path: string, body?: unknown, requestId?: string): Promise<any> {
+  protected async request(method: string, path: string, body?: unknown, requestId?: string, representation = false): Promise<any> {
     if (method === "POST" && (typeof requestId !== "string" || !/^[a-f0-9]{38}$/.test(requestId))) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal POST requires an idempotency request ID.")
     }
@@ -189,6 +189,7 @@ export class PayPalRestClient {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         ...(requestId ? { "PayPal-Request-Id": requestId } : {}),
+        ...(representation ? { Prefer: "return=representation" } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -256,6 +257,7 @@ export class PayPalRestClient {
     capture_id: string
     amount_value: string
     currency_code: string
+    intent_id: string
     request_id?: string
   }): Promise<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } } & Record<string, unknown>> {
     return this.request(
@@ -266,8 +268,10 @@ export class PayPalRestClient {
           currency_code: input.currency_code.toUpperCase(),
           value: input.amount_value,
         },
+        invoice_id: input.intent_id,
       },
-      input.request_id
+      input.request_id,
+      true
     )
   }
 }
