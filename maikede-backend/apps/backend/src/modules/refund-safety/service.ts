@@ -118,8 +118,12 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     return this.retrieveRefundIntent(id)
   }
 
+  async claim(id: string): Promise<{ claimed: boolean; intent: RefundIntentRecord }> {
+    return this.claim_(id)
+  }
+
   @InjectTransactionManager()
-  async claim(id: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<{ claimed: boolean; intent: RefundIntentRecord }> {
+  protected async claim_(id: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<{ claimed: boolean; intent: RefundIntentRecord }> {
     const { trx, budget, intent } = await lockIntent(context, id)
     if (intent.status !== "prepared") return { claimed: false, intent }
     if (budget.active_intent_id !== intent.id || intent.attempt_id !== null || intent.dispatch_expires_at !== null) {
@@ -135,8 +139,12 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     return { claimed: true, intent: updated }
   }
 
+  async markUnknown(id: string, attemptId: string): Promise<RefundIntentRecord> {
+    return this.markUnknown_(id, attemptId)
+  }
+
   @InjectTransactionManager()
-  async markUnknown(id: string, attemptId: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+  protected async markUnknown_(id: string, attemptId: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
     if (!matches(attemptId, keyPattern)) invalid("Invalid refund attempt identifier.")
     const { trx, budget, intent } = await lockIntent(context, id)
     requireAttempt(intent, attemptId)
@@ -147,8 +155,12 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     return transition(trx, intent, { status: "unknown" })
   }
 
+  async finish(input: FinishRefundInput): Promise<RefundIntentRecord> {
+    return this.finish_(input)
+  }
+
   @InjectTransactionManager()
-  async finish(input: FinishRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+  protected async finish_(input: FinishRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
     if (!input || !matches(input.attempt_id, keyPattern) || !matches(input.external_refund_id, capturePattern)) {
       invalid("Invalid verified refund evidence.")
     }
@@ -178,8 +190,12 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     return updated
   }
 
+  async cancel(id: string): Promise<RefundIntentRecord> {
+    return this.cancel_(id)
+  }
+
   @InjectTransactionManager()
-  async cancel(id: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+  protected async cancel_(id: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
     const { trx, budget, intent } = await lockIntent(context, id)
     if (intent.status === "cancelled") return intent
     requireActive(budget, intent)
@@ -191,8 +207,12 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     return updated
   }
 
+  async prepare(input: PrepareRefundInput): Promise<RefundIntentRecord> {
+    return this.prepare_(input)
+  }
+
   @InjectTransactionManager()
-  async prepare(input: PrepareRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+  protected async prepare_(input: PrepareRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
     if (!input || !matches(input.payment_id, paymentPattern) || !matches(input.capture_id, capturePattern) ||
       !matches(input.business_key, keyPattern) || !matches(input.captured_minor, positiveMinorPattern) ||
       !matches(input.amount_minor, positiveMinorPattern) || !Number.isSafeInteger(input.native_refund_count) || input.native_refund_count < 0 ||
