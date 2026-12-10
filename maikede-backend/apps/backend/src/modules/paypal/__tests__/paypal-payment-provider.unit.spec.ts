@@ -107,11 +107,15 @@ function completedOrder(overrides: Record<string, unknown> = {}) {
     purchase_units: [
       {
         amount: { currency_code: "USD", value: "19.99" },
-        payments: { captures: [{ id: "CAPTURE-1", status: "COMPLETED" }] },
+        payments: { captures: [{ id: "CAPTURE-1", status: "COMPLETED", amount: { currency_code: "USD", value: "19.99" } }] },
       },
     ],
     ...overrides,
   }
+}
+
+function sessionData(overrides: Record<string, unknown> = {}) {
+  return { id: "ORDER-1", amount: "19.99", currency_code: "usd", contract_version: 2, ...overrides }
 }
 
 describe("toMajorUnitString", () => {
@@ -237,7 +241,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       await service.initiatePayment({ amount: 100 as never, currency_code: "usd" } as never)
-      await service.getPaymentStatus({ data: { id: "ORDER-1" } } as never)
+      await service.getPaymentStatus({ data: sessionData() } as never)
 
       expect(calls.filter((call) => call.url === `${SANDBOX}/v1/oauth2/token`)).toHaveLength(1)
     })
@@ -338,13 +342,13 @@ describe("PayPalPaymentProviderService", () => {
   })
 
   describe("authorizePayment", () => {
-    it("captures an APPROVED order and reports authorized", async () => {
+    it("captures an APPROVED order and reports captured", async () => {
       const { service, calls } = createService([
         tokenRoute,
         {
           name: "get-order",
           match: (url) => url === `${SANDBOX}/v2/checkout/orders/ORDER-1`,
-          reply: () => ({ body: { id: "ORDER-1", status: "APPROVED" } }),
+          reply: () => ({ body: { id: "ORDER-1", status: "APPROVED", purchase_units: [{ amount: { currency_code: "USD", value: "19.99" } }] } }),
         },
         {
           name: "capture-order",
@@ -354,10 +358,10 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       const result = await service.authorizePayment({
-        data: { id: "ORDER-1", amount: "19.99", currency_code: "usd" },
+        data: sessionData(),
       } as never)
 
-      expect(result.status).toBe("authorized")
+      expect(result.status).toBe("captured")
       expect(result.data).toEqual(
         expect.objectContaining({
           id: "ORDER-1",
@@ -382,9 +386,9 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.authorizePayment({ data: { id: "ORDER-1" } } as never)
+      const result = await service.authorizePayment({ data: sessionData() } as never)
 
-      expect(result.status).toBe("authorized")
+      expect(result.status).toBe("captured")
       expect(result.data?.capture_id).toBe("CAPTURE-1")
       expect(calls.some((call) => call.url.endsWith("/capture"))).toBe(false)
     })
@@ -399,7 +403,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.authorizePayment({ data: { id: "ORDER-1" } } as never)
+      const result = await service.authorizePayment({ data: sessionData() } as never)
       expect(result.status).toBe("pending")
     })
 
@@ -413,7 +417,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.authorizePayment({ data: { id: "ORDER-1" } } as never)
+      const result = await service.authorizePayment({ data: sessionData() } as never)
       expect(result.status).toBe("canceled")
     })
 
@@ -425,10 +429,60 @@ describe("PayPalPaymentProviderService", () => {
     })
   })
 
+  describe("verified capture contract", () => {
+    it("rejects legacy scaled sessions before any monetary operation or status query", async () => {
+      for (const operation of ["authorizePayment", "capturePayment", "updatePayment", "refundPayment", "cancelPayment"] as const) {
+        const { service, calls } = createService([
+          tokenRoute,
+          { name: "order", match: () => true, reply: () => ({ body: completedOrder() }) },
+        ])
+        const data = { id: "ORDER-1", amount: "0.20", currency_code: "usd", capture_id: "CAPTURE-1", client: { contract_version: 2, amount: "19.99" } }
+        await expect(service[operation]({ data, amount: 5, currency_code: "usd" } as never)).rejects.toThrow(/contract|legacy|recreate/i)
+        expect(await service.getPaymentStatus({ data } as never)).toEqual({ status: "error" })
+        expect(calls).toHaveLength(0)
+      }
+    })
+
+    it.each([
+      { name: "missing capture", change: (order: any) => { order.purchase_units[0].payments.captures = [] } },
+      { name: "missing capture id", change: (order: any) => { delete order.purchase_units[0].payments.captures[0].id } },
+      { name: "missing capture status", change: (order: any) => { delete order.purchase_units[0].payments.captures[0].status } },
+      { name: "pending capture", change: (order: any) => { order.purchase_units[0].payments.captures[0].status = "PENDING" } },
+      { name: "missing capture amount", change: (order: any) => { delete order.purchase_units[0].payments.captures[0].amount } },
+      { name: "wrong capture amount", change: (order: any) => { order.purchase_units[0].payments.captures[0].amount.value = "0.20" } },
+      { name: "wrong unit amount", change: (order: any) => { order.purchase_units[0].amount.value = "0.20" } },
+      { name: "wrong currency", change: (order: any) => { order.purchase_units[0].payments.captures[0].amount.currency_code = "EUR" } },
+      { name: "wrong order", change: (order: any) => { order.id = "OTHER-ORDER" } },
+      { name: "multiple captures", change: (order: any) => { order.purchase_units[0].payments.captures.push({ ...order.purchase_units[0].payments.captures[0], id: "CAPTURE-2" }) } },
+      { name: "multiple units", change: (order: any) => { order.purchase_units.push(order.purchase_units[0]) } },
+    ])("does not accept $name as payment evidence", async ({ change }) => {
+      const order = completedOrder()
+      change(order)
+      const { service } = createService([
+        tokenRoute,
+        { name: "order", match: () => true, reply: () => ({ body: order }) },
+      ])
+      const result = await service.authorizePayment({ data: sessionData({ capture_id: "STALE-CAPTURE" }) } as never)
+      expect(result.status).toBe("error")
+      expect(result.data?.capture_id ?? null).toBeNull()
+      await expect(service.capturePayment({ data: sessionData() } as never)).rejects.toThrow()
+    })
+
+    it("checks approved order totals before issuing capture", async () => {
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "order", match: () => true, reply: () => ({ body: completedOrder({ status: "APPROVED", purchase_units: [{ amount: { currency_code: "USD", value: "0.20" } }] }) }) },
+      ])
+      const result = await service.authorizePayment({ data: sessionData() } as never)
+      expect(result.status).toBe("error")
+      expect(calls.some((call) => call.url.endsWith("/capture"))).toBe(false)
+    })
+  })
+
   describe("capturePayment", () => {
     it("is idempotent once a capture id is recorded", async () => {
       const { service, calls } = createService([])
-      const data = { id: "ORDER-1", status: "COMPLETED", capture_id: "CAPTURE-1" }
+      const data = sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true })
 
       const result = await service.capturePayment({ data } as never)
 
@@ -436,9 +490,14 @@ describe("PayPalPaymentProviderService", () => {
       expect(calls).toHaveLength(0)
     })
 
-    it("captures a pending order", async () => {
+    it("captures an approved order after checking its amount", async () => {
       const { service } = createService([
         tokenRoute,
+        {
+          name: "get-order",
+          match: (url) => url === `${SANDBOX}/v2/checkout/orders/ORDER-1`,
+          reply: () => ({ body: { id: "ORDER-1", status: "APPROVED", purchase_units: [{ amount: { currency_code: "USD", value: "19.99" } }] } }),
+        },
         {
           name: "capture-order",
           match: (url) => url === `${SANDBOX}/v2/checkout/orders/ORDER-1/capture`,
@@ -446,7 +505,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.capturePayment({ data: { id: "ORDER-1" } } as never)
+      const result = await service.capturePayment({ data: sessionData() } as never)
       expect(result.data?.status).toBe("COMPLETED")
       expect(result.data?.capture_id).toBe("CAPTURE-1")
     })
@@ -464,7 +523,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       const result = await service.refundPayment({
-        data: { id: "ORDER-1", capture_id: "CAPTURE-1", currency_code: "usd" },
+        data: sessionData({ capture_id: "CAPTURE-1", capture_verified: true, status: "COMPLETED" }),
         amount: 5 as never,
       } as never)
 
@@ -479,7 +538,7 @@ describe("PayPalPaymentProviderService", () => {
     it("refuses to refund an uncaptured payment", async () => {
       const { service } = createService([])
       await expect(
-        service.refundPayment({ data: { id: "ORDER-1" }, amount: 5 as never } as never)
+        service.refundPayment({ data: sessionData(), amount: 5 as never } as never)
       ).rejects.toThrow(/capture id/)
     })
   })
@@ -496,7 +555,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       const result = await service.cancelPayment({
-        data: { id: "ORDER-1", status: "CREATED" },
+        data: sessionData({ status: "CREATED" }),
       } as never)
 
       expect(result.data?.status).toBe("VOIDED")
@@ -505,18 +564,16 @@ describe("PayPalPaymentProviderService", () => {
 
     it("never voids a captured order", async () => {
       const { service, calls } = createService([])
-      const data = { id: "ORDER-1", status: "COMPLETED" }
+      const data = sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true })
 
-      const result = await service.cancelPayment({ data } as never)
-
-      expect(result.data).toEqual(data)
+      await expect(service.cancelPayment({ data } as never)).rejects.toThrow(/refund/i)
       expect(calls).toHaveLength(0)
     })
   })
 
   describe("getPaymentStatus", () => {
     it.each([
-      ["APPROVED", "authorized"],
+      ["APPROVED", "pending"],
       ["COMPLETED", "captured"],
       ["VOIDED", "canceled"],
       ["CREATED", "pending"],
@@ -528,11 +585,11 @@ describe("PayPalPaymentProviderService", () => {
         {
           name: "get-order",
           match: (url) => url === `${SANDBOX}/v2/checkout/orders/ORDER-1`,
-          reply: () => ({ body: { id: "ORDER-1", status: paypalStatus } }),
+          reply: () => ({ body: completedOrder({ status: paypalStatus }) }),
         },
       ])
 
-      const result = await service.getPaymentStatus({ data: { id: "ORDER-1" } } as never)
+      const result = await service.getPaymentStatus({ data: sessionData() } as never)
       expect(result.status).toBe(expected)
     })
 
@@ -542,7 +599,7 @@ describe("PayPalPaymentProviderService", () => {
         client_secret: undefined,
       })
 
-      const result = await service.getPaymentStatus({ data: { id: "ORDER-1" } } as never)
+      const result = await service.getPaymentStatus({ data: sessionData() } as never)
       expect(result.status).toBe("error")
       expect(calls).toHaveLength(0)
     })
@@ -557,7 +614,7 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.getPaymentStatus({ data: { id: "ORDER-1" } } as never)
+      const result = await service.getPaymentStatus({ data: sessionData() } as never)
       expect(result.status).toBe("error")
     })
   })
@@ -575,7 +632,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       await service.updatePayment({
-        data: { id: "ORDER-1" },
+        data: sessionData(),
         amount: 12.34 as never,
         currency_code: "usd",
       } as never)
@@ -600,13 +657,13 @@ describe("PayPalPaymentProviderService", () => {
         },
       ])
 
-      const result = await service.retrievePayment({ data: { id: "ORDER-1" } } as never)
+      const result = await service.retrievePayment({ data: sessionData() } as never)
       expect(result.data?.status).toBe("COMPLETED")
     })
 
     it("keeps session data on delete", async () => {
       const { service, calls } = createService([])
-      const data = { id: "ORDER-1", status: "CREATED" }
+      const data = sessionData({ status: "CREATED" })
 
       const result = await service.deletePayment({ data } as never)
 
