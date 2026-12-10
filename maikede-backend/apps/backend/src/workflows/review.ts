@@ -57,18 +57,12 @@ const checkPurchaseStep = createStep(
   "check-review-purchase",
   async (input: CreateReviewInput, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
-    const [customer, product, reviews] = await Promise.all([
+    const [customer, product] = await Promise.all([
       query.graph({ entity: "customer", fields: ["id"], filters: { id: input.customer_id } }),
       query.graph({ entity: "product", fields: ["id"], filters: { id: input.product_id } }),
-      query.graph({
-        entity: "review",
-        fields: ["id"],
-        filters: { customer: { id: input.customer_id }, product: { id: input.product_id } },
-      }),
     ])
     if (!customer.data[0]) throw new MedusaError(MedusaError.Types.UNAUTHORIZED, "Customer account not found")
     if (!product.data[0]) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Product not found")
-    if (reviews.data[0]) throw new MedusaError(MedusaError.Types.INVALID_DATA, "You have already reviewed this product")
     // Purchase check: one of this customer's orders must contain an item of
     // this product. The customer is the session's, so a customer id or an
     // order id sent in the body cannot widen it.
@@ -146,7 +140,9 @@ const createReviewRowStep = createStep(
   async (input: CreateReviewRowInput, { container }) => {
     const reviews = container.resolve<ReviewModuleService>(REVIEW_MODULE)
     const flagged = needsFlag(input.rating)
-    const review = await reviews.createReviews({
+    const review = await reviews.createUniqueReview({
+      customer_id: input.customer_id,
+      product_id: input.product_id,
       rating: input.rating,
       title: input.title,
       content: input.content,

@@ -9,6 +9,7 @@ export default defineLink(
   {
     linkable: ReviewModule.linkable.review,
     field: "customer_id",
+    isList: true,
   },
   CustomerModule.linkable.customer
 )

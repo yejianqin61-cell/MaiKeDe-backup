@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules, ProductStatus } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import { createApiKeysWorkflow, createSalesChannelsWorkflow, linkSalesChannelsToApiKeyWorkflow, setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { Migration20261210231530 } from "../../src/modules/review/migrations/Migration20261210231530"
 
 if (process.env.MAIKEDE_TEST_ISOLATED !== "1" || !/^maikede_test_refund_[a-f0-9]{24}$/.test(process.env.MAIKEDE_TEST_DB_NAME ?? "")) {
   throw new Error("Run the review HTTP suite through the isolated PostgreSQL harness.")
@@ -92,6 +93,59 @@ medusaIntegrationTestRunner({
         const listed = await api.get(path, { headers })
         expect(listed.data.count).toBe(1)
         expect(listed.data.reviews).toHaveLength(1)
+      })
+
+      it("keeps distinct buyers and distinct products independent", async () => {
+        const { headers, buyer, other, buyerHeaders, otherHeaders, product, differentProduct, path, body, submit } = await reviewFixture()
+        const orders = getContainer().resolve(Modules.ORDER)
+        for (const [customer, purchased] of [[other, product], [buyer, differentProduct]] as const) {
+          await orders.createOrders({ currency_code: "usd", customer_id: customer.id,
+            items: [{ title: purchased.title, product_id: purchased.id, quantity: 1, unit_price: 19 }],
+          })
+        }
+        const secondPath = `/store/products/${differentProduct.id}/reviews`
+        const results = await Promise.all([submit(buyerHeaders), submit(otherHeaders), api.post(secondPath,
+          { ...body, product_id: differentProduct.id }, { headers: buyerHeaders, validateStatus: () => true })])
+        expect(results.map(({ status }) => status)).toEqual([201, 201, 201])
+        expect((await api.get(path, { headers })).data.count).toBe(2)
+        expect((await api.get(secondPath, { headers })).data.count).toBe(1)
+      })
+
+      it.each(["complete", "missing", "duplicate"] as const)("applies the review migration to %s historical ownership", async (fixture) => {
+        const database = getContainer().resolve(ContainerRegistrationKeys.PG_CONNECTION)
+        const schema = `review_fixture_${randomUUID().replace(/-/g, "")}`
+        const rollbackFixture = new Error("Roll back isolated migration fixture")
+        await expect(database.transaction(async (trx) => {
+          await trx.raw("create schema ??", [schema])
+          await trx.raw("set local search_path to ??", [schema])
+          await trx.raw(`create table review (id text primary key);
+            create table review_review_customer_customer (review_id text, customer_id text not null, deleted_at timestamptz);
+            create table review_review_product_product (review_id text, product_id text not null, deleted_at timestamptz);`)
+          const expected = [{ id: "rev_legacy_1" }, ...(fixture === "duplicate" ? [{ id: "rev_legacy_2" }] : [])]
+          await trx("review").insert(expected)
+          for (const { id } of expected) {
+            await trx("review_review_product_product").insert({ review_id: id, product_id: "prod_original" })
+            if (fixture !== "missing") {
+              await trx("review_review_customer_customer").insert({ review_id: id, customer_id: "cus_original" })
+            }
+          }
+          const migrate = () => trx.transaction(async (nested) => {
+            const migration = new Migration20261210231530(null!, null!)
+            await migration.up()
+            for (const statement of migration.getQueries()) {
+              if (typeof statement !== "string") throw new Error("Expected SQL migration statements")
+              await nested.raw(statement)
+            }
+          })
+          if (fixture === "complete") {
+            await migrate()
+            expect(await trx("review").select("*")).toEqual([{ id: "rev_legacy_1", customer_id: "cus_original", product_id: "prod_original" }])
+          } else {
+            await expect(migrate()).rejects.toThrow(fixture === "missing" ? /missing or ambiguous/ : /duplicate customer and product/)
+            expect(await trx("review").select("*").orderBy("id")).toEqual(expected)
+          }
+          throw rollbackFixture
+        })).rejects.toBe(rollbackFixture)
       })
     })
   },
