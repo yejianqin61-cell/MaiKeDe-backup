@@ -16,7 +16,7 @@ jest.setTimeout(60_000)
 function payment() {
   return {
     payment_id: `pay_${randomUUID()}`,
-    capture_id: "FIXTURE-CAPTURE",
+    capture_id: `FIXTURE-CAPTURE-${randomUUID()}`,
     currency_code: "usd" as const,
     environment: "sandbox" as const,
     captured_minor: "1999",
@@ -63,6 +63,58 @@ moduleIntegrationTestRunner<RefundSafetyModuleService>({
           expect(result.intent.dispatch_expires_at).toEqual(granted.intent.dispatch_expires_at)
         }
         await expect(service.read(intent.id)).resolves.toMatchObject({ status: "dispatching", attempt_id: granted.intent.attempt_id })
+      })
+
+      it("keeps an unknown attempt reserved and never grants another POST", async () => {
+        const input = { ...payment(), business_key: randomUUID(), amount_minor: "500" }
+        const first = await service.prepare(input)
+        const { intent } = await service.claim(first.id)
+        const attemptId = intent.attempt_id!
+        await expect(service.markUnknown(first.id, randomUUID())).rejects.toMatchObject({ type: "conflict" })
+        await expect(service.markUnknown(first.id, attemptId)).resolves.toMatchObject({ status: "unknown" })
+        await expect(service.markUnknown(first.id, attemptId)).resolves.toMatchObject({ status: "unknown" })
+        await expect(service.read(first.id)).resolves.toMatchObject({ status: "unknown", attempt_id: attemptId })
+        await expect(service.claim(first.id)).resolves.toMatchObject({ claimed: false, intent: { status: "unknown" } })
+        await expect(service.cancel(first.id)).rejects.toMatchObject({ type: "conflict" })
+        await expect(service.prepare({ ...input, business_key: randomUUID() })).rejects.toMatchObject({ type: "conflict" })
+      })
+
+      it("settles a verified unknown attempt once and enforces the exact remaining amount", async () => {
+        const input = { ...payment(), business_key: randomUUID(), amount_minor: "1000" }
+        const first = await service.prepare(input)
+        const { intent } = await service.claim(first.id)
+        const evidence = { id: intent.id, attempt_id: intent.attempt_id!, external_refund_id: "VERIFIED-REFUND-1" }
+        await service.markUnknown(intent.id, evidence.attempt_id)
+        const results = await Promise.all(Array.from({ length: 4 }, () => service.finish(evidence)))
+        for (const result of results) {
+          expect(result).toMatchObject({ id: first.id, status: "succeeded", external_refund_id: evidence.external_refund_id })
+        }
+        await expect(service.finish({ ...evidence, external_refund_id: "OTHER-REFUND" })).rejects.toMatchObject({ type: "conflict" })
+        await expect(service.prepare({ ...input, business_key: randomUUID(), amount_minor: "1000", native_refund_count: 1 })).rejects.toMatchObject({ type: "conflict" })
+        await expect(service.prepare({ ...input, business_key: randomUUID(), amount_minor: "999", native_refund_count: 1 })).resolves.toMatchObject({ status: "prepared", amount_minor: "999" })
+      })
+
+      it("only cancels an unclaimed reservation and does not reuse the old key", async () => {
+        const input = { ...payment(), business_key: randomUUID(), amount_minor: "1999" }
+        const first = await service.prepare(input)
+        await expect(service.cancel(first.id)).resolves.toMatchObject({ status: "cancelled" })
+        const second = await service.prepare({ ...input, business_key: randomUUID() })
+        await expect(service.cancel(first.id)).resolves.toMatchObject({ status: "cancelled" })
+        await expect(service.prepare(input)).resolves.toMatchObject({ id: first.id, status: "cancelled" })
+        await expect(service.claim(first.id)).resolves.toMatchObject({ claimed: false })
+        await expect(service.claim(second.id)).resolves.toMatchObject({ claimed: true })
+        await expect(service.cancel(second.id)).rejects.toMatchObject({ type: "conflict" })
+      })
+
+      it("never assigns the same provider refund identifier to two payments", async () => {
+        const first = await service.prepare({ ...payment(), business_key: randomUUID(), amount_minor: "500" })
+        const second = await service.prepare({ ...payment(), business_key: randomUUID(), amount_minor: "500" })
+        const attempts = await Promise.all([service.claim(first.id), service.claim(second.id)])
+        const results = await Promise.allSettled(attempts.map(({ intent }) => service.finish({ id: intent.id, attempt_id: intent.attempt_id!, external_refund_id: "SHARED-REFUND" })))
+        expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1)
+        expect(results.find(({ status }) => status === "rejected")).toMatchObject({ reason: { type: "conflict" } })
+        const stored = await Promise.all([service.read(first.id), service.read(second.id)])
+        expect(stored.map(({ status }) => status).sort()).toEqual(["dispatching", "succeeded"])
       })
     })
   },
