@@ -24,6 +24,53 @@ export function validateTestDatabaseTarget(rawUrl, owned) {
   }
 }
 
+export function validateLocalDockerEndpoint(endpoint) {
+  if (typeof endpoint !== "string" || /[?#\u0000-\u0020\u007f]/.test(endpoint)) throw new Error("Invalid local Docker endpoint")
+  const localUnix = ["unix:///var/run/docker.sock", "unix:///run/docker.sock"].includes(endpoint) || /^unix:\/\/\/run\/user\/[0-9]+\/docker\.sock$/.test(endpoint)
+  const localPipe = /^npipe:\/{4}\.\/pipe\/(docker_engine|dockerDesktopLinuxEngine)$/i.test(endpoint)
+  if (!localUnix && !localPipe) throw new Error("Only known local Docker pipe or socket endpoints are allowed")
+  return endpoint
+}
+
+export function buildIsolatedTestEnv(parent, target, name) {
+  if (!/^maikede_test_refund_[a-f0-9]{24}$/.test(name)) throw new Error("Invalid owned test database name")
+  if (!target || !["127.0.0.1", "::1"].includes(target.host) || target.database !== "postgres" ||
+    !Number.isInteger(target.port) || target.port < 1 || target.port > 65535 || typeof target.user !== "string" || typeof target.password !== "string") {
+    throw new Error("Invalid isolated test database target")
+  }
+  const env = Object.fromEntries(Object.entries(parent).filter(([key]) => !/^(DB_|PG|DATABASE_|PAYPAL_|REFUND_|JWT_|COOKIE_|REDIS_|MEDUSA_|MAIKEDE_TEST_|NODE_ENV$|NODE_OPTIONS$|STORE_CORS$|ADMIN_CORS$|AUTH_CORS$)/i.test(key)))
+  const url = new URL("postgresql://127.0.0.1/postgres")
+  url.hostname = target.host === "::1" ? "[::1]" : target.host
+  url.port = String(target.port)
+  url.username = target.user
+  url.password = target.password
+  url.pathname = `/${name}`
+  return {
+    ...env,
+    NODE_ENV: "test",
+    MAIKEDE_TEST_ISOLATED: "1",
+    MAIKEDE_TEST_DB_NAME: name,
+    DATABASE_URL: url.href,
+    DB_HOST: target.host,
+    DB_PORT: String(target.port),
+    DB_USERNAME: target.user,
+    DB_PASSWORD: target.password,
+    PGSSLMODE: "disable",
+    PAYPAL_CLIENT_ID: "isolated-fixture",
+    PAYPAL_CLIENT_SECRET: "isolated-fixture",
+    PAYPAL_ENVIRONMENT: "sandbox",
+    PAYPAL_RETURN_URL: "http://127.0.0.1/fixture-return",
+    PAYPAL_CANCEL_URL: "http://127.0.0.1/fixture-cancel",
+    REFUND_GUARD_SECRET: randomBytes(32).toString("hex"),
+    JWT_SECRET: randomBytes(32).toString("hex"),
+    COOKIE_SECRET: randomBytes(32).toString("hex"),
+    STORE_CORS: "http://127.0.0.1",
+    ADMIN_CORS: "http://127.0.0.1",
+    AUTH_CORS: "http://127.0.0.1",
+    NEXT_TELEMETRY_DISABLED: "1",
+  }
+}
+
 export function createOwnedDatabaseName() {
   return `maikede_test_refund_${randomBytes(12).toString("hex")}`
 }
