@@ -91,6 +91,8 @@ medusaIntegrationTestRunner({
         expect(replay.data.intent).toEqual(completed.data.intent)
         expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
         expect(JSON.stringify(completed.data)).not.toMatch(/rf1\.|attempt_id|idempotency_key/)
+        const native = await api.get(`/admin/payments/${payment.id}`, { headers, params: { fields: "id,refunds.id,refunds.idempotency_key" } })
+        expect(JSON.stringify(native.data)).not.toMatch(/rf1\./)
         const cancellation = await api.post(`/admin/orders/${payment.linked_order_id}/cancel`, {}, { headers, validateStatus: () => true })
         expect(cancellation.status).toBe(200)
         expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
