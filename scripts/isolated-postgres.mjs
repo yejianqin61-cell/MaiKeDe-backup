@@ -138,6 +138,7 @@ async function main() {
         mkdirSync(path.join(directory, "public"))
         mkdirSync(path.join(directory, "private"))
         env.MAIKEDE_TEST_MEDIA_ROOT = directory
+        env.REVIEW_IMAGE_SECRET = randomBytes(32).toString("hex")
       }
       const child = spawnSync(process.execPath, command.args, { cwd: backend, env, stdio: "inherit", windowsHide: true, timeout: 20 * 60 * 1000 })
       report.exitCode = child.status === 0 && !child.error && !child.signal ? 0 : child.status || 1

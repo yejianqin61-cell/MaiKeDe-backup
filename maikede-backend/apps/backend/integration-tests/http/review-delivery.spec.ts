@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHmac, randomUUID } from "node:crypto"
 import { readFile, readdir } from "node:fs/promises"
 import { basename, isAbsolute, join } from "node:path"
 import type { MedusaContainer } from "@medusajs/framework/types"
@@ -6,6 +6,8 @@ import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/fra
 import { createApiKeysWorkflow, createSalesChannelsWorkflow, linkSalesChannelsToApiKeyWorkflow, setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { Migration20261210231530 } from "../../src/modules/review/migrations/Migration20261210231530"
+import { REVIEW_MODULE } from "../../src/modules/review"
+import type ReviewModuleService from "../../src/modules/review/service"
 
 if (process.env.MAIKEDE_TEST_ISOLATED !== "1" || !/^maikede_test_refund_[a-f0-9]{24}$/.test(process.env.MAIKEDE_TEST_DB_NAME ?? "")) {
   throw new Error("Run the review HTTP suite through the isolated PostgreSQL harness.")
@@ -95,7 +97,7 @@ medusaIntegrationTestRunner({
       })
 
       it("stores a buyer image privately without putting the buyer identity in the public review", async () => {
-        const { headers, buyer, buyerHeaders, path, body, submit } = await reviewFixture()
+        const { headers, buyer, buyerHeaders, product, differentProduct, path, body, submit } = await reviewFixture()
         const created = await submit(buyerHeaders, { ...body, images: [`data:image/png;base64,${fixturePng}`] })
         expect(created.status).toBe(201)
         const listed = await api.get(path, { headers })
@@ -105,6 +107,48 @@ medusaIntegrationTestRunner({
         expect(files).toEqual([expect.stringMatching(/^private-\d+-review-[a-f0-9-]{36}\.png$/)])
         expect(await readFile(join(mediaRoot, "private", files[0]))).toEqual(Buffer.from(fixturePng, "base64"))
         expect(await readdir(join(mediaRoot, "public"))).toEqual([])
+
+        const id: string = created.data.review.id
+        const [review] = listed.data.reviews
+        expect(JSON.stringify(review).includes(files[0])).toBe(false)
+        expect(review).not.toHaveProperty("image_ids")
+        expect(review).not.toHaveProperty("image_token")
+        expect(review.media).toEqual([{ index: 0, token: expect.stringMatching(/^rv1\.\d{13}\.[0-9a-f]{64}$/) }])
+        const token: string = review.media[0].token
+        const media = (productId: string, index = 0) => `/store/products/${productId}/reviews/${id}/media/${index}`
+        const read = (url = media(product.id), proof = token) => api.get(url, {
+          headers, params: { token: proof }, responseType: "arraybuffer", maxRedirects: 0, validateStatus: () => true,
+        })
+        const delivered = await read()
+        expect(delivered.status).toBe(200)
+        expect(delivered.headers["content-type"]).toBe("image/png")
+        expect(delivered.headers["cache-control"]).toBe("no-store")
+        expect(delivered.headers["x-content-type-options"]).toBe("nosniff")
+        expect(delivered.headers.location).toBeUndefined()
+        expect(Buffer.from(delivered.data)).toEqual(Buffer.from(fixturePng, "base64"))
+        expect((await read(media(differentProduct.id))).status).toBe(404)
+        expect((await read(media(product.id, 1))).status).toBe(404)
+        expect((await read(undefined, `${token}.extra`)).status).toBe(404)
+        const cutoff = Date.now() - 1000
+        const expired = createHmac("sha256", process.env.REVIEW_IMAGE_SECRET!)
+          .update(JSON.stringify(["review-media/v1", product.id, id, 0, files[0], cutoff])).digest("hex")
+        expect((await read(undefined, `rv1.${cutoff}.${expired}`)).status).toBe(404)
+        const retired = await api.post(`${path}/images`, { review_id: id }, { headers, validateStatus: () => true })
+        expect(retired.status).toBe(410)
+        const service = getContainer().resolve<ReviewModuleService>(REVIEW_MODULE)
+        await service.updateReviews({ id, images: ["unavailable-replacement.png"] })
+        expect((await read()).status).toBe(404)
+        await service.updateReviews({ id, status: "pending", images: files })
+        expect((await read()).status).toBe(404)
+        await service.updateReviews({ id, status: "flagged" })
+        const secret = process.env.REVIEW_IMAGE_SECRET
+        delete process.env.REVIEW_IMAGE_SECRET
+        try {
+          expect((await api.get(path, { headers })).data.reviews).toEqual([expect.objectContaining({ id, media: [] })])
+          expect((await read()).status).toBe(404)
+        } finally {
+          if (secret !== undefined) process.env.REVIEW_IMAGE_SECRET = secret
+        }
       })
 
       it("persists exactly one review when eight requests race for the same buyer and product", async () => {
