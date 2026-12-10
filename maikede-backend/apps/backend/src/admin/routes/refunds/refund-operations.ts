@@ -21,7 +21,7 @@ export function readRefundDraft(storage?: DraftStorage): DraftIdentity | undefin
     const saved = JSON.parse(encoded)
     if (typeof saved?.payment_id === "string" && /^pay_[A-Za-z0-9_-]{1,128}$/.test(saved.payment_id) &&
       typeof saved.amount === "string" && /^(?:0|[1-9][0-9]{0,15})\.[0-9]{2}$/.test(saved.amount) &&
-      typeof saved.business_key === "string" && /^[0-9a-f-]{36}$/i.test(saved.business_key)) {
+      typeof saved.business_key === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved.business_key)) {
       return { payment_id: saved.payment_id, amount: saved.amount, business_key: saved.business_key }
     }
   } catch {
@@ -35,7 +35,17 @@ export function createRefundSubmission<T>(
   { storage, uuid = () => globalThis.crypto.randomUUID() }: { storage?: DraftStorage; uuid?: () => string } = {},
 ) {
   let draftIdentity = readRefundDraft(storage)
+  let earlierOutcomeUnknown = !!draftIdentity
   let inFlight: Promise<T> | undefined
+  function clearDraft() {
+    draftIdentity = undefined
+    earlierOutcomeUnknown = false
+    try {
+      storage?.removeItem(storageKey)
+    } catch {
+      storage = undefined
+    }
+  }
   return (draft: RefundDraft): Promise<T> => {
     const { payment_id, amount } = draft
     if (draftIdentity && (draftIdentity.payment_id !== payment_id || draftIdentity.amount !== amount)) {
@@ -50,13 +60,13 @@ export function createRefundSubmission<T>(
       storage = undefined
     }
     inFlight = Promise.resolve().then(() => send({ ...draft, business_key })).then((response) => {
-      draftIdentity = undefined
-      try {
-        storage?.removeItem(storageKey)
-      } catch {
-        storage = undefined
-      }
+      clearDraft()
       return response
+    }, (error: unknown) => {
+      const status = error && typeof error === "object" && "status" in error ? error.status : undefined
+      if (!earlierOutcomeUnknown && (status === 400 || status === 404 || status === 409)) clearDraft()
+      else earlierOutcomeUnknown = true
+      throw error
     }).finally(() => {
       inFlight = undefined
     })

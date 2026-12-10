@@ -48,6 +48,7 @@ function actionMessage(action: "prepare" | RefundAction, error: unknown): string
   const status = error && typeof error === "object" && "status" in error ? error.status : undefined
   if (status === 401 || status === 403) return "Your session or permissions do not allow this refund action."
   if (action === "prepare" && error instanceof Error && error.message.startsWith("Retry the previous payment")) return error.message
+  if (action === "prepare" && (status === 400 || status === 404)) return "Check that the payment exists and enter a positive amount with two decimal places."
   if (action === "reconcile" && status === 409) return "The evidence did not match, or another operation is in progress. The amount remains reserved."
   if (status === 409) return "The payment or intent has changed. Refresh its status before continuing."
   return "The outcome could not be confirmed. Refresh the refund status before retrying."
