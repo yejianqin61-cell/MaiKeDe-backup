@@ -16,8 +16,8 @@
 - 安装版取消流程和通用工作流运行路由 — 哪些路径可能绕过原生退款表单？
 
 **已确定**
-- 新增共享 `lib/refund-authorization.ts`：HMAC-SHA256，固定意图 ID、环境、捕获、规范金额、币种和截止；密钥至少 32 字符。
-- transport key 为 rf1.意图ID.截止毫秒.签名，最多 255 字符；固定参数产生固定键，常量时间验签。密钥由 REFUND_GUARD_SECRET 配置，缺失时不允许新 PayPal 下单或新捕获。
+- 新增共享 lib/refund-authorization.ts：signRefundAuthorization、verifyRefundAuthorization、assertRefundGuardSecret；HMAC-SHA256，REFUND_GUARD_SECRET为32–4096个UTF-8字节，绑定意图、捕获、规范金额、币种、环境和截止。
+- key为 rf1.意图ID.截止毫秒.HMAChex64，最多255字符；意图ID为rfi_加1–80位字母数字下划线短横线；HMAC输入JSON数组按[maikede-refund-v1,intent,capture,amount,currency,environment,expires]固定。5分钟窗口，常量时间验签。
 - 初始化覆盖 refund_policy_version=1、refund_references={}、refund_reconciliation={}；退款必须为策略 1 的已核实捕获；已核实 GET 对账映射只能走读取分支。
 - 原生退款 POST 拒绝；有未退 PayPal 实扣的订单取消拒绝；通用 workflow-executions 写入口拒绝。其余登录和原生读取行为保留。
 
