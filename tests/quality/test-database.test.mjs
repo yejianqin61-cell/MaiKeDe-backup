@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
 
 test("isolated database configuration rejects remote targets before connecting", async () => {
   const { validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
@@ -76,4 +78,31 @@ test("test children cannot inherit application payment or database settings", as
   assert.equal(env.PAYPAL_ENVIRONMENT, "sandbox")
   assert.equal(env.PAYPAL_CLIENT_ID, "isolated-fixture")
   assert.ok(!JSON.stringify(env).includes("private-"))
+})
+
+test("isolated application and Jest configuration never load business dotenv", () => {
+  const require = createRequire(new URL("../../maikede-backend/package.json", import.meta.url))
+  const ts = require("typescript")
+  for (const filename of ["jest.config.js", "medusa-config.ts"]) {
+    const source = readFileSync(new URL(`../../maikede-backend/apps/backend/${filename}`, import.meta.url), "utf8")
+    const code = filename.endsWith(".ts") ? ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText : source
+    for (const isolated of [true, false]) {
+      let loads = 0
+      const env = isolated ? { NODE_ENV: "test", MAIKEDE_TEST_ISOLATED: "1", TEST_TYPE: "unit" } : { NODE_ENV: "development" }
+      const utils = { loadEnv() { loads++ }, defineConfig(config) { return config } }
+      new Function("require", "module", "process", code)(() => utils, { exports: {} }, { env, cwd: () => "fixture" })
+      assert.equal(loads, isolated ? 0 : 1, `${filename}: isolated=${isolated}`)
+    }
+  }
+})
+
+test("isolated Jest setup refuses non-loopback financial fetches", async () => {
+  const source = readFileSync(new URL("../../maikede-backend/apps/backend/integration-tests/setup.js", import.meta.url), "utf8")
+  const calls = []
+  const fakeGlobal = { fetch: async (...args) => { calls.push(args); return "fixture-response" } }
+  new Function("require", "globalThis", "process", source)(() => ({ MetadataStorage: { clear() {} } }), fakeGlobal, { env: { NODE_ENV: "test", MAIKEDE_TEST_ISOLATED: "1" } })
+  await assert.rejects(fakeGlobal.fetch("https://api-m.sandbox.paypal.com/v1/oauth2/token"), /isolated|loopback/i)
+  assert.equal(calls.length, 0)
+  assert.equal(await fakeGlobal.fetch("http://127.0.0.1:8001/fixture"), "fixture-response")
+  assert.equal(calls.length, 1)
 })
