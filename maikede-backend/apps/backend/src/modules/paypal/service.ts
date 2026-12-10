@@ -320,7 +320,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
     const currencyCode = typeof input.currency_code === "string" ? input.currency_code.toUpperCase() : ""
     const amountValue = toMajorUnitString(input.amount, currencyCode)
 
-    const order = await this.client_.patchOrder(orderId, [
+    const patched = await this.client_.patchOrder(orderId, [
       {
         op: "replace",
         path: "/purchase_units/@reference_id=='default'/amount",
@@ -328,13 +328,12 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
       },
     ])
 
-    return {
-      data: this.orderToData(order, {
-        ...data,
-        amount: amountValue,
-        currency_code: currencyCode.toLowerCase(),
-      }),
+    const expected = { ...data, amount: amountValue, currency_code: currencyCode.toLowerCase() }
+    const order = patched ?? await this.client_.getOrder(orderId)
+    if (!this.matchesOrder(order, expected)) {
+      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "PayPal amount update could not be verified.")
     }
+    return { data: this.orderToData(order, expected) }
   }
 
   async deletePayment(input: DeletePaymentInput): Promise<DeletePaymentOutput> {

@@ -36,13 +36,11 @@ export interface PayPalTokenResponse {
 
 export class PayPalApiError extends Error {
   readonly status: number
-  readonly body: unknown
 
-  constructor(message: string, status: number, body: unknown) {
+  constructor(message: string, status: number) {
     super(message)
     this.name = "PayPalApiError"
     this.status = status
-    this.body = body
   }
 }
 
@@ -56,6 +54,7 @@ export class PayPalRestClient {
   protected readonly options: PayPalProviderOptions
   protected readonly fetchImpl: typeof fetch
   protected tokenCache?: { token: string; expires_at: number }
+  protected tokenRequest?: Promise<string>
   protected readonly requestTimeoutMs: number
 
   constructor(options: PayPalProviderOptions) {
@@ -97,7 +96,7 @@ export class PayPalRestClient {
       timer = setTimeout(() => {
         timedOut = true
         controller.abort()
-        reject(new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0, undefined))
+        reject(new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0))
       }, this.requestTimeoutMs)
     })
     const operation = (async () => {
@@ -109,12 +108,12 @@ export class PayPalRestClient {
       return await Promise.race([operation, deadline])
     } catch (error) {
       if (timedOut) {
-        throw new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0, undefined)
+        throw new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0)
       }
       if (error instanceof PayPalApiError) {
         throw error
       }
-      throw new PayPalApiError("PayPal network request failed before a verified response.", 0, undefined)
+      throw new PayPalApiError("PayPal network request failed before a verified response.", 0)
     } finally {
       clearTimeout(timer)
     }
@@ -126,7 +125,14 @@ export class PayPalRestClient {
     if (this.tokenCache && this.tokenCache.expires_at > now) {
       return this.tokenCache.token
     }
+    if (!this.tokenRequest) {
+      this.tokenRequest = this.fetchAccessToken().finally(() => { this.tokenRequest = undefined })
+    }
+    return this.tokenRequest
+  }
 
+  protected async fetchAccessToken(): Promise<string> {
+    const now = Date.now()
     const basic = Buffer.from(
       `${this.options.client_id}:${this.options.client_secret}`
     ).toString("base64")
@@ -141,23 +147,18 @@ export class PayPalRestClient {
     if (!res.ok) {
       throw new PayPalApiError(
         `PayPal OAuth token request failed with status ${res.status}`,
-        res.status,
-        body
+        res.status
       )
     }
     const token = (body as PayPalTokenResponse)?.access_token
-    if (!token) {
-      throw new PayPalApiError(
-        "PayPal OAuth token response did not contain access_token",
-        res.status,
-        body
-      )
-    }
     const expiresIn = Number((body as PayPalTokenResponse)?.expires_in ?? 0)
+    if (typeof token !== "string" || !token.trim() || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+      throw new PayPalApiError("PayPal OAuth token response was invalid.", res.status)
+    }
     // Refresh one minute before PayPal's stated expiry.
     this.tokenCache = {
       token,
-      expires_at: now + Math.max(60, expiresIn - 60) * 1000,
+      expires_at: now + Math.max(0, expiresIn - 60) * 1000,
     }
     return token
   }
@@ -193,9 +194,8 @@ export class PayPalRestClient {
     })
     if (!res.ok) {
       throw new PayPalApiError(
-        `PayPal ${method} ${path} failed with status ${res.status}`,
-        res.status,
-        parsed
+        `PayPal API request failed with status ${res.status}`,
+        res.status
       )
     }
     return parsed
@@ -244,7 +244,7 @@ export class PayPalRestClient {
     return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/cancel`, undefined, requestId)
   }
 
-  async patchOrder(orderId: string, patches: unknown[]): Promise<PayPalOrder> {
+  async patchOrder(orderId: string, patches: unknown[]): Promise<PayPalOrder | null> {
     return this.request(
       "PATCH",
       `/v2/checkout/orders/${encodeURIComponent(orderId)}`,
