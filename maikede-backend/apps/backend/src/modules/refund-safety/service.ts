@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import type { EntityManager } from "@medusajs/framework/mikro-orm/postgresql"
 import type { Context } from "@medusajs/framework/types"
 import { InjectTransactionManager, MedusaContext, MedusaError, MedusaService } from "@medusajs/framework/utils"
@@ -24,6 +24,20 @@ type Budget = Pick<PrepareRefundInput, "payment_id" | "capture_id" | "currency_c
   active_intent_id: string | null
 }
 
+export type RefundIntentRecord = Pick<PrepareRefundInput, "payment_id" | "business_key" | "capture_id" | "amount_minor" | "currency_code" | "environment"> & {
+  id: string
+  status: "prepared" | "dispatching" | "unknown" | "succeeded" | "cancelled"
+  attempt_id: string | null
+  dispatch_expires_at: Date | null
+  external_refund_id: string | null
+  note: string | null
+  created_by: string | null
+  created_at: Date
+  updated_at: Date
+  deleted_at: Date | null
+}
+
+const intentPattern = /^rfi_[a-f0-9]{40}$/
 const paymentPattern = /^pay_[A-Za-z0-9_-]{1,128}$/
 const capturePattern = /^[A-Za-z0-9_-]{1,128}$/
 const keyPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -54,14 +68,45 @@ function transaction(context: Context<EntityManager>) {
   return trx
 }
 
+async function lockIntent(context: Context<EntityManager>, id: string) {
+  if (!matches(id, intentPattern)) invalid("Invalid refund intent identifier.")
+  const trx = transaction(context)
+  await trx.raw("SET LOCAL lock_timeout = '3s'")
+  const locator = await trx("refund_intent").where({ id }).whereNull("deleted_at").select("payment_id").first()
+  if (!locator) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Refund intent was not found.")
+  const budget: Budget | undefined = await trx("refund_budget").where({ payment_id: locator.payment_id }).whereNull("deleted_at").forUpdate().first()
+  const intent: RefundIntentRecord | undefined = await trx("refund_intent").where({ id, payment_id: locator.payment_id }).whereNull("deleted_at").first()
+  if (!budget || !intent || budget.capture_id !== intent.capture_id || budget.environment !== intent.environment || budget.currency_code !== intent.currency_code) {
+    conflict("Refund intent no longer matches its payment budget.")
+  }
+  return { trx, budget, intent }
+}
+
 class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundIntent }) {
   async read(id: string) {
-    if (!matches(id, /^rfi_[a-f0-9]{40}$/)) invalid("Invalid refund intent identifier.")
+    if (!matches(id, intentPattern)) invalid("Invalid refund intent identifier.")
     return this.retrieveRefundIntent(id)
   }
 
   @InjectTransactionManager()
-  async prepare(input: PrepareRefundInput, @MedusaContext() context: Context<EntityManager> = {}) {
+  async claim(id: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<{ claimed: boolean; intent: RefundIntentRecord }> {
+    const { trx, budget, intent } = await lockIntent(context, id)
+    if (intent.status !== "prepared") return { claimed: false, intent }
+    if (budget.active_intent_id !== intent.id || intent.attempt_id !== null || intent.dispatch_expires_at !== null) {
+      conflict("Refund intent has no valid first dispatch reservation.")
+    }
+    const [updated]: RefundIntentRecord[] = await trx("refund_intent").where({ id, status: "prepared" }).update({
+      status: "dispatching",
+      attempt_id: randomUUID(),
+      dispatch_expires_at: trx.raw("date_trunc('milliseconds', clock_timestamp()) + interval '5 minutes'"),
+      updated_at: trx.fn.now(),
+    }).returning("*")
+    if (!updated) conflict("Refund intent was no longer available for dispatch.")
+    return { claimed: true, intent: updated }
+  }
+
+  @InjectTransactionManager()
+  async prepare(input: PrepareRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
     if (!input || !matches(input.payment_id, paymentPattern) || !matches(input.capture_id, capturePattern) ||
       !matches(input.business_key, keyPattern) || !matches(input.captured_minor, positiveMinorPattern) ||
       !matches(input.amount_minor, positiveMinorPattern) || !Number.isSafeInteger(input.native_refund_count) || input.native_refund_count < 0 ||
