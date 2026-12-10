@@ -15,7 +15,9 @@ V1 评价与问答 API 可复跑。兑现 RV-3 发布答复不公开作者；使
 
 **已定**：新问题默认 pending；已有公开数据不改。管理读取待审队列并答复或隐藏。只有发布状态对公众可见。
 
-**已定**：管理入口须认证并检验 RBAC。管理读取用 `product:read`，答复和隐藏用 `product:update`，挂载在 `/admin/product-questions`。
+**已定**：管理入口要求用户 session 或 bearer。挂载在 `/admin/product-questions`；已有 RBAC 时使用 `product:read` 和 `product:update`。
+
+**已定**：Medusa 未安装 RBAC 时会放行原生 `authorize`。此时读取和写入分别查服务器 `QUESTION_MODERATOR_READ_IDS`、`QUESTION_MODERATOR_WRITE_IDS`。只信已认证用户 ID；未配置或不匹配则拒绝。
 
 **边界**：隔离 Medusa HTTP。不实现 Admin 或顾客页面；答复用现有文本限制，列表默认 20、最大 50。
 
