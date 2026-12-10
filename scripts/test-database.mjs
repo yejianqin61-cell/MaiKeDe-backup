@@ -47,7 +47,7 @@ export function buildIsolatedTestEnv(parent, target, name, { framework = false }
     !Number.isInteger(target.port) || target.port < 1 || target.port > 65535 || typeof target.user !== "string" || typeof target.password !== "string") {
     throw new Error("Invalid isolated test database target")
   }
-  const env = Object.fromEntries(Object.entries(parent).filter(([key]) => !/^(DB_|PG|DATABASE_|PAYPAL_|REFUND_|QUESTION_MODERATOR_|JWT_|COOKIE_|REDIS_|MEDUSA_|MAIKEDE_TEST_|NODE_ENV$|NODE_OPTIONS$|NODE_USE_ENV_PROXY$|NODE_TLS_REJECT_UNAUTHORIZED$|NODE_EXTRA_CA_CERTS$|HTTPS?_PROXY$|ALL_PROXY$|NO_PROXY$|STORE_CORS$|ADMIN_CORS$|AUTH_CORS$)/i.test(key)))
+  const env = Object.fromEntries(Object.entries(parent).filter(([key]) => !/^(DB_|PG|DATABASE_|PAYPAL_|REFUND_|QUESTION_MODERATOR_|JWT_|COOKIE_|REDIS_|MEDUSA_|MAIKEDE_TEST_|EXECUTION_CONTEXT$|NODE_ENV$|NODE_OPTIONS$|NODE_USE_ENV_PROXY$|NODE_TLS_REJECT_UNAUTHORIZED$|NODE_EXTRA_CA_CERTS$|HTTPS?_PROXY$|ALL_PROXY$|NO_PROXY$|STORE_CORS$|ADMIN_CORS$|AUTH_CORS$)/i.test(key)))
   const url = new URL("postgresql://127.0.0.1/postgres")
   url.hostname = target.host === "::1" ? "[::1]" : target.host
   url.port = String(target.port)

@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto"
 import { execFileSync, spawnSync } from "node:child_process"
 import { lookup } from "node:dns/promises"
-import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
+import { tmpdir } from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { assertFreshDatabases, buildIsolatedTestEnv, cleanupOwnedContainer, createOwnedDatabase, createOwnedDatabaseName, validateLocalDockerEndpoint, validateTestDatabaseTarget } from "./test-database.mjs"
@@ -38,6 +39,7 @@ async function main() {
   let docker
   let container
   let cleanupDatabase
+  let cleanupMedia
   try {
     if (process.env.MAIKEDE_TEST_DATABASE_URL && frameworkSuites.has(suite)) throw new Error("Framework suites require an owned disposable Docker instance")
     if (command && !existsSync(path.join(backend, command.required))) throw new Error("Requested refund integration suite is not delivered yet")
@@ -119,6 +121,24 @@ async function main() {
         }
       }
       const env = buildIsolatedTestEnv(process.env, target, name, { framework })
+      if (suite === "review-http") {
+        const parent = realpathSync(tmpdir())
+        const prefix = `maikede-review-media-${id}-`
+        const directory = mkdtempSync(path.join(parent, prefix))
+        const identity = lstatSync(directory)
+        cleanupMedia = () => {
+          const current = lstatSync(directory)
+          if (path.dirname(directory) !== parent || !path.basename(directory).startsWith(prefix) ||
+            path.resolve(directory) !== directory || realpathSync(directory) !== directory ||
+            !current.isDirectory() || current.isSymbolicLink() || current.dev !== identity.dev || current.ino !== identity.ino) {
+            throw new Error("Review media cleanup target is not owned")
+          }
+          rmSync(directory, { recursive: true })
+        }
+        mkdirSync(path.join(directory, "public"))
+        mkdirSync(path.join(directory, "private"))
+        env.MAIKEDE_TEST_MEDIA_ROOT = directory
+      }
       const child = spawnSync(process.execPath, command.args, { cwd: backend, env, stdio: "inherit", windowsHide: true, timeout: 20 * 60 * 1000 })
       report.exitCode = child.status === 0 && !child.error && !child.signal ? 0 : child.status || 1
       if (child.error) report.error = child.error.code || "CHILD_ERROR"
@@ -141,6 +161,15 @@ async function main() {
       try {
         report.cleanupContainerId = cleanupOwnedContainer(docker, container)
       } catch {
+        cleanup = false
+      }
+    }
+    if (cleanupMedia) {
+      try {
+        cleanupMedia()
+        report.mediaCleanup = true
+      } catch {
+        report.mediaCleanup = false
         cleanup = false
       }
     }

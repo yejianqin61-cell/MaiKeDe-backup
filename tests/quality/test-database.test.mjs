@@ -67,7 +67,7 @@ test("test children cannot inherit application payment or database settings", as
   const { buildIsolatedTestEnv, validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
   const target = validateTestDatabaseTarget("postgres://fixture:local-fixture@127.0.0.1:55436/postgres", "1")
   const name = `maikede_test_refund_${"b".repeat(24)}`
-  const env = buildIsolatedTestEnv({ PATH: "fixture-path", DATABASE_URL: "private-db", PGOPTIONS: "private-options", DB_PASSWORD: "private-db-password", PAYPAL_CLIENT_ID: "private-client", PAYPAL_CLIENT_SECRET: "private-secret", JWT_SECRET: "private-jwt", MEDUSA_CLOUD_API_KEY: "private-cloud", REFUND_OPERATOR_READ_IDS: "user_PRIVATE_READ", REFUND_OPERATOR_WRITE_IDS: "user_PRIVATE_WRITE", QUESTION_MODERATOR_READ_IDS: "private-reader", QUESTION_MODERATOR_WRITE_IDS: "private-writer", HTTPS_PROXY: "private-proxy", NODE_USE_ENV_PROXY: "1" }, target, name)
+  const env = buildIsolatedTestEnv({ PATH: "fixture-path", DATABASE_URL: "private-db", PGOPTIONS: "private-options", DB_PASSWORD: "private-db-password", PAYPAL_CLIENT_ID: "private-client", PAYPAL_CLIENT_SECRET: "private-secret", JWT_SECRET: "private-jwt", MEDUSA_CLOUD_API_KEY: "private-cloud", EXECUTION_CONTEXT: "medusa-cloud", MAIKEDE_TEST_MEDIA_ROOT: "private-media-root", REFUND_OPERATOR_READ_IDS: "user_PRIVATE_READ", REFUND_OPERATOR_WRITE_IDS: "user_PRIVATE_WRITE", QUESTION_MODERATOR_READ_IDS: "private-reader", QUESTION_MODERATOR_WRITE_IDS: "private-writer", HTTPS_PROXY: "private-proxy", NODE_USE_ENV_PROXY: "1" }, target, name)
   assert.equal(env.PATH, "fixture-path")
   assert.equal(env.NODE_ENV, "test")
   assert.equal(env.MAIKEDE_TEST_ISOLATED, "1")
@@ -76,6 +76,8 @@ test("test children cannot inherit application payment or database settings", as
   assert.equal(env.PGOPTIONS, undefined)
   assert.equal(env.NODE_USE_ENV_PROXY, undefined)
   assert.equal(env.MEDUSA_CLOUD_API_KEY, undefined)
+  assert.equal(env.EXECUTION_CONTEXT, undefined)
+  assert.equal(env.MAIKEDE_TEST_MEDIA_ROOT, undefined)
   assert.equal(env.REFUND_OPERATOR_READ_IDS, undefined)
   assert.equal(env.REFUND_OPERATOR_WRITE_IDS, undefined)
   assert.equal(env.PAYPAL_ENVIRONMENT, "sandbox")

@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto"
+import { readFile, readdir } from "node:fs/promises"
+import { basename, isAbsolute, join } from "node:path"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 import { createApiKeysWorkflow, createSalesChannelsWorkflow, linkSalesChannelsToApiKeyWorkflow, setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
@@ -8,6 +10,12 @@ import { Migration20261210231530 } from "../../src/modules/review/migrations/Mig
 if (process.env.MAIKEDE_TEST_ISOLATED !== "1" || !/^maikede_test_refund_[a-f0-9]{24}$/.test(process.env.MAIKEDE_TEST_DB_NAME ?? "")) {
   throw new Error("Run the review HTTP suite through the isolated PostgreSQL harness.")
 }
+
+const mediaRoot = process.env.MAIKEDE_TEST_MEDIA_ROOT
+if (!mediaRoot || !isAbsolute(mediaRoot) || !/^maikede-review-media-[a-f0-9]{24}-[A-Za-z0-9]+$/.test(basename(mediaRoot))) {
+  throw new Error("Run review HTTP with its owned isolated media directory.")
+}
+const fixturePng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XgLkAAAAASUVORK5CYII="
 
 jest.setTimeout(120_000)
 
@@ -84,6 +92,19 @@ medusaIntegrationTestRunner({
         for (const privateValue of [buyer.id, buyer.email, other.id, other.email, order.id]) {
           expect(JSON.stringify(listed.data)).not.toContain(privateValue)
         }
+      })
+
+      it("stores a buyer image privately without putting the buyer identity in the public review", async () => {
+        const { headers, buyer, buyerHeaders, path, body, submit } = await reviewFixture()
+        const created = await submit(buyerHeaders, { ...body, images: [`data:image/png;base64,${fixturePng}`] })
+        expect(created.status).toBe(201)
+        const listed = await api.get(path, { headers })
+        expect(listed.data.reviews).toEqual([expect.objectContaining({ id: created.data.review.id, image_count: 1 })])
+        expect(JSON.stringify(listed.data).includes(buyer.id)).toBe(false)
+        const files = await readdir(join(mediaRoot, "private"))
+        expect(files).toEqual([expect.stringMatching(/^private-\d+-review-[a-f0-9-]{36}\.png$/)])
+        expect(await readFile(join(mediaRoot, "private", files[0]))).toEqual(Buffer.from(fixturePng, "base64"))
+        expect(await readdir(join(mediaRoot, "public"))).toEqual([])
       })
 
       it("persists exactly one review when eight requests race for the same buyer and product", async () => {

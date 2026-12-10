@@ -1,8 +1,16 @@
+import { join } from "node:path"
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 
-if (!(process.env.NODE_ENV === "test" && process.env.MAIKEDE_TEST_ISOLATED === "1")) {
+const isolated = process.env.NODE_ENV === "test" && process.env.MAIKEDE_TEST_ISOLATED === "1"
+if (!isolated) {
   loadEnv(process.env.NODE_ENV || "development", process.cwd())
 }
+
+const fixtureMediaRoot = isolated ? process.env.MAIKEDE_TEST_MEDIA_ROOT : undefined
+const mediaOptions = fixtureMediaRoot ? {
+  upload_dir: join(fixtureMediaRoot, "public"),
+  private_upload_dir: join(fixtureMediaRoot, "private"),
+} : undefined
 
 module.exports = defineConfig({
   projectConfig: {
@@ -16,6 +24,10 @@ module.exports = defineConfig({
     }
   },
   modules: [
+    ...(mediaOptions ? [{
+      resolve: "@medusajs/medusa/file",
+      options: { providers: [{ resolve: "@medusajs/medusa/file-local", id: "local", options: mediaOptions }] },
+    }] : []),
     { resolve: './src/modules/inquiry' },
     { resolve: './src/modules/refund-safety' },
     // R-4 reviews and Q&A (docs/tasks/phase-b2/r4-reviews-backend.md).
