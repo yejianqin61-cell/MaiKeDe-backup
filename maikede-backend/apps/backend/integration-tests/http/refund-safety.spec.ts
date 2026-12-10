@@ -18,8 +18,18 @@ medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     describe("native refund protections", () => {
       let headers: { authorization: string }
+      let operatorId: string
+      const readSetting = "REFUND_OPERATOR_READ_IDS"
+      const writeSetting = "REFUND_OPERATOR_WRITE_IDS"
+      const initialRead = process.env[readSetting]
+      const initialWrite = process.env[writeSetting]
 
-      beforeAll(async () => {
+      function setOperatorPermission(setting: string, value: string | undefined) {
+        if (value === undefined) delete process.env[setting]
+        else process.env[setting] = value
+      }
+
+      async function createOperator() {
         const container = getContainer()
         const email = `refund-${randomUUID()}@example.invalid`
         const password = randomUUID()
@@ -31,7 +41,20 @@ medusaIntegrationTestRunner({
         })
         const login = await api.post("/auth/user/emailpass", { email, password })
         expect(typeof login.data.token).toBe("string")
-        headers = { authorization: `Bearer ${login.data.token}` }
+        return { id: user.id, headers: { authorization: `Bearer ${login.data.token}` } }
+      }
+
+      beforeAll(async () => {
+        const operator = await createOperator()
+        operatorId = operator.id
+        headers = operator.headers
+        setOperatorPermission(readSetting, operatorId)
+        setOperatorPermission(writeSetting, operatorId)
+      })
+
+      afterAll(() => {
+        setOperatorPermission(readSetting, initialRead)
+        setOperatorPermission(writeSetting, initialWrite)
       })
 
       it("keeps native refund authentication in force", async () => {
@@ -76,10 +99,52 @@ medusaIntegrationTestRunner({
           const prepare = await api.post("/admin/refund-intents", { forbidden_payload: true }, { headers, validateStatus: () => true })
           expect([list.status, prepare.status]).toEqual([403, 403])
         } finally {
-          if (previousRead === undefined) delete process.env.REFUND_OPERATOR_READ_IDS
-          else process.env.REFUND_OPERATOR_READ_IDS = previousRead
-          if (previousWrite === undefined) delete process.env.REFUND_OPERATOR_WRITE_IDS
-          else process.env.REFUND_OPERATOR_WRITE_IDS = previousWrite
+          setOperatorPermission(readSetting, previousRead)
+          setOperatorPermission(writeSetting, previousWrite)
+        }
+      })
+
+      it("keeps read-only and write-only identities separate before ledger or gateway effects", async () => {
+        const container = getContainer()
+        const reader = await createOperator()
+        const writer = await createOperator()
+        const outsider = await createOperator()
+        const payment = await capturedPayPalPayment(container)
+        const base = "/admin/refund-intents"
+        const createBody = { payment_id: payment.id, business_key: randomUUID(), amount: "5.00" }
+        const previousRead = process.env[readSetting]
+        const previousWrite = process.env[writeSetting]
+        setOperatorPermission(readSetting, `${operatorId}, ${reader.id}, ${outsider.id}_extra`)
+        setOperatorPermission(writeSetting, `${operatorId}, ${writer.id}`)
+        const options = (requestHeaders: Record<string, string>) => ({ headers: requestHeaders, validateStatus: () => true })
+        try {
+          const created = await api.post(base, createBody, options(writer.headers))
+          expect(created.status).toBe(200)
+          const id: string = created.data.intent.id
+          const path = `${base}/${id}`
+          const before = { writes: gateway.refundWrites.length, reads: gateway.refundReads.length }
+          expect((await api.get(base, options({}))).status).toBe(401)
+          expect((await api.get(path, options(writer.headers))).status).toBe(403)
+          expect((await api.get(path, options({ ...outsider.headers, "x-user-id": reader.id }))).status).toBe(403)
+          expect((await api.get(path, options(reader.headers))).data.intent).toMatchObject({ id, status: "prepared" })
+          const listed = await api.get(base, { ...options(reader.headers), params: { payment_id: payment.id } })
+          expect(listed.data.intents.map((intent: { id: string }) => intent.id)).toEqual([id])
+          const attempts = await Promise.all([
+            api.post(base, { ...createBody, business_key: randomUUID() }, options(reader.headers)),
+            api.post(`${path}/execute`, {}, options(reader.headers)),
+            api.post(`${path}/cancel`, {}, options(reader.headers)),
+            api.post(`${path}/reconcile`, { refund_id: "fixture-unapproved" }, options(reader.headers)),
+          ])
+          expect(attempts.map(({ status }) => status)).toEqual([403, 403, 403, 403])
+          expect((await refundLedger(container).read(id)).status).toBe("prepared")
+          expect((await refundLedger(container).listAndCountRefundIntents({ payment_id: payment.id }))[1]).toBe(1)
+          expect({ writes: gateway.refundWrites.length, reads: gateway.refundReads.length }).toEqual(before)
+          const executed = await api.post(`${path}/execute`, {}, options(headers))
+          expect(executed.data.intent).toMatchObject({ id, status: "succeeded" })
+          expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
+        } finally {
+          setOperatorPermission(readSetting, previousRead)
+          setOperatorPermission(writeSetting, previousWrite)
         }
       })
 

@@ -1,6 +1,6 @@
-import { authenticate, authorize, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
-import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
+import { authenticate, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
+import { PolicyOperation } from "@medusajs/framework/utils"
+import { operatorPolicy } from "./auth/operator-policy"
 import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
 import { emptyRefundIntentBody, prepareRefundIntentBody, reconcileRefundIntentBody } from "./admin/refund-intents/contract"
 import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation, redactRefundCapabilities } from "./admin/refund-safety"
@@ -13,24 +13,14 @@ const workflowMutationRoutes = [
   "/admin/workflows-executions/:workflow_id/steps/failure",
 ]
 
-const refundMutationPolicies = authorize([
+const authorizeRefundMutation = operatorPolicy([
   { resource: "refund", operation: PolicyOperation.create },
   { resource: "order", operation: PolicyOperation.update },
-])
+], "REFUND_OPERATOR_WRITE_IDS", "Managed refund write")
 
-function authenticatedRefundPolicy(policy: ReturnType<typeof authorize>) {
-  return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
-    const request = req as AuthenticatedMedusaRequest
-    const auth = request.auth_context
-    if (auth?.actor_type !== "user" || !auth.actor_id || !auth.auth_identity_id) {
-      return next(new MedusaError(MedusaError.Types.UNAUTHORIZED, "Managed refunds require an authenticated admin user."))
-    }
-    return policy(request, res, next)
-  }
-}
-
-const authorizeRefundMutation = authenticatedRefundPolicy(refundMutationPolicies)
-const authorizeRefundRead = authenticatedRefundPolicy(authorize([{ resource: "refund", operation: PolicyOperation.read }]))
+const authorizeRefundRead = operatorPolicy(
+  { resource: "refund", operation: PolicyOperation.read }, "REFUND_OPERATOR_READ_IDS", "Managed refund read",
+)
 
 export default defineMiddlewares({
   routes: [
