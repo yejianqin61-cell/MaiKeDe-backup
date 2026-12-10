@@ -5,3 +5,59 @@ test("isolated database configuration rejects remote targets before connecting",
   const { validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
   assert.throws(() => validateTestDatabaseTarget("postgresql://fixture:fixture@db.example.invalid:5432/postgres", "1"), /loopback|local/i)
 })
+
+test("database ownership, modifiers and maintenance name are strict", async () => {
+  const { validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
+  for (const suffix of ["?", "#", "?host=example.invalid", "#fragment"]) {
+    assert.throws(() => validateTestDatabaseTarget(`postgres://fixture:fixture@127.0.0.1:5432/postgres${suffix}`, "1"))
+  }
+  for (const owned of [undefined, "true", true, "0"]) {
+    assert.throws(() => validateTestDatabaseTarget("postgres://fixture:fixture@localhost/postgres", owned), /ownership/i)
+  }
+  assert.throws(() => validateTestDatabaseTarget("postgres://fixture:fixture@localhost/medusa_maikede", "1"), /maintenance/i)
+  assert.throws(() => validateTestDatabaseTarget("https://fixture:fixture@localhost/postgres", "1"), /PostgreSQL/i)
+  assert.deepEqual(validateTestDatabaseTarget("postgres://fixture:f%40ke@localhost:55436/postgres", "1"), {
+    host: "127.0.0.1", port: 55436, user: "fixture", password: "f@ke", database: "postgres",
+  })
+})
+
+test("owned database names are random and pre-existing databases are never reused", async () => {
+  const { createOwnedDatabaseName, assertFreshDatabases } = await import("../../scripts/test-database.mjs")
+  const names = Array.from({ length: 20 }, () => createOwnedDatabaseName())
+  assert.equal(new Set(names).size, 20)
+  for (const name of names) assert.match(name, /^maikede_test_refund_[a-f0-9]{24}$/)
+  const calls = []
+  const name = `maikede_test_refund_${"a".repeat(24)}`
+  for (const existing of [name, `${name}-template`]) {
+    await assert.rejects(assertFreshDatabases({ query: async (...args) => { calls.push(args); return { rows: [{ datname: existing }] } } }, name), /existing/i)
+  }
+  assert.ok(calls.every(([sql]) => sql.startsWith("SELECT ") && !/DROP|CREATE|DELETE|UPDATE/.test(sql)))
+  assert.deepEqual(calls[0][1], [[name, `${name}-template`]])
+  await assert.rejects(assertFreshDatabases({ query: async () => { throw new Error("must not query") } }, "postgres"), /owned/i)
+})
+
+test("only known local Docker transports can create test resources", async () => {
+  const { validateLocalDockerEndpoint } = await import("../../scripts/test-database.mjs")
+  for (const endpoint of ["ssh://root@example.invalid", "tcp://127.0.0.1:2375", "npipe:////remote/pipe/docker_engine", "unix://example.invalid/docker.sock", "unix:///var/run/docker.sock?"]) {
+    assert.throws(() => validateLocalDockerEndpoint(endpoint), /local|Docker/i)
+  }
+  assert.equal(validateLocalDockerEndpoint("npipe:////./pipe/dockerDesktopLinuxEngine"), "npipe:////./pipe/dockerDesktopLinuxEngine")
+  assert.equal(validateLocalDockerEndpoint("unix:///var/run/docker.sock"), "unix:///var/run/docker.sock")
+})
+
+test("test children cannot inherit application payment or database settings", async () => {
+  const { buildIsolatedTestEnv, validateTestDatabaseTarget } = await import("../../scripts/test-database.mjs")
+  const target = validateTestDatabaseTarget("postgres://fixture:local-fixture@127.0.0.1:55436/postgres", "1")
+  const name = `maikede_test_refund_${"b".repeat(24)}`
+  const env = buildIsolatedTestEnv({ PATH: "fixture-path", DATABASE_URL: "private-db", PGOPTIONS: "private-options", DB_PASSWORD: "private-db-password", PAYPAL_CLIENT_ID: "private-client", PAYPAL_CLIENT_SECRET: "private-secret", JWT_SECRET: "private-jwt", MEDUSA_CLOUD_API_KEY: "private-cloud" }, target, name)
+  assert.equal(env.PATH, "fixture-path")
+  assert.equal(env.NODE_ENV, "test")
+  assert.equal(env.MAIKEDE_TEST_ISOLATED, "1")
+  assert.equal(env.MAIKEDE_TEST_DB_NAME, name)
+  assert.equal(env.DB_PORT, "55436")
+  assert.equal(env.PGOPTIONS, undefined)
+  assert.equal(env.MEDUSA_CLOUD_API_KEY, undefined)
+  assert.equal(env.PAYPAL_ENVIRONMENT, "sandbox")
+  assert.equal(env.PAYPAL_CLIENT_ID, "isolated-fixture")
+  assert.ok(!JSON.stringify(env).includes("private-"))
+})
