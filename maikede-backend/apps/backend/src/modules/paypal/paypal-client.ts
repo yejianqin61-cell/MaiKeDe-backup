@@ -21,7 +21,7 @@ export interface PayPalOrder {
   purchase_units?: {
     amount?: { currency_code?: string; value?: string }
     payments?: {
-      captures?: { id: string; status?: string }[]
+      captures?: { id: string; status?: string; amount?: { currency_code?: string; value?: string } }[]
       refunds?: { id: string; status?: string }[]
     }
   }[]
