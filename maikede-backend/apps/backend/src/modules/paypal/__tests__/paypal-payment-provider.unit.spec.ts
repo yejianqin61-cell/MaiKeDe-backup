@@ -611,6 +611,32 @@ describe("PayPalPaymentProviderService", () => {
   })
 
   describe("refundPayment", () => {
+    it("recovers expired signed authority only by checking the mapped refund at the fixed GET endpoint", async () => {
+      const target = `${SANDBOX}/v2/payments/refunds/REFUND-1`
+      const { service, calls } = createService([
+        tokenRoute,
+        {
+          name: "verified-refund",
+          match: (url, init) => url === target && init.method === "GET",
+          reply: (_url, init) => {
+            expect(init.redirect).toBe("error")
+            return { body: {
+              id: "REFUND-1", status: "COMPLETED", invoice_id: "rfi_refund_fixture", amount: { currency_code: "USD", value: "5.00" },
+              links: [{ rel: "up", href: `${SANDBOX}/v2/payments/captures/CAPTURE-1` }],
+            } }
+          },
+        },
+      ])
+      const result = await service.refundPayment({
+        context: signedRefundContext("refund_fixture", Date.now() - 300_000),
+        data: sessionData({ status: "COMPLETED", capture_id: "CAPTURE-1", capture_verified: true, refund_reconciliation: { rfi_refund_fixture: "REFUND-1" } }),
+        amount: 5,
+      } as never)
+      expect(result.data?.last_refund_id).toBe("REFUND-1")
+      expect(result.data?.refund_references).toEqual({ rfi_refund_fixture: "REFUND-1" })
+      expect(calls.filter((call) => !call.url.endsWith("/oauth2/token"))).toEqual([expect.objectContaining({ url: target, method: "GET" })])
+    })
+
     it("refunds the original capture with the requested amount", async () => {
       const { service, calls } = createService([
         tokenRoute,
