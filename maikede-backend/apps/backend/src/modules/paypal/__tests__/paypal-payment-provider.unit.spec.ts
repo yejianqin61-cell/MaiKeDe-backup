@@ -1,5 +1,6 @@
 import { PayPalPaymentProviderService, toMajorUnitString } from "../service"
 import type { PayPalProviderOptions } from "../types"
+import { PayPalRestClient } from "../paypal-client"
 
 type MockRoute = {
   name: string
@@ -116,6 +117,18 @@ function completedOrder(overrides: Record<string, unknown> = {}) {
 
 function sessionData(overrides: Record<string, unknown> = {}) {
   return { id: "ORDER-1", amount: "19.99", currency_code: "usd", contract_version: 2, ...overrides }
+}
+
+async function expectRequestDeadline(request: Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const guard = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("Test exceeded its outer guard")), 300)
+  })
+  try {
+    await expect(Promise.race([request, guard])).rejects.toThrow(/PayPal.*timed out/i)
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 const sessionContext = { idempotency_key: "payses_fixture" }
@@ -666,6 +679,52 @@ describe("PayPalPaymentProviderService", () => {
 
       const result = await service.getPaymentStatus({ data: sessionData() } as never)
       expect(result.status).toBe("error")
+    })
+  })
+
+  describe("request deadlines", () => {
+    it("bounds a hanging OAuth request and aborts it", async () => {
+      let signal: AbortSignal | null | undefined
+      const { service, calls } = createService([
+        { name: "token", match: () => true, reply: (_url, init) => { signal = init.signal; return new Promise(() => {}) } },
+      ], { request_timeout_ms: 20 })
+      await expectRequestDeadline(service.initiatePayment({ amount: 19.99, currency_code: "usd", context: sessionContext } as never))
+      expect(calls).toHaveLength(1)
+      expect(signal?.aborted).toBe(true)
+    })
+
+    it("does not retry a hanging creation POST after its outcome becomes unknown", async () => {
+      let signal: AbortSignal | null | undefined
+      const { service, calls } = createService([
+        tokenRoute,
+        { name: "create", match: () => true, reply: (_url, init) => { signal = init.signal; return new Promise(() => {}) } },
+      ], { request_timeout_ms: 20 })
+      await expectRequestDeadline(service.initiatePayment({ amount: 19.99, currency_code: "usd", context: sessionContext } as never))
+      expect(calls.filter((call) => call.url.endsWith("/orders"))).toHaveLength(1)
+      expect(signal?.aborted).toBe(true)
+    })
+
+    it("keeps the deadline active while reading a response body", async () => {
+      let signal: AbortSignal | null | undefined
+      let bodyRead = false
+      const client = new PayPalRestClient({
+        client_id: "fixture-client",
+        client_secret: "fixture-secret",
+        request_timeout_ms: 20,
+        fetch_impl: (async (url: any, init: RequestInit) => {
+          if (String(url).endsWith("/token")) return Response.json({ access_token: "fixture-token", expires_in: 300 })
+          signal = init.signal
+          return { status: 200, ok: true, text: () => { bodyRead = true; return new Promise(() => {}) } }
+        }) as never,
+      })
+      await expectRequestDeadline(client.getOrder("ORDER-1"))
+      expect(bodyRead).toBe(true)
+      expect(signal?.aborted).toBe(true)
+    })
+
+    it.each([0, 9, 60001, 1.5, NaN])("rejects unsafe request timeout %p", (request_timeout_ms) => {
+      expect(() => new PayPalRestClient({ request_timeout_ms } as never)).toThrow(/timeout/i)
+      expect(() => PayPalPaymentProviderService.validateOptions({ request_timeout_ms } as never)).toThrow(/timeout/i)
     })
   })
 
