@@ -76,7 +76,7 @@ export function denyWorkflowMutation(_req: MedusaRequest, _res: MedusaResponse, 
 
 export async function guardPayPalOrderCancellation(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction): Promise<void> {
   const id = req.params.id
-  if (typeof id !== "string" || !/^ord_[A-Za-z0-9_-]{1,128}$/.test(id)) {
+  if (typeof id !== "string" || !/^order_[A-Za-z0-9_-]{1,128}$/.test(id)) {
     return next(new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid order identifier."))
   }
   let safe = false
