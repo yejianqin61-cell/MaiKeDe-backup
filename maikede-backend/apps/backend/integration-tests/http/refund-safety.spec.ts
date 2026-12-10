@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto"
 import { Modules } from "@medusajs/framework/utils"
 import { setAuthAppMetadataWorkflow } from "@medusajs/medusa/core-flows"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { capturedPayPalPayment, installPayPalRefundFixture } from "./paypal-refund-fixture"
 
 if (process.env.MAIKEDE_TEST_ISOLATED !== "1" || !/^maikede_test_refund_[a-f0-9]{24}$/.test(process.env.MAIKEDE_TEST_DB_NAME ?? "")) {
   throw new Error("Run the refund HTTP suite through the isolated PostgreSQL harness.")
 }
 
 jest.setTimeout(120_000)
+const gateway = installPayPalRefundFixture()
 
 medusaIntegrationTestRunner({
   dbName: process.env.MAIKEDE_TEST_DB_NAME,
@@ -68,6 +70,25 @@ medusaIntegrationTestRunner({
         }, { headers, validateStatus: () => true })
         expect(response.status).toBe(400)
         expect(JSON.stringify(response.data)).toMatch(/captured_amount/)
+      })
+
+      it("executes a full verified refund once and replays the recorded result without a second write", async () => {
+        const payment = await capturedPayPalPayment(getContainer())
+        const response = await api.post("/admin/refund-intents", {
+          payment_id: payment.id, business_key: randomUUID(), amount: "19.99",
+        }, { headers, validateStatus: () => true })
+        expect(response.status).toBe(200)
+        expect(response.data.intent).toMatchObject({ status: "prepared", amount_minor: "1999", payment_id: payment.id })
+        const id = response.data.intent.id
+        const execute = () => api.post(`/admin/refund-intents/${id}/execute`, {}, { headers, validateStatus: () => true })
+        const completed = await execute()
+        expect(completed.status).toBe(200)
+        expect(completed.data.intent).toMatchObject({ id, status: "succeeded" })
+        const replay = await execute()
+        expect(replay.status).toBe(200)
+        expect(replay.data.intent).toEqual(completed.data.intent)
+        expect(gateway.refundWrites.filter(({ invoice }) => invoice === id)).toHaveLength(1)
+        expect(JSON.stringify(completed.data)).not.toMatch(/rf1\.|attempt_id|idempotency_key/)
       })
 
       it("cancels a generated native order with no payment collections", async () => {
