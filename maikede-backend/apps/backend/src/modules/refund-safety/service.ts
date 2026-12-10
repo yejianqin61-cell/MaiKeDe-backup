@@ -82,6 +82,36 @@ async function lockIntent(context: Context<EntityManager>, id: string) {
   return { trx, budget, intent }
 }
 
+type RefundTransaction = ReturnType<typeof transaction>
+type IntentTransition = Pick<RefundIntentRecord, "status"> & Partial<Pick<RefundIntentRecord, "external_refund_id">>
+
+function requireActive(budget: Budget, intent: RefundIntentRecord): void {
+  if (budget.active_intent_id !== intent.id) conflict("Refund intent does not hold the active reservation.")
+}
+
+async function transition(trx: RefundTransaction, intent: RefundIntentRecord, patch: IntentTransition): Promise<RefundIntentRecord> {
+  const [updated]: RefundIntentRecord[] = await trx("refund_intent").where({ id: intent.id, status: intent.status }).whereNull("deleted_at")
+    .update({ ...patch, updated_at: trx.fn.now() }).returning("*")
+  if (!updated) conflict("Refund intent changed before it could be updated.")
+  return updated
+}
+
+async function releaseBudget(trx: RefundTransaction, budget: Budget, intent: RefundIntentRecord, settled_minor = budget.settled_minor): Promise<void> {
+  const changed: number = await trx("refund_budget").where({ id: budget.id, active_intent_id: intent.id }).whereNull("deleted_at")
+    .update({ active_intent_id: null, settled_minor, updated_at: trx.fn.now() })
+  if (changed !== 1) conflict("Refund reservation changed before it could be released.")
+}
+
+function requireAttempt(intent: RefundIntentRecord, attemptId: string): void {
+  if (intent.attempt_id !== attemptId || !intent.dispatch_expires_at) conflict("Refund evidence does not match the active attempt.")
+}
+
+export type FinishRefundInput = {
+  id: string
+  attempt_id: string
+  external_refund_id: string
+}
+
 class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundIntent }) {
   async read(id: string) {
     if (!matches(id, intentPattern)) invalid("Invalid refund intent identifier.")
@@ -103,6 +133,62 @@ class RefundSafetyModuleService extends MedusaService({ RefundBudget, RefundInte
     }).returning("*")
     if (!updated) conflict("Refund intent was no longer available for dispatch.")
     return { claimed: true, intent: updated }
+  }
+
+  @InjectTransactionManager()
+  async markUnknown(id: string, attemptId: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+    if (!matches(attemptId, keyPattern)) invalid("Invalid refund attempt identifier.")
+    const { trx, budget, intent } = await lockIntent(context, id)
+    requireAttempt(intent, attemptId)
+    if (intent.status === "succeeded") return intent
+    requireActive(budget, intent)
+    if (intent.status === "unknown") return intent
+    if (intent.status !== "dispatching") conflict("Only a dispatched refund can become unknown.")
+    return transition(trx, intent, { status: "unknown" })
+  }
+
+  @InjectTransactionManager()
+  async finish(input: FinishRefundInput, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+    if (!input || !matches(input.attempt_id, keyPattern) || !matches(input.external_refund_id, capturePattern)) {
+      invalid("Invalid verified refund evidence.")
+    }
+    const { trx, budget, intent } = await lockIntent(context, input.id)
+    requireAttempt(intent, input.attempt_id)
+    if (intent.status === "succeeded") {
+      if (intent.external_refund_id !== input.external_refund_id) conflict("Refund was already settled with different evidence.")
+      return intent
+    }
+    requireActive(budget, intent)
+    if ((intent.status !== "dispatching" && intent.status !== "unknown") || intent.external_refund_id !== null ||
+      !matches(intent.amount_minor, positiveMinorPattern) || !matches(budget.captured_minor, positiveMinorPattern) || !matches(budget.settled_minor, totalMinorPattern)) {
+      conflict("Refund intent cannot be settled in its current state.")
+    }
+    const settled = BigInt(budget.settled_minor) + BigInt(intent.amount_minor)
+    if (settled > BigInt(budget.captured_minor)) conflict("Verified refund exceeds the captured amount.")
+    let updated: RefundIntentRecord
+    try {
+      updated = await transition(trx, intent, { status: "succeeded", external_refund_id: input.external_refund_id })
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+        conflict("This gateway refund identifier already belongs to another intent.")
+      }
+      throw error
+    }
+    await releaseBudget(trx, budget, intent, settled.toString())
+    return updated
+  }
+
+  @InjectTransactionManager()
+  async cancel(id: string, @MedusaContext() context: Context<EntityManager> = {}): Promise<RefundIntentRecord> {
+    const { trx, budget, intent } = await lockIntent(context, id)
+    if (intent.status === "cancelled") return intent
+    requireActive(budget, intent)
+    if (intent.status !== "prepared" || intent.attempt_id !== null || intent.dispatch_expires_at !== null) {
+      conflict("Only an unclaimed refund reservation can be cancelled.")
+    }
+    const updated = await transition(trx, intent, { status: "cancelled" })
+    await releaseBudget(trx, budget, intent)
+    return updated
   }
 
   @InjectTransactionManager()
