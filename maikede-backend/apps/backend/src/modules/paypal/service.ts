@@ -33,21 +33,8 @@ type InjectedDependencies = {
   logger?: Logger
 }
 
-/**
- * Converts a Medusa v2 minor-unit amount (e.g. 1999 cents, any BigNumberInput
- * shape) into the decimal string PayPal REST expects (e.g. "19.99"), using
- * exact bigint math so no floating point drifts into a payment amount.
- */
 export function toMajorUnitString(amount: unknown): string {
-  const bn = new BigNumber(amount as never)
-  // Medusa's BigNumber keeps a bignumber.js instance internally whose raw
-  // string may be toPrecision(20) padded ("1999.00000000000000000"), so shift
-  // the decimal point with exact big-number arithmetic instead of parsing.
-  const bigNumber = bn.bigNumber
-  if (bigNumber) {
-    return bigNumber.dividedBy(100).toFixed(2)
-  }
-  return Number(bn.numeric / 100).toFixed(2)
+  return new BigNumber(amount as never).bigNumber!.toFixed(2)
 }
 
 /**
@@ -150,6 +137,7 @@ export class PayPalPaymentProviderService extends AbstractPaymentProvider<PayPal
         amount: amountValue,
         currency_code: currencyCode,
         environment: this.client_.environment,
+        contract_version: 2,
       },
     }
   }
