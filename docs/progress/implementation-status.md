@@ -42,7 +42,7 @@
 
 | 入口 | 结果 | 证据边界 |
 | --- | --- | --- |
-| `npm run check:build` | 前一版本两端构建通过；后端 165 条、根回归 60 条 | 收尾 UI 单测 4/4；最终版本全构建待复验 |
+| `npm run check:build` | `db157f4` 七阶段通过；后端 166 条、根回归 60 条 | 两端生产构建通过；不是上线验收 |
 | `npm run check:db -- --suite=module` | 真实隔离 PostgreSQL 10/10 | [账本并发回归](refund-safety-summary.md)；不调用网关 |
 | `npm run check:db -- --suite=http` | 隔离 Medusa / PostgreSQL 13/13 | [对账与恢复回归](refund-safety-summary.md)；PayPal 为内存替身 |
 | `npm run check:refund-browser` | Chromium 4 项检查 | 真实 Admin 组件配合 Mock API；非真实网关 E2E |

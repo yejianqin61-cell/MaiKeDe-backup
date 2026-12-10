@@ -19,7 +19,7 @@
 | `npm run check:db -- --suite=module` | 真实隔离 PostgreSQL 10/10；验证并发、金额精确到分、唯一性及独立连接池读回仍占额。 |
 | `npm run check:db -- --suite=http` | 真实隔离 Medusa 与 PostgreSQL 13/13；PayPal 使用内存替身。 |
 | `npm run check:refund-browser` | Chromium 加载真实 Admin 页面组件，配合 Mock API 完成 4 项检查；2 次 prepare 共用键、1 次 execute、2 次 reconcile。 |
-| 本地构建 | 前一验证版本两端构建通过，后端 165 条、根回归 60 条；收尾 UI 额外单测 4/4，最终版本全构建待复验。 |
+| `npm run check:build` | `db157f4` 七阶段通过；后端 166 条、根回归 60 条；两端生产构建通过。后端 lint 0 错误、30 条已知告警。 |
 
 隔离 HTTP 覆盖全额退款只派发一次、错证不放额、丢失响应后 GET 修复、活跃租约、原生成功恢复，以及部分退款与全额退款下的取消限制。原生 API 的签名凭据泄漏由 `0faa8dc` 红测复现，`5a1b2ca` 修复。浏览器报告与截图只留本地 `.quality/`。
 
