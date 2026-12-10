@@ -33,8 +33,8 @@ export function questionsOfProduct(
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
   return query.graph({
     entity: "product_question",
-    fields: ["id", "question", "answer", "answered_at", "created_at", "product.id", "asker_id"],
-    filters: { product: { id: productId }, status: PUBLIC_STATUSES },
+    fields: ["id", "question", "answer", "answered_at", "created_at", "product.id"],
+    filters: { product: { id: productId }, status: "published" },
   })
 }
 

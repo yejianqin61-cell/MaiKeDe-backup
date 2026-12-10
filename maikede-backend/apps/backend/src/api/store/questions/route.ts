@@ -6,9 +6,12 @@ import { createQuestionWorkflow } from "../../../workflows/question"
 import { questionsOfProduct, toPublicQuestion } from "../../../lib/review-store"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  const productId = String(req.query.product_id ?? "")
-  if (!productId) throw new MedusaError(MedusaError.Types.INVALID_DATA, "product_id is required")
+  const productId = req.query.product_id
+  if (typeof productId !== "string" || !productId || productId.length > 64) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "A valid product_id is required")
+  }
   const { data } = await questionsOfProduct(req, productId)
+  res.setHeader("Cache-Control", "no-store")
   res.json({ questions: data.map((row) => toPublicQuestion(row, new Set<string>())) })
 }
 
@@ -30,5 +33,5 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const { result } = await createQuestionWorkflow(req.scope).run({
     input: { ...parsed.value, asker_id: askerId },
   })
-  res.status(201).json({ question: { id: (result as { id: string }).id, status: "published" } })
+  res.status(201).json({ question: { id: (result as { id: string }).id, status: "pending" } })
 }

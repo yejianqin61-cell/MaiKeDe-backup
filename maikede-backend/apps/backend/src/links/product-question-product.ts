@@ -7,6 +7,7 @@ export default defineLink(
   {
     linkable: ReviewModule.linkable.productQuestion,
     field: "product_id",
+    isList: true,
   },
   ProductModule.linkable.product
 )

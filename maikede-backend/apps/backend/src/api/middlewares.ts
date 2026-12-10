@@ -1,6 +1,7 @@
 import { authenticate, authorize, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
+import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
 import { emptyRefundIntentBody, prepareRefundIntentBody, reconcileRefundIntentBody } from "./admin/refund-intents/contract"
 import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation, redactRefundCapabilities } from "./admin/refund-safety"
 import { requireOwnCustomer } from "./auth/customer-author"
@@ -36,6 +37,16 @@ export default defineMiddlewares({
     {
       matcher: /^\/(?:admin|store)(?=\/|$)/i,
       middlewares: [redactRefundCapabilities],
+    },
+    {
+      matcher: "/admin/product-questions",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readProductQuestions],
+    },
+    {
+      matcher: "/admin/product-questions/:id",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), moderateProductQuestions],
     },
     ...["/admin/refund-intents", "/admin/refund-intents/:id"].map((matcher) => ({
       matcher,

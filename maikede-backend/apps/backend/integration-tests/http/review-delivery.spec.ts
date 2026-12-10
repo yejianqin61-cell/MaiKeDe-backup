@@ -145,11 +145,17 @@ medusaIntegrationTestRunner({
           const queue = (requestHeaders: Record<string, string>) => api.get("/admin/product-questions", {
             headers: requestHeaders, params: { limit: 1 }, validateStatus: () => true,
           })
-          const mutate = (requestHeaders: Record<string, string>, body: Record<string, unknown>) => api.post(`/admin/product-questions/${id}`, body, {
+          const mutate = (requestHeaders: Record<string, string>, body: Record<string, unknown>, questionId = id) => api.post(`/admin/product-questions/${questionId}`, body, {
             headers: requestHeaders, validateStatus: () => true,
           })
           const publish = { action: "publish", answer: "  Available   in the fixture. " }
           expect((await publicList()).data.questions).toEqual([])
+          delete process.env.QUESTION_MODERATOR_READ_IDS
+          delete process.env.QUESTION_MODERATOR_WRITE_IDS
+          expect((await queue(writer.headers)).status).toBe(403)
+          expect((await mutate(writer.headers, publish)).status).toBe(403)
+          process.env.QUESTION_MODERATOR_READ_IDS = `${reader.id}, ${writer.id}`
+          process.env.QUESTION_MODERATOR_WRITE_IDS = writer.id
           expect((await queue(unauthorized.headers)).status).toBe(403)
           expect((await queue(reader.headers)).data).toMatchObject({ count: 2, limit: 1, questions: [expect.objectContaining({ product_id: product.id, status: "pending" })] })
           expect((await mutate({}, publish)).status).toBe(401)
@@ -165,6 +171,16 @@ medusaIntegrationTestRunner({
           expect((await publicList(differentProduct.id)).data.questions).toEqual([])
           expect((await mutate(writer.headers, { action: "hide" })).status).toBe(200)
           expect((await mutate(writer.headers, publish)).status).toBe(409)
+          expect((await publicList()).data.questions).toEqual([])
+
+          const guestId = guest.data.question.id
+          const answers = ["First competing answer", "Second competing answer"]
+          const competing = await Promise.all(answers.map((answer) => mutate(writer.headers, { action: "publish", answer }, guestId)))
+          expect(competing.map(({ status }) => status).sort()).toEqual([200, 409])
+          expect((await publicList()).data.questions).toEqual([expect.objectContaining({
+            id: guestId, answer: answers[competing.findIndex(({ status }) => status === 200)],
+          })])
+          expect((await mutate(writer.headers, { action: "hide" }, guestId)).status).toBe(200)
           expect((await publicList()).data.questions).toEqual([])
         } finally {
           if (readEnv === undefined) delete process.env.QUESTION_MODERATOR_READ_IDS

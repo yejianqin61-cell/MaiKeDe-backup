@@ -16,7 +16,28 @@ type CreateUniqueReview = {
   status: "pending" | "published" | "flagged"
 }
 
+type QuestionModeration = { action: "publish"; answer: string } | { action: "hide" }
+
 class ReviewModuleService extends MedusaService({ Review, ProductQuestion }) {
+  async moderateQuestion(id: string, action: QuestionModeration): Promise<{ id: string; status: "published" | "hidden" }> {
+    return this.moderateQuestion_(id, action)
+  }
+
+  @InjectTransactionManager()
+  protected async moderateQuestion_(id: string, action: QuestionModeration, @MedusaContext() context: Context<EntityManager> = {}): Promise<{ id: string; status: "published" | "hidden" }> {
+    const trx = context.transactionManager?.getTransactionContext()
+    if (!trx) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Question moderation requires a PostgreSQL transaction")
+    const active = () => trx("product_question").where({ id }).whereNull("deleted_at")
+    const eligible = active().whereIn("status", ["pending", "published"])
+    if (action.action === "publish") eligible.whereNull("answer")
+    const [saved]: { id: string; status: "published" | "hidden" }[] = await eligible.update(action.action === "publish"
+      ? { status: "published", answer: action.answer, answered_at: trx.fn.now(), updated_at: trx.fn.now() }
+      : { status: "hidden", updated_at: trx.fn.now() }).returning(["id", "status"])
+    if (saved) return saved
+    if (!await active().first("id")) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Question not found")
+    throw new MedusaError(MedusaError.Types.CONFLICT, "Question is no longer eligible for this action")
+  }
+
   async createUniqueReview(input: CreateUniqueReview): Promise<{ id: string }> {
     return this.createUniqueReview_(input)
   }
