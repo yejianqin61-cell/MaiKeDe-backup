@@ -23,7 +23,7 @@ export interface PayPalOrder {
     payments?: {
       captures?: { id: string; status?: string }[]
       refunds?: { id: string; status?: string }[]
-    }[]
+    }
   }[]
   links?: { href: string; rel: string; method: string }[]
   [key: string]: unknown

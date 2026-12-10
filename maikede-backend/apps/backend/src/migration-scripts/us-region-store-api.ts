@@ -79,7 +79,7 @@ export default async function us_region_store_api({ container }: { container: Me
     fields: ["id", "location_levels.location_id"],
   })
   const uncovered = inventoryItems.filter(
-    (item) => !item.location_levels.some((level) => level.location_id === stockLocation.id)
+    (item) => !item.location_levels?.some((level) => level?.location_id === stockLocation.id)
   )
 
   if (uncovered.length) {

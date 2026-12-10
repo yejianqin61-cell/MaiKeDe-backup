@@ -15,7 +15,7 @@
  * listed), 2 environment missing (no sales channel / shipping profile).
  */
 import type { MedusaContainer } from "@medusajs/framework"
-import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError, Modules, ProductStatus } from "@medusajs/framework/utils"
 import {
   createProductsWorkflow,
   deleteProductsWorkflow,
@@ -163,11 +163,11 @@ export default async function check_b2_certification_gate({
 
   const buildProduct = (
     suffix: string,
-    overrides: { status?: string; metadata?: Record<string, unknown> } = {}
+    overrides: { status?: ProductStatus; metadata?: Record<string, unknown> } = {}
   ) => ({
     title: `B2 R6 sample ${suffix}`,
     handle: `${HANDLE_PREFIX}${suffix}`,
-    status: overrides.status ?? "draft",
+    status: overrides.status ?? ProductStatus.DRAFT,
     categories: [{ id: sampleChildId }],
     options: [{ title: "Size", values: ["M", "L"] }],
     variants: ["M", "L"].map((size) => ({
@@ -182,7 +182,7 @@ export default async function check_b2_certification_gate({
     metadata: overrides.metadata ?? {},
   })
 
-  const createProduct = async (suffix: string, overrides = {}) => {
+  const createProduct = async (suffix: string, overrides: Parameters<typeof buildProduct>[1] = {}) => {
     await createProductsWorkflow(container).run({
       input: { products: [buildProduct(suffix, overrides)] },
     })
@@ -206,7 +206,7 @@ export default async function check_b2_certification_gate({
     return data[0] as (ProductLike & { categories?: CategoryLike[] | null }) | undefined
   }
 
-  const setStatus = async (id: string | undefined, status: string) =>
+  const setStatus = async (id: string | undefined, status: ProductStatus) =>
     updateProductsWorkflow(container).run({
       input: { products: [{ id, status }] },
     })
@@ -251,7 +251,7 @@ export default async function check_b2_certification_gate({
 
     // ---- B: publishing it without certification is blocked, nothing persists ----
     const b = await expectBlocked("B publish without certification is rejected", () =>
-      setStatus(a?.id, "published")
+      setStatus(a?.id, ProductStatus.PUBLISHED)
     )
     const aAfter = await readProduct("a-draft")
     record(
@@ -286,7 +286,7 @@ export default async function check_b2_certification_gate({
     })
     const c = await expectBlocked(
       "C a certificate number without the certification type is still rejected",
-      () => setStatus(a?.id, "published")
+      () => setStatus(a?.id, ProductStatus.PUBLISHED)
     )
     record(
       "C2 the rejection names certification_type",
@@ -307,7 +307,7 @@ export default async function check_b2_certification_gate({
               certification_number: "B2R6-2026-001",
               certification_valid_until: "2027-12-31",
             },
-            status: "published",
+            status: ProductStatus.PUBLISHED,
           },
         ],
       },
@@ -330,7 +330,7 @@ export default async function check_b2_certification_gate({
     const e = await readProduct("e-parent-rule")
     const eBlocked = await expectBlocked(
       "E1 a rule configured on the parent category blocks the child product",
-      () => setStatus(e?.id, "published")
+      () => setStatus(e?.id, ProductStatus.PUBLISHED)
     )
     record(
       "E2 the message names the category that carries the rule",
@@ -348,7 +348,7 @@ export default async function check_b2_certification_gate({
               certification_type: "OEKO-TEX",
               certification_number: "B2R6-PARENT-001",
             },
-            status: "published",
+            status: ProductStatus.PUBLISHED,
           },
         ],
       },
@@ -366,7 +366,7 @@ export default async function check_b2_certification_gate({
     await requireCertificationOnChild([{ type: "OEKO-TEX", require_file: false }])
     const f = await expectBlocked(
       "F creating an already-published product is rejected by the same rule",
-      () => createProduct("f-create", { status: "published" })
+      () => createProduct("f-create", { status: ProductStatus.PUBLISHED })
     )
     const fRow = await readProduct("f-create")
     record(
@@ -388,7 +388,7 @@ export default async function check_b2_certification_gate({
     const g = await readProduct("g-rule-off")
     let gError: unknown = null
     try {
-      await setStatus(g?.id, "published")
+      await setStatus(g?.id, ProductStatus.PUBLISHED)
     } catch (error) {
       gError = error
     }
@@ -411,7 +411,7 @@ export default async function check_b2_certification_gate({
     const h = await readProduct("h-needs-file")
     const hBlocked = await expectBlocked(
       "H a rule that also requires the certificate file blocks the upload-less product",
-      () => setStatus(h?.id, "published")
+      () => setStatus(h?.id, ProductStatus.PUBLISHED)
     )
     record(
       "H2 the rejection names certification_file_url",
@@ -428,7 +428,7 @@ export default async function check_b2_certification_gate({
               ...(h?.metadata ?? {}),
               certification_file_url: "https://example.com/b2r6/oeko-tex.pdf",
             },
-            status: "published",
+            status: ProductStatus.PUBLISHED,
           },
         ],
       },

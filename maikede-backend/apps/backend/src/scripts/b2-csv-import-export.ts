@@ -287,7 +287,7 @@ export default async function b2_csv_import_export({
     (total, product) => total + (product.variants?.length ?? 0),
     0
   )
-  const expectedCategories = fixtureProducts[0]?.categories?.length ?? 0
+  const expectedCategories = fixtureProducts[0]?.category_ids?.length ?? 0
   assert.ok(handles.length > 0, "the input file must contain at least one product")
   assert.ok(expectedVariants > 0, "the input file must contain at least one variant")
   const parent = categories.find((category) => category.name === "Workwear")
