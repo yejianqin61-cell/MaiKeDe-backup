@@ -116,23 +116,22 @@ function completedOrder(overrides: Record<string, unknown> = {}) {
 
 describe("toMajorUnitString", () => {
   it.each([
-    [1999, "19.99"],
-    [1050, "10.50"],
-    ["999", "9.99"],
-    [5, "0.05"],
-    [100, "1.00"],
-    [0, "0.00"],
-  ])("converts minor units %p to %p", (input, expected) => {
+    [19.99, "19.99"],
+    [10.5, "10.50"],
+    ["9.99", "9.99"],
+    [0.05, "0.05"],
+    [1, "1.00"],
+  ])("formats major units %p as %p", (input, expected) => {
     expect(toMajorUnitString(input)).toBe(expected)
   })
 
   it("accepts raw value objects", () => {
-    expect(toMajorUnitString({ value: "1999" })).toBe("19.99")
+    expect(toMajorUnitString({ value: "19.99" })).toBe("19.99")
   })
 
   it("accepts Medusa BigNumberRawValue shapes with precision", () => {
-    expect(toMajorUnitString({ value: "1999.00000000000000000", precision: 20 })).toBe("19.99")
-    expect(toMajorUnitString({ value: "1999", precision: 0 })).toBe("19.99")
+    expect(toMajorUnitString({ value: "19.990000000000000000", precision: 20 })).toBe("19.99")
+    expect(toMajorUnitString({ value: "1999", precision: 0 })).toBe("1999.00")
   })
 })
 
@@ -189,7 +188,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       const result = await service.initiatePayment({
-        amount: 1999 as never,
+        amount: 19.99 as never,
         currency_code: "usd",
       } as never)
 
@@ -202,6 +201,7 @@ describe("PayPalPaymentProviderService", () => {
           amount: "19.99",
           currency_code: "usd",
           environment: "sandbox",
+          contract_version: 2,
         },
       })
 
@@ -249,7 +249,7 @@ describe("PayPalPaymentProviderService", () => {
       })
 
       await expect(
-        service.initiatePayment({ amount: 1999 as never, currency_code: "usd" } as never)
+        service.initiatePayment({ amount: 19.99 as never, currency_code: "usd" } as never)
       ).rejects.toThrow(/not configured/i)
       expect(calls).toHaveLength(0)
     })
@@ -265,7 +265,7 @@ describe("PayPalPaymentProviderService", () => {
       ])
 
       await expect(
-        service.initiatePayment({ amount: 1999 as never, currency_code: "usd" } as never)
+        service.initiatePayment({ amount: 19.99 as never, currency_code: "usd" } as never)
       ).rejects.toThrow(/failed with status 422/)
     })
 
@@ -287,7 +287,7 @@ describe("PayPalPaymentProviderService", () => {
       )
 
       const result = await service.initiatePayment({
-        amount: 1999 as never,
+        amount: 19.99 as never,
         currency_code: "usd",
       } as never)
 
@@ -424,7 +424,7 @@ describe("PayPalPaymentProviderService", () => {
 
       const result = await service.refundPayment({
         data: { id: "ORDER-1", capture_id: "CAPTURE-1", currency_code: "usd" },
-        amount: 500 as never,
+        amount: 5 as never,
       } as never)
 
       const refundCall = calls.find((call) => call.url.endsWith("/refund"))
@@ -438,7 +438,7 @@ describe("PayPalPaymentProviderService", () => {
     it("refuses to refund an uncaptured payment", async () => {
       const { service } = createService([])
       await expect(
-        service.refundPayment({ data: { id: "ORDER-1" }, amount: 500 as never } as never)
+        service.refundPayment({ data: { id: "ORDER-1" }, amount: 5 as never } as never)
       ).rejects.toThrow(/capture id/)
     })
   })
@@ -535,7 +535,7 @@ describe("PayPalPaymentProviderService", () => {
 
       await service.updatePayment({
         data: { id: "ORDER-1" },
-        amount: 1234 as never,
+        amount: 12.34 as never,
         currency_code: "usd",
       } as never)
 
