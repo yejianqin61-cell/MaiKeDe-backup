@@ -84,7 +84,7 @@ const checkPurchaseStep = createStep(
     )
     if (!purchased) {
       throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
+        MedusaError.Types.FORBIDDEN,
         "Only customers who bought this product can review it"
       )
     }
