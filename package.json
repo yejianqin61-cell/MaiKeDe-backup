@@ -10,6 +10,7 @@
     "check:db": "node scripts/isolated-postgres.mjs",
     "check:refunds": "node scripts/quality.mjs --refund-db",
     "check:refund-browser": "node tests/browser/refund-admin.mjs",
+    "check:browser": "node tests/browser/run-all.mjs",
     "test:quality": "node --test tests/quality/*.test.mjs"
   }
 }
