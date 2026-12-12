@@ -32,6 +32,7 @@ module.exports = defineConfig({
     { resolve: './src/modules/inquiry' },
     { resolve: './src/modules/refund-safety' },
     { resolve: './src/modules/after-sales' },
+    { resolve: './src/modules/member-marketing' },
     { resolve: './src/modules/site-ops' },
     // R-4 reviews and Q&A (docs/tasks/phase-b2/r4-reviews-backend.md).
     { resolve: './src/modules/review' },

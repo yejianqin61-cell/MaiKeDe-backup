@@ -33,11 +33,11 @@ export const retrieveCustomer =
       .fetch<{ customer: HttpTypes.StoreCustomer }>(`/store/customers/me`, {
         method: "GET",
         query: {
-          fields: "*orders",
+          fields: "*orders,+metadata",
         },
         headers,
         next,
-        cache: "force-cache",
+        cache: "no-store",
       })
       .then(({ customer }) => customer)
       .catch(() => null)
@@ -92,6 +92,33 @@ export async function signup(_currentState: unknown, formData: FormData) {
     })
 
     await setAuthToken(loginToken as string)
+
+    const authedHeaders = {
+      ...(await getAuthHeaders()),
+    }
+
+    const accountType = (formData.get("account_type") as string) || "individual"
+    const companyName = ((formData.get("company_name") as string) || "").trim()
+    const salesDomain = ((formData.get("sales_domain") as string) || "").trim()
+    const purchasePurpose = ((formData.get("purchase_purpose") as string) || "personal_retail").trim()
+    const countryCode = ((formData.get("country_code") as string) || "").trim()
+    const privacyConsent = formData.get("privacy_consent") === "on"
+
+    if (privacyConsent) {
+      await sdk.client.fetch(`/store/customers/me/profile`, {
+        method: "POST",
+        headers: authedHeaders,
+        body: {
+          account_type: accountType === "enterprise" ? "enterprise" : "individual",
+          company_name: companyName || null,
+          sales_domain: salesDomain || null,
+          purchase_purpose: purchasePurpose || null,
+          country_code: countryCode || null,
+          phone: customerForm.phone?.trim() || null,
+          privacy_consent_accepted: true,
+        },
+      })
+    }
 
     const customerCacheTag = await getCacheTag("customers")
     revalidateTag(customerCacheTag)

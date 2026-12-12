@@ -4,6 +4,7 @@ import { PolicyOperation } from "@medusajs/framework/utils"
 import { exceedsReviewRequestByteLimit, MAX_REVIEW_REQUEST_BYTES } from "../lib/review-input"
 import { operatorPolicy } from "./auth/operator-policy"
 import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
+import { exportMemberProfiles, readMembersMarketing, writeMembersMarketing } from "./admin/members/permission"
 import { readSiteOps, writeSiteOps } from "./admin/site-ops/permission"
 import { emptyRefundIntentBody, prepareRefundIntentBody, reconcileRefundIntentBody } from "./admin/refund-intents/contract"
 import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation, redactRefundCapabilities } from "./admin/refund-safety"
@@ -83,6 +84,26 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [authenticate("user", ["session", "bearer"]), authorizeRefundMutation],
     },
+    ...["/admin/member-policy", "/admin/customers/profiles", "/admin/recommendations", "/admin/coupons"].map((matcher) => ({
+      matcher,
+      methods: ["GET" as const],
+      middlewares: [authenticate("user", ["session", "bearer"]), readMembersMarketing],
+    })),
+    {
+      matcher: "/admin/customers/profiles/export",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), exportMemberProfiles],
+    },
+    ...["/admin/member-policy", "/admin/recommendations", "/admin/coupons", "/admin/coupons/:id"].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
+      middlewares: [authenticate("user", ["session", "bearer"]), writeMembersMarketing],
+    })),
+    {
+      matcher: "/admin/recommendations/:id",
+      methods: ["DELETE"],
+      middlewares: [authenticate("user", ["session", "bearer"]), writeMembersMarketing],
+    },
     ...["/admin/refund-intents", "/admin/refund-intents/:id"].map((matcher) => ({
       matcher,
       methods: ["GET" as const],
@@ -156,6 +177,21 @@ export default defineMiddlewares({
       matcher: "/store/orders/:id/after-sales",
       methods: ["GET", "POST"],
       middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/customers/me/profile",
+      methods: ["GET", "POST"],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/coupons/redeem",
+      methods: ["POST"],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/recommendations",
+      methods: ["GET"],
+      middlewares: [optionalCustomer],
     },
     // Product questions: signed-in customers and guests alike.
     {

@@ -2,6 +2,7 @@ import { Container } from "@medusajs/ui"
 
 import ChevronDown from "@modules/common/icons/chevron-down"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import MemberPortalCard from "@modules/account/components/member-portal-card"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 
@@ -30,6 +31,7 @@ const Overview = ({ customer, orders }: OverviewProps) => {
           </span>
         </div>
         <div className="flex flex-col py-8 border-t border-gray-200">
+          <MemberPortalCard />
           <div className="flex flex-col gap-y-4 h-full col-span-1 row-span-2 flex-1">
             <div className="flex items-start gap-x-16 mb-6">
               <div className="flex flex-col gap-y-4">
