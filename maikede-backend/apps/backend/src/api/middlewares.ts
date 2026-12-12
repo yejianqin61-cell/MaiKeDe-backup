@@ -25,6 +25,10 @@ const authorizeRefundRead = operatorPolicy(
   { resource: "refund", operation: PolicyOperation.read }, "REFUND_OPERATOR_READ_IDS", "Managed refund read",
 )
 
+const authorizeMerchantRead = operatorPolicy(
+  { resource: "store", operation: PolicyOperation.read }, "MERCHANT_OPERATOR_READ_IDS", "Merchant ownership read",
+)
+
 export function enforceReviewPayloadLimit(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   if (exceedsReviewRequestByteLimit(req.headers?.["content-length"])) {
     res.status(413).json({ message: "Review request exceeds the 22 MiB limit" })
@@ -63,6 +67,21 @@ export default defineMiddlewares({
       matcher: "/admin/site-ops/:id",
       methods: ["POST", "DELETE"],
       middlewares: [authenticate("user", ["session", "bearer"]), writeSiteOps],
+    },
+    {
+      matcher: "/admin/merchants/ownership",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), authorizeMerchantRead],
+    },
+    {
+      matcher: "/admin/after-sales",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), authorizeRefundRead],
+    },
+    {
+      matcher: "/admin/after-sales/:id/transition",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), authorizeRefundMutation],
     },
     ...["/admin/refund-intents", "/admin/refund-intents/:id"].map((matcher) => ({
       matcher,
@@ -122,6 +141,21 @@ export default defineMiddlewares({
       methods: ["POST"],
       bodyParser: { sizeLimit: MAX_REVIEW_REQUEST_BYTES },
       middlewares: [enforceReviewPayloadLimit, authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/orders/:id/tracking",
+      methods: ["GET"],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/orders/:id/confirm-delivery",
+      methods: ["POST"],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/orders/:id/after-sales",
+      methods: ["GET", "POST"],
+      middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
     },
     // Product questions: signed-in customers and guests alike.
     {
