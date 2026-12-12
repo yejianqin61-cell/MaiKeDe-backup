@@ -151,13 +151,31 @@ medusaIntegrationTestRunner({
         }
       })
 
-      it("persists exactly one review when eight requests race for the same buyer and product", async () => {
-        const { headers, buyerHeaders, path, submit } = await reviewFixture()
-        const results = await Promise.all(Array.from({ length: 8 }, () => submit(buyerHeaders)))
+      it("persists exactly one review and one private file when eight image requests race for the same buyer and product", async () => {
+        const { headers, buyerHeaders, path, body, submit } = await reviewFixture()
+        const beforeFiles = new Set(await readdir(join(mediaRoot, "private")))
+        const results = await Promise.all(
+          Array.from({ length: 8 }, () =>
+            submit(buyerHeaders, { ...body, images: [`data:image/png;base64,${fixturePng}`] })
+          )
+        )
         expect(results.map(({ status }) => status).sort()).toEqual([201, 409, 409, 409, 409, 409, 409, 409])
         const listed = await api.get(path, { headers })
         expect(listed.data.count).toBe(1)
         expect(listed.data.reviews).toHaveLength(1)
+        const afterFiles = (await readdir(join(mediaRoot, "private"))).filter((name) => !beforeFiles.has(name))
+        expect(afterFiles).toHaveLength(1)
+
+        const overImages = await submit(buyerHeaders, {
+          ...body,
+          images: Array.from({ length: 4 }, () => `data:image/png;base64,${fixturePng}`),
+        })
+        expect(overImages.status).toBe(400)
+        const overBytes = await api.post(path, body, {
+          headers: { ...buyerHeaders, "content-length": String(22 * 1024 * 1024 + 1024) },
+          validateStatus: () => true,
+        })
+        expect(overBytes.status).toBe(413)
       })
 
       it("keeps distinct buyers and distinct products independent", async () => {

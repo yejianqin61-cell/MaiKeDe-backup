@@ -1,5 +1,7 @@
 import { authenticate, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
+import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { PolicyOperation } from "@medusajs/framework/utils"
+import { exceedsReviewRequestByteLimit, MAX_REVIEW_REQUEST_BYTES } from "../lib/review-input"
 import { operatorPolicy } from "./auth/operator-policy"
 import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
 import { emptyRefundIntentBody, prepareRefundIntentBody, reconcileRefundIntentBody } from "./admin/refund-intents/contract"
@@ -21,6 +23,14 @@ const authorizeRefundMutation = operatorPolicy([
 const authorizeRefundRead = operatorPolicy(
   { resource: "refund", operation: PolicyOperation.read }, "REFUND_OPERATOR_READ_IDS", "Managed refund read",
 )
+
+export function enforceReviewPayloadLimit(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  if (exceedsReviewRequestByteLimit(req.headers?.["content-length"])) {
+    res.status(413).json({ message: "Review request exceeds the 22 MiB limit" })
+    return
+  }
+  next()
+}
 
 export default defineMiddlewares({
   routes: [
@@ -94,7 +104,8 @@ export default defineMiddlewares({
     {
       matcher: "/store/products/:id/reviews",
       methods: ["POST"],
-      middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+      bodyParser: { sizeLimit: MAX_REVIEW_REQUEST_BYTES },
+      middlewares: [enforceReviewPayloadLimit, authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
     },
     // Product questions: signed-in customers and guests alike.
     {

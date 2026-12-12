@@ -9,9 +9,25 @@
 
 export const MAX_REVIEW_IMAGES = 3
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+export const MAX_REVIEW_REQUEST_BYTES = 22 * 1024 * 1024
 export const MAX_QUESTION_LENGTH = 2000
 export const MAX_TITLE_LENGTH = 120
 export const MAX_CONTENT_LENGTH = 5000
+
+export function exceedsReviewRequestByteLimit(contentLengthHeader: unknown): boolean {
+  if (contentLengthHeader === undefined || contentLengthHeader === null || contentLengthHeader === "") {
+    return false
+  }
+  const values = Array.isArray(contentLengthHeader) ? contentLengthHeader : [contentLengthHeader]
+  if (values.length > 1) return true
+  const raw = values[0]
+  if (typeof raw !== "string" && typeof raw !== "number") return true
+  const text = String(raw).trim()
+  if (!text) return false
+  if (!/^\d+$/.test(text)) return true
+  const parsed = Number(text)
+  return !Number.isSafeInteger(parsed) || parsed > MAX_REVIEW_REQUEST_BYTES
+}
 
 export type ReviewInputIssue = { path: string; message: string }
 export type Validated<T> = { value: T } | { issues: ReviewInputIssue[] }

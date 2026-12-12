@@ -52,6 +52,50 @@ class ReviewModuleService extends MedusaService({ Review, ProductQuestion }) {
     if (!review) throw new MedusaError(MedusaError.Types.CONFLICT, "You have already reviewed this product")
     return review
   }
+
+  async publishReservedReview(
+    id: string,
+    input: { images: string[]; status: "published" | "flagged" }
+  ): Promise<{ id: string }> {
+    return this.publishReservedReview_(id, input)
+  }
+
+  @InjectTransactionManager()
+  protected async publishReservedReview_(
+    id: string,
+    input: { images: string[]; status: "published" | "flagged" },
+    @MedusaContext() context: Context<EntityManager> = {}
+  ): Promise<{ id: string }> {
+    const trx = context.transactionManager?.getTransactionContext()
+    if (!trx) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Review publication requires a PostgreSQL transaction")
+    const [published]: { id: string }[] = await trx("review")
+      .where({ id, status: "pending" })
+      .whereNull("deleted_at")
+      .update({ images: input.images, status: input.status, updated_at: trx.fn.now() })
+      .returning("id")
+    if (!published) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "Reserved review is not eligible for publication")
+    }
+    return published
+  }
+
+  async deletePendingReview(id: string): Promise<boolean> {
+    return this.deletePendingReview_(id)
+  }
+
+  @InjectTransactionManager()
+  protected async deletePendingReview_(
+    id: string,
+    @MedusaContext() context: Context<EntityManager> = {}
+  ): Promise<boolean> {
+    const trx = context.transactionManager?.getTransactionContext()
+    if (!trx) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Pending review cleanup requires a PostgreSQL transaction")
+    const deleted: { id: string }[] = await trx("review")
+      .where({ id, status: "pending" })
+      .del()
+      .returning("id")
+    return deleted.length > 0
+  }
 }
 
 export default ReviewModuleService
