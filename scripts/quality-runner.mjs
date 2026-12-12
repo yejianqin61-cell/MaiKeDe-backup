@@ -12,7 +12,7 @@ export function runStages(stages, { execute = spawnSync, now = Date.now } = {}) 
         stdio: "inherit",
         timeout: stage.timeout ?? 180000,
         windowsHide: true,
-        env: { ...process.env, CI: "true" },
+        env: { ...process.env, CI: "true", ...(stage.env ?? {}) },
       })
       result = {
         name: stage.name,

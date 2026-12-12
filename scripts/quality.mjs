@@ -29,7 +29,15 @@ const stages = [
 if (args.includes("--build")) {
   stages.push(
     { name: "build:backend", cwd: backend, args: ["../../node_modules/@medusajs/cli/cli.js", "build"], timeout: 600000 },
-    { name: "build:storefront", cwd: storefront, args: ["node_modules/next/dist/bin/next", "build"], timeout: 600000 }
+    {
+      name: "build:storefront",
+      cwd: storefront,
+      args: ["node_modules/next/dist/bin/next", "build"],
+      timeout: 600000,
+      env: process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+        ? undefined
+        : { NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "pk_build_verification_placeholder" },
+    }
   )
 }
 const databaseOnly = args.includes("--refund-db")

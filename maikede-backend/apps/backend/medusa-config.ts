@@ -12,10 +12,16 @@ const mediaOptions = fixtureMediaRoot ? {
   private_upload_dir: join(fixtureMediaRoot, "private"),
 } : { private_upload_dir: join(process.cwd(), ".private-files") }
 const useLocalMedia = Boolean(fixtureMediaRoot) || process.env.EXECUTION_CONTEXT !== "medusa-cloud"
+const configuredRedisUrl = typeof process.env.REDIS_URL === "string" ? process.env.REDIS_URL.trim() : ""
+const enableDistributedRedis =
+  !isolated &&
+  process.env.MAIKEDE_ENABLE_REDIS === "true" &&
+  /^rediss?:\/\/\S+$/i.test(configuredRedisUrl)
 
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    ...(enableDistributedRedis ? { redisUrl: configuredRedisUrl } : {}),
     http: {
       storeCors: process.env.STORE_CORS!,
       adminCors: process.env.ADMIN_CORS!,
@@ -25,6 +31,35 @@ module.exports = defineConfig({
     }
   },
   modules: [
+    ...(enableDistributedRedis
+      ? [
+          {
+            resolve: "@medusajs/medusa/cache-redis",
+            options: { redisUrl: configuredRedisUrl },
+          },
+          {
+            resolve: "@medusajs/medusa/event-bus-redis",
+            options: { redisUrl: configuredRedisUrl },
+          },
+          {
+            resolve: "@medusajs/medusa/locking",
+            options: {
+              providers: [
+                {
+                  resolve: "@medusajs/medusa/locking-redis",
+                  id: "locking-redis",
+                  is_default: true,
+                  options: { redisUrl: configuredRedisUrl },
+                },
+              ],
+            },
+          },
+          {
+            resolve: "@medusajs/medusa/workflow-engine-redis",
+            options: { redis: { redisUrl: configuredRedisUrl } },
+          },
+        ]
+      : []),
     ...(useLocalMedia ? [{
       resolve: "@medusajs/medusa/file",
       options: { providers: [{ resolve: "@medusajs/medusa/file-local", id: "local", options: mediaOptions }] },

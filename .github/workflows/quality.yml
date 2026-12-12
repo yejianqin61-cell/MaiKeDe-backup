@@ -36,12 +36,19 @@ jobs:
         env:
           QUALITY_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD' }}
         run: npm run check
+      - name: Run concurrency stress and backup-restore drill gates
+        run: |
+          npm run check:stress
+          npm run check:backup-drill
       - name: Preserve machine-readable results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: quality-${{ matrix.os }}
-          path: .quality/latest.json
+          path: |
+            .quality/latest.json
+            .quality/stress.json
+            .quality/backup-drill.json
           if-no-files-found: ignore
   refund-database:
     runs-on: ubuntu-latest
