@@ -1,0 +1,73 @@
+﻿=== started 2026-11-30T19:05:41.5738852+08:00
+=== GIT STATUS ===
+?? .agent-tmp/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? mcp-results/
+=== GIT LOG ===
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+294c1b8 test(catalog): document native CSV metadata roundtrip gap
+3fb461f docs(phase-b): summarize catalog tracer outcome
+65e600a test(catalog): verify Phase B1 browser flow
+9a125d9 feat(storefront): show localized catalog descriptions
+bd85489 feat(catalog): seed bilingual two-variant sample
+a541566 docs(phase-b): define catalog tracer batch
+89d7cd2 feat(checkout): handle PayPal approval return without credentials
+5e38d8c docs(phase-a): brief PayPal redirect checkout work
+dbbe21c test(e2e): add Phase A end-to-end tracer and acceptance record
+922dab1 docs(backend): document reproducible local admin create, verify and reset steps
+4ab776a fix(storefront): fall back to default locales when /store/locales returns an empty list
+d276c97 feat(backend): integrate PayPal Sandbox payment provider and close frontend-02 gaps
+8d87aee first commit
+c19f044 test(storefront): add cart-to-checkout e2e against real backend
+=== BRANCH ===
+main
+=== SEARCH xlsx ===
+docs\tasks\phase-b2\csv-import-export-check.md:25: 这是 CSV 与本地虚构样例的验证。脚本遇到已有 handle 会跳过，不同步修改；未验证 `.xlsx` 直接导入、真实商品数据、属性模板及 B2 其他内容服务。因此它只证明 B2 的 CSV 导入导出第一段，不能作为完整 B2 签收。
+docs\tasks\phase-b2\native-csv-gap.md:9: 原生商品 CSV 对类目 ID、M/L 变体与 SKU 的解析可用，但当前不能保证双语描述 `Product Metadata` 往返保留，因此还不能签收 B2 的批量导入导出。原生模板是 CSV；Excel 可编辑该文件，但尚未验证 `.xlsx` 直接导入。
+=== BACKEND script dir ===
+b2-csv-import-export.ts  11700  2026-11-30T17:01:13.5524370+08:00
+check-catalog-sample.ts  1713  2026-11-30T12:24:07.5910081+08:00
+check-native-csv-gap.cjs  1906  2026-11-30T15:08:16.2968880+08:00
+seed-demo-products.ts  12250  2026-11-29T21:48:32.5185191+08:00
+=== DOCS tasks tree ===
+docs\plan.md  2026-11-30T11:15:14.1252749+08:00
+docs\decisions\0001-tech-stack.md  2026-11-29T21:39:21.1743181+08:00
+docs\tasks\phase-a\acceptance.md  2026-11-30T11:12:00.0873375+08:00
+docs\tasks\phase-a\backend-01-medusa-skeleton.md  2026-11-29T21:40:59.4060243+08:00
+docs\tasks\phase-a\backend-02-store-api-config.md  2026-11-29T21:41:36.6461211+08:00
+docs\tasks\phase-a\backend-03-paypal-sandbox.md  2026-11-29T21:42:10.5484736+08:00
+docs\tasks\phase-a\frontend-01-storefront-skeleton.md  2026-11-29T21:41:16.1421062+08:00
+docs\tasks\phase-a\frontend-02-cart-checkout-ui.md  2026-11-29T21:41:53.0710120+08:00
+docs\tasks\phase-a\frontend-03-paypal-redirect.md  2026-11-30T10:28:02.9422514+08:00
+docs\tasks\phase-a\test-01-e2e-tracer.md  2026-11-29T21:42:33.6103243+08:00
+docs\tasks\phase-a\evidence\01-home-en.png  2026-11-30T14:58:22.8464209+08:00
+docs\tasks\phase-a\evidence\02-home-zh.png  2026-11-30T14:58:22.8484187+08:00
+docs\tasks\phase-a\evidence\03-product-detail-en.png  2026-11-30T14:58:22.8514187+08:00
+docs\tasks\phase-a\evidence\04-product-detail-zh.png  2026-11-30T14:58:22.8534187+08:00
+docs\tasks\phase-a\evidence\05-product-detail-us.png  2026-11-30T02:03:52.7656383+08:00
+docs\tasks\phase-a\evidence\06-cart.png  2026-11-30T02:03:54.2049566+08:00
+docs\tasks\phase-a\evidence\07-checkout-address.png  2026-11-30T02:03:54.9645726+08:00
+docs\tasks\phase-a\evidence\08-checkout-payment.png  2026-11-30T02:03:57.7173874+08:00
+docs\tasks\phase-a\evidence\09-order-confirmed.png  2026-11-30T02:03:59.8586931+08:00
+docs\tasks\phase-a\evidence\10-admin-orders-list.png  2026-11-30T02:04:04.1307520+08:00
+docs\tasks\phase-a\evidence\11-admin-order-detail.png  2026-11-30T02:04:05.9313861+08:00
+docs\tasks\phase-a\evidence\12-dk-product-eur.png  2026-11-30T14:53:04.6480922+08:00
+docs\tasks\phase-a\evidence\13-dk-cart.png  2026-11-30T14:58:22.8544187+08:00
+docs\tasks\phase-b1\acceptance.md  2026-11-30T14:58:46.1085639+08:00
+docs\tasks\phase-b1\backend-01-catalog-sample.md  2026-11-30T11:16:43.6122685+08:00
+docs\tasks\phase-b1\frontend-01-localized-description.md  2026-11-30T11:16:43.6168282+08:00
+docs\tasks\phase-b1\summary.md  2026-11-30T14:59:34.2040085+08:00
+docs\tasks\phase-b1\test-01-catalog-tracer.md  2026-11-30T11:16:43.6193613+08:00
+docs\tasks\phase-b1\evidence\b1-01-detail-en-m.png  2026-11-30T14:57:19.0235431+08:00
+docs\tasks\phase-b1\evidence\b1-02-cart-m.png  2026-11-30T14:57:24.2319603+08:00
+docs\tasks\phase-b1\evidence\b1-03-detail-en-l.png  2026-11-30T14:57:25.9313510+08:00
+docs\tasks\phase-b1\evidence\b1-04-cart-m-l.png  2026-11-30T14:57:27.9731433+08:00
+docs\tasks\phase-b1\evidence\b1-05-detail-zh.png  2026-11-30T14:57:30.6564432+08:00
+docs\tasks\phase-b1\evidence\b1-06-order-confirmed.png  2026-11-30T14:57:49.4845089+08:00
+docs\tasks\phase-b2\csv-import-export-check.md  2026-11-30T17:01:01.7197732+08:00
+docs\tasks\phase-b2\native-csv-gap.md  2026-11-30T17:00:40.3944718+08:00
+docs\tasks\phase-b2\artifacts\b2-products-export.csv  2026-11-30T17:04:37.1235362+08:00
+docs\tasks\phase-b2\fixtures\b2-products-import.csv  2026-11-30T16:46:32.0875145+08:00
+EXIT=0
+=== done ===

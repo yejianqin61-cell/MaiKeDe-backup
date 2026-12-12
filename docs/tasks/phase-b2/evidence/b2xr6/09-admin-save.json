@@ -1,0 +1,30 @@
+{
+  "total": 4,
+  "failed": 0,
+  "results": [
+    {
+      "label": "U1 the admin product-page create call works",
+      "ok": true,
+      "expected": "200 + product id",
+      "actual": "200 {\"product\":{\"id\":\"prod_01M8PJM1N4QTN897Y4X2H9M5F7\",\"title\":\"B2X UI mx3g7ozc\",\"status\":\"draft\",\"handle\":\"b2xr6-ui-mx3g7ozc\",\"categories\":[{\"id\":\"pcat_01M8PJM1KTSZTKTW11VX9W6D4W\",\"name\":\"B2X UI Plain mx"
+    },
+    {
+      "label": "U2 saving the product page as published in the rule category is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-ui-mx3g7ozc\\\" 无法上架：类目 \\\"B2X UI Rule mx3g7ozc\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certificati"
+    },
+    {
+      "label": "U3 after the failed save the product is still a draft in its old category",
+      "ok": true,
+      "expected": "status=draft, category=pcat_01M8PJM1KTSZTKTW11VX9W6D4W",
+      "actual": "status=draft categories=B2X UI Plain mx3g7ozc"
+    },
+    {
+      "label": "U4 saving again with the certificate filled in publishes and files the product",
+      "ok": true,
+      "expected": "200 + published + category moved",
+      "actual": "200 status=published categories=B2X UI Rule mx3g7ozc"
+    }
+  ]
+}

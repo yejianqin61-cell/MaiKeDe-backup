@@ -1,0 +1,6 @@
+SUCCESS: The process with PID 24760 (child process of PID 29764) has been terminated.
+SUCCESS: The process with PID 29764 (child process of PID 21068) has been terminated.
+SUCCESS: The process with PID 21068 (child process of PID 29040) has been terminated.
+SUCCESS: The process with PID 29040 (child process of PID 25456) has been terminated.
+ERROR: The process "29764" not found.
+ERROR: The process "28836" not found.

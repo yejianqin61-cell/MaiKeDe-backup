@@ -1,0 +1,36 @@
+{
+  "total": 6,
+  "failed": 3,
+  "results": [
+    {
+      "label": "move 1: rejected as expected",
+      "ok": true,
+      "actual": "[publication-blocked] 商品 \"b2xr6c-move-1\" 无法上架：类目 \"B2X R6 Move > Move Rule\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certi"
+    },
+    {
+      "label": "move 1: category links after the rejection",
+      "ok": false,
+      "actual": "before=\"Move Plain\" immediately=\"Move Rule\" query-graph=\"Move Rule\" after2.5s=\"Move Rule\" status=published"
+    },
+    {
+      "label": "move 2: rejected as expected",
+      "ok": true,
+      "actual": "[publication-blocked] 商品 \"b2xr6c-move-2\" 无法上架：类目 \"B2X R6 Move > Move Rule\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certi"
+    },
+    {
+      "label": "move 2: category links after the rejection",
+      "ok": false,
+      "actual": "before=\"Move Plain\" immediately=\"Move Rule\" query-graph=\"Move Rule\" after2.5s=\"Move Rule\" status=published"
+    },
+    {
+      "label": "move 3: rejected as expected",
+      "ok": true,
+      "actual": "[publication-blocked] 商品 \"b2xr6c-move-3\" 无法上架：类目 \"B2X R6 Move > Move Rule\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certi"
+    },
+    {
+      "label": "move 3: category links after the rejection",
+      "ok": false,
+      "actual": "before=\"Move Plain\" immediately=\"Move Rule\" query-graph=\"Move Rule\" after2.5s=\"Move Rule\" status=published"
+    }
+  ]
+}

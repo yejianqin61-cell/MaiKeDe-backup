@@ -1,0 +1,16 @@
+﻿=== started 2026-11-30T19:13:42.3532888+08:00
+--- decode workbook to CSV (no data change) ---
+converted rows: 4 -> C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\xlsx-fresh-products.converted.csv
+--- run A: converted-from-xlsx CSV, first import (expect created=2) ---
+cmd[A]=npm exec -- medusa exec ./src/scripts/b2-csv-import-export.ts > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\run-A.stdio.txt" 2>&1
+EXITCODE[A]=0
+[32minfo[39m:    B2 import: {"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]}
+[32minfo[39m:    B2 import: {"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"]}
+B2_SUMMARY {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-fresh-products.converted.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-xlsx-fresh.csv","handles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"],"firstRun":{"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-EMB-L","MKD-B2X-EMB-M","MKD-B2X-SLT-L","MKD-B2X-SLT-M"],"exportedRows":4}
+--- run B: same CSV again in a NEW process (expect created=0, skipped=2) ---
+cmd[B]=npm exec -- medusa exec ./src/scripts/b2-csv-import-export.ts > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\run-B.stdio.txt" 2>&1
+EXITCODE[B]=0
+[32minfo[39m:    B2 import: {"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"]}
+[32minfo[39m:    B2 import: {"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"]}
+B2_SUMMARY {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-fresh-products.converted.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-xlsx-fresh-2.csv","handles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"],"firstRun":{"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"]},"secondRun":{"source":"xlsx-fresh-products.converted.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-ember-coat","maikede-b2x-slate-shirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-EMB-L","MKD-B2X-EMB-M","MKD-B2X-SLT-L","MKD-B2X-SLT-M"],"exportedRows":4}
+=== done ===

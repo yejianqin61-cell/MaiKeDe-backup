@@ -1,0 +1,8 @@
+﻿# started: 2026-12-01T01:07:00.5240858+08:00
+# cleanup exit code: 0
+## leftover listeners
+8000 closed
+8001 closed
+9100 LISTEN pid=25920 node
+9300 LISTEN pid=32488 node
+# finished: 2026-12-01T01:07:10.7938174+08:00

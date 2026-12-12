@@ -1,0 +1,155 @@
+at 2026-11-30 19:50:18 +08:00
+== probe script gone? ==
+True
+== add ==
+add exit=0
+git : warning: in the working copy of 'docs/tasks/phase-b2/excel-import-acceptance.md', LF will be replaced by CRLF the
+ next time Git touches it
+At C:\Users\USER\Desktop\MaikeDe\.b2xlsx-recheck\05-commit.ps1:12 char:9
++ $add = (git add "docs/tasks/phase-b2/excel-import-acceptance.md" "doc ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/final-db.json', LF will be replaced by CRLF the n
+ext time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/r1-db.json', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/r2-db.json', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/r4-db.json', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/r5-db.json', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/r7a-db.json', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/r7b-db.json', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/db/s0-baseline.json', LF will be replaced by CRLF th
+e next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-a.csv', LF will be re
+placed by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-b.csv', LF will be re
+placed by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf-lf.csv', LF will be replaced by C
+RLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/fixtures/build.json', LF will be replaced by CRLF th
+e next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r1-decoded.csv', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r1-export.csv', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r2-export.csv', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r3-export.csv', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r4-decoded.csv', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r4-export.csv', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r7a-export.csv', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r7b-export.csv', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r8-decoded.csv', LF will be replaced by CRLF the nex
+t time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/r8-export.csv', LF will be replaced by CRLF the next
+ time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/tools/01-build-own-xlsx.cjs', LF will be replaced by
+ CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/tools/02-run-all.ps1', LF will be replaced by CRLF t
+he next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/tools/03-check-exports.cjs', LF will be replaced by 
+CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/tools/appendix.md', LF will be replaced by CRLF the 
+next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2xc/tools/readback.ts', LF will be replaced by CRLF the 
+next time Git touches it
+== staged files ==
+A	docs/tasks/phase-b2/evidence/b2xc/01-run-log.txt
+A	docs/tasks/phase-b2/evidence/b2xc/02-export-check.txt
+A	docs/tasks/phase-b2/evidence/b2xc/03-repro-commands.txt
+A	docs/tasks/phase-b2/evidence/b2xc/db/final-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/r1-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/r2-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/r4-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/r5-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/r7a-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/r7b-db.json
+A	docs/tasks/phase-b2/evidence/b2xc/db/s0-baseline.json
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-a.csv
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-b.csv
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf-lf.csv
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf.csv
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-multiline.xlsx
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-no-handle.xlsx
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-own.xlsx
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-reordered.xlsx
+A	docs/tasks/phase-b2/evidence/b2xc/fixtures/build.json
+A	docs/tasks/phase-b2/evidence/b2xc/r1-decoded.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r1-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r2-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r3-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r4-decoded.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r4-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r5-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r7a-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r7b-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r8-decoded.csv
+A	docs/tasks/phase-b2/evidence/b2xc/r8-export.csv
+A	docs/tasks/phase-b2/evidence/b2xc/tools/01-build-own-xlsx.cjs
+A	docs/tasks/phase-b2/evidence/b2xc/tools/02-run-all.ps1
+A	docs/tasks/phase-b2/evidence/b2xc/tools/03-check-exports.cjs
+A	docs/tasks/phase-b2/evidence/b2xc/tools/appendix.md
+A	docs/tasks/phase-b2/evidence/b2xc/tools/readback.ts
+M	docs/tasks/phase-b2/excel-import-acceptance.md
+== commit ==
+commit exit=0
+[main e4f4a57] test(catalog): recheck B2 Excel import on 775c759 and sign off
+ 37 files changed, 3543 insertions(+), 1 deletion(-)
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/01-run-log.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/02-export-check.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/03-repro-commands.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/final-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r1-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r2-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r4-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r5-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r7a-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r7b-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/s0-baseline.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-a.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-b.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf-lf.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-multiline.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-no-handle.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-own.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-reordered.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/build.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r1-decoded.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r1-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r2-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r3-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r4-decoded.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r4-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r5-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r7a-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r7b-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r8-decoded.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r8-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/01-build-own-xlsx.cjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/02-run-all.ps1
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/03-check-exports.cjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/appendix.md
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/readback.ts
+== head ==
+e4f4a5749a2b615f8bf4ac2cc810e0a8c90a14ea test(catalog): recheck B2 Excel import on 775c759 and sign off
+== status after ==
+?? .agent-tmp/
+?? .b2xlsx-recheck/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+DONE

@@ -1,0 +1,156 @@
+{
+  "baseline": {
+    "products": 64,
+    "variants": null,
+    "categories": 6
+  },
+  "after": {
+    "products": 72,
+    "variants": null,
+    "categories": 6
+  },
+  "total": 23,
+  "failed": 4,
+  "results": [
+    {
+      "label": "1 draft product in a rule category is allowed",
+      "ok": true,
+      "expected": "status=draft (SQL)",
+      "actual": "status=draft"
+    },
+    {
+      "label": "2 publish without certification is rejected",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "invalid_data: [publication-blocked] 商品 \"b2xr6-draft-plain\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（类目"
+    },
+    {
+      "label": "2b rejected publish leaves status draft in the DB",
+      "ok": true,
+      "expected": "status=draft (SQL)",
+      "actual": "status=draft"
+    },
+    {
+      "label": "2c message names category path, certification and English line",
+      "ok": true,
+      "expected": "contains path, OEKO-TEX, English line",
+      "actual": "[publication-blocked] 商品 \"b2xr6-draft-plain\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 certification_file_url）后重试。 / Publication blocked for product \"b2xr6-draft-plain\": category "
+    },
+    {
+      "label": "3 certificate number without type is still rejected",
+      "ok": true,
+      "expected": "blocked, mentions certification_type",
+      "actual": "invalid_data: [publication-blocked] 商品 \"b2xr6-draft-plain\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX\"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 certification_f"
+    },
+    {
+      "label": "4 matching type (lowercase, space) + number publishes",
+      "ok": true,
+      "expected": "status=published (SQL)",
+      "actual": "status=published"
+    },
+    {
+      "label": "5 title edit on published+certified product is allowed",
+      "ok": true,
+      "expected": "no error, title changed",
+      "actual": "title=B2X R6 draft-plain edited"
+    },
+    {
+      "label": "6 dropping the certificate number on a published product is rejected",
+      "ok": false,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "no error"
+    },
+    {
+      "label": "6b rollback keeps the stored certificate number",
+      "ok": true,
+      "expected": "metadata.certification_number=\"B2X-001\" (SQL)",
+      "actual": "metadata={\"certification_type\":\"OEKO-TEX\",\"certification_number\":\"B2X-001\"}"
+    },
+    {
+      "label": "7 CE (no file required) satisfies a category listing OEKO-TEX(file) or CE",
+      "ok": false,
+      "expected": "published: any-one-of rules, file only demanded for the OEKO-TEX alternative",
+      "actual": "blocked: [publication-blocked] 商品 \"b2xr6-alt-ce\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX / CE\"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 certificati",
+      "note": "possible false block: require_file of one alternative applied to a product certified under another"
+    },
+    {
+      "label": "8 OEKO-TEX alternative without a file URL is rejected",
+      "ok": true,
+      "expected": "blocked, mentions certification_file_url",
+      "actual": "[publication-blocked] 商品 \"b2xr6-alt-oeko-nofile\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX / CE\"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 ce"
+    },
+    {
+      "label": "8b adding the file URL publishes it",
+      "ok": true,
+      "expected": "status=published (SQL)",
+      "actual": "status=published"
+    },
+    {
+      "label": "9 creating an already-published product without certificate is rejected",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6-create-published\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_numb"
+    },
+    {
+      "label": "9b the rejected create leaves no row",
+      "ok": true,
+      "expected": "no product row (SQL)",
+      "actual": "no row"
+    },
+    {
+      "label": "10 rule on the parent category blocks the child product",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6-parent-rule\" 无法上架：类目 \"B2X R6 Recheck\" 要求认证 \"CE\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 certificatio"
+    },
+    {
+      "label": "10b message names the parent category that carries the rule",
+      "ok": true,
+      "expected": "contains \"B2X R6 Recheck\"",
+      "actual": "[publication-blocked] 商品 \"b2xr6-parent-rule\" 无法上架：类目 \"B2X R6 Recheck\" 要求认证 \"CE\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 certificatio"
+    },
+    {
+      "label": "11 precondition: published product in a category without rules",
+      "ok": true,
+      "expected": "status=published (SQL)",
+      "actual": "status=published"
+    },
+    {
+      "label": "11b adding a rule category to a published product is rejected",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6-move-in\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（类目要求附件"
+    },
+    {
+      "label": "11c its categories are unchanged after the rejection",
+      "ok": false,
+      "expected": "only \"Plain Socks\" (SQL)",
+      "actual": "categories=Test Parkas"
+    },
+    {
+      "label": "12 a draft moved out of the rule category publishes",
+      "ok": true,
+      "expected": "status=published (SQL)",
+      "actual": "status=published"
+    },
+    {
+      "label": "13 batch publication without a certificate is rejected",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6-batch-publish\" 无法上架：类目 \"B2X R6 Recheck > Test Parkas\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（"
+    },
+    {
+      "label": "13b batch rejection leaves status draft",
+      "ok": true,
+      "expected": "status=draft (SQL)",
+      "actual": "status=draft"
+    },
+    {
+      "label": "14 a plain edit of an already-published product whose category gained a rule later",
+      "ok": false,
+      "expected": "no error (documented: descriptions/prices are not affected)",
+      "actual": "blocked: [publication-blocked] 商品 \"b2xr6-legacy\" 无法上架：类目 \"B2X Unregulated > Plain Socks\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number（类目要求附件",
+      "note": "side effect: legacy published products become uneditable until certified"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+fix(catalog): normalize CSV row endings before Medusa import
+
+Medusa's native csv2json splits rows on LF only, so a plain CSV saved with CRLF (Excel's "CSV UTF-8") kept a trailing carriage return in the last cell of every row. The template's last column is "Variant Price USD", so the price currency was silently stored as usd+CR (hex 7573640d).
+
+readSource now normalizes CRLF and lone CR to LF for non-xlsx input only. Breaks inside quoted fields are data, not row separators, so the helper walks quotes (including doubled-quote escapes) and leaves them untouched. The xlsx decode path is unchanged.
+
+Verified on the local dev database with fictional products only: plain CSV with CRLF, with lone CR and with LF each created 2 products / 4 SKUs with currency exactly usd (hex 757364); the exported CSV re-imports with 0 new products; xlsx import still decodes 27 columns and skips existing handles; the pre-fix usd+CR product is kept as evidence. Records and evidence: docs/tasks/phase-b2/crlf-import-fix.md and docs/tasks/phase-b2/evidence/b2crlf/.

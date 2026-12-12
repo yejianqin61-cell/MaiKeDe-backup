@@ -1,0 +1,4 @@
+﻿=== started 2026-11-30T14:46:10.5788979+08:00
+--- grep dsh / deepseek harness in docs+agent files ---
+--- dsh profiles dir ---
+--- done ---

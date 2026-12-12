@@ -1,0 +1,311 @@
+{
+  "at": "2026-11-30T17:06:09.481Z",
+  "samples": [
+    {
+      "handle": "b2x2-oeko-no-file",
+      "status": "draft",
+      "deleted_at": "2026-11-30T17:05:15.529Z",
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-OK-1"
+      },
+      "certification_number_hex": "423258322d4f4b2d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66N2681YJKMM5C9WK08E"
+      ]
+    },
+    {
+      "handle": "b2x2-move-ce",
+      "status": "published",
+      "deleted_at": "2026-11-30T17:05:15.898Z",
+      "metadata": {
+        "certification_type": "CE",
+        "certification_number": "B2X2-MV-4"
+      },
+      "certification_number_hex": "423258322d4d562d34",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PNEASMQ856T140C98N44QG"
+      ]
+    },
+    {
+      "handle": "b2x2-no-type",
+      "status": "draft",
+      "deleted_at": null,
+      "metadata": {
+        "certification_number": "B2X2-NT-1"
+      },
+      "certification_number_hex": "423258322d4e542d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZAN86F4T55Q3QRAX6Z0"
+      ]
+    },
+    {
+      "handle": "b2x2-move-no-cert",
+      "status": "published",
+      "deleted_at": null,
+      "metadata": {},
+      "certification_number_hex": null,
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZBQQFEF7V9W10MYA1KX"
+      ]
+    },
+    {
+      "handle": "b2x2-import-draft",
+      "status": "draft",
+      "deleted_at": null,
+      "metadata": {},
+      "certification_number_hex": null,
+      "categories": [
+        "B2X2 Strict Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZB7X61YGP25S97GWQ91"
+      ]
+    },
+    {
+      "handle": "b2x2-no-type",
+      "status": "draft",
+      "deleted_at": "2026-11-30T17:05:15.604Z",
+      "metadata": {
+        "certification_number": "B2X2-NT-1"
+      },
+      "certification_number_hex": "423258322d4e542d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66N2681YJKMM5C9WK08E"
+      ]
+    },
+    {
+      "handle": "b2x2-move-ce",
+      "status": "published",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "CE",
+        "certification_number": "B2X2-MV-4"
+      },
+      "certification_number_hex": "423258322d4d562d34",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZAN86F4T55Q3QRAX6Z0"
+      ]
+    },
+    {
+      "handle": "b2x2-ce-no-file",
+      "status": "published",
+      "deleted_at": "2026-11-30T17:05:15.418Z",
+      "metadata": {
+        "certification_type": "CE",
+        "certification_number": "B2X2-CE-1"
+      },
+      "certification_number_hex": "423258322d43452d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66N2681YJKMM5C9WK08E"
+      ]
+    },
+    {
+      "handle": "b2x2-move-in",
+      "status": "published",
+      "deleted_at": "2026-11-30T17:05:15.682Z",
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-MV-2",
+        "certification_file_url": "https://example.invalid/b2x2-cert.pdf"
+      },
+      "certification_number_hex": "423258322d4d562d32",
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66PT4H86AZE45GBKDC0V"
+      ]
+    },
+    {
+      "handle": "b2x2-move-no-cert",
+      "status": "published",
+      "deleted_at": "2026-11-30T17:05:15.757Z",
+      "metadata": {},
+      "certification_number_hex": null,
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PNEAVCCSA4PXR7T70V9XA1"
+      ]
+    },
+    {
+      "handle": "b2x2-move-oeko-no-file",
+      "status": "published",
+      "deleted_at": "2026-11-30T17:05:15.823Z",
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-MV-3"
+      },
+      "certification_number_hex": "423258322d4d562d33",
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PNEAVCCSA4PXR7T70V9XA1"
+      ]
+    },
+    {
+      "handle": "b2x2-oeko-no-file",
+      "status": "draft",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-OK-1"
+      },
+      "certification_number_hex": "423258322d4f4b2d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZAN86F4T55Q3QRAX6Z0"
+      ]
+    },
+    {
+      "handle": "b2x2-ce-no-file",
+      "status": "published",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "CE",
+        "certification_number": "B2X2-CE-1"
+      },
+      "certification_number_hex": "423258322d43452d31",
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZBQQFEF7V9W10MYA1KX"
+      ]
+    },
+    {
+      "handle": "b2x2-move-oeko-no-file",
+      "status": "published",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-MV-3"
+      },
+      "certification_number_hex": "423258322d4d562d33",
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PPNZBQQFEF7V9W10MYA1KX"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "pcat_01M8PN66PT4H86AZE45GBKDC0V",
+      "name": "B2X2 Plain",
+      "required_certifications": null
+    },
+    {
+      "id": "pcat_01M8PNEASMQ856T140C98N44QG",
+      "name": "B2X2 Mixed Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        },
+        {
+          "type": "CE",
+          "require_file": false
+        }
+      ]
+    },
+    {
+      "id": "pcat_01M8PN66N2681YJKMM5C9WK08E",
+      "name": "B2X2 Mixed Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        },
+        {
+          "type": "CE",
+          "require_file": false
+        }
+      ]
+    },
+    {
+      "id": "pcat_01M8PNEATKE325ZWF3MFY8WFWE",
+      "name": "B2X2 Strict Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        }
+      ]
+    },
+    {
+      "id": "pcat_01M8PN66P4052XXX4GS2QEDWYG",
+      "name": "B2X2 Strict Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        }
+      ]
+    },
+    {
+      "id": "pcat_01M8PPNZBQQFEF7V9W10MYA1KX",
+      "name": "B2X2 Plain",
+      "required_certifications": null
+    },
+    {
+      "id": "pcat_01M8PPNZAN86F4T55Q3QRAX6Z0",
+      "name": "B2X2 Mixed Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        },
+        {
+          "type": "CE",
+          "require_file": false
+        }
+      ]
+    },
+    {
+      "id": "pcat_01M8PNEAVCCSA4PXR7T70V9XA1",
+      "name": "B2X2 Plain",
+      "required_certifications": null
+    },
+    {
+      "id": "pcat_01M8PPNZB7X61YGP25S97GWQ91",
+      "name": "B2X2 Strict Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        }
+      ]
+    }
+  ],
+  "active_products": 46,
+  "active_skus": 88,
+  "active_b2x2_products": 7
+}

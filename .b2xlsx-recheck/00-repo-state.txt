@@ -1,0 +1,59 @@
+﻿run_at: 2026-11-30 19:37:35 +08:00
+== branch / HEAD ==
+main
+775c759172028907afee2bf8b6a16c7e3ab8bba2
+2026-11-30 19:34:52 +0800
+feat(catalog): import B2 product workbooks from .xlsx
+== git status --porcelain (first 60) ==
+?? .agent-tmp/
+?? .b2xlsx-recheck/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+== git log --oneline -6 ==
+775c759 feat(catalog): import B2 product workbooks from .xlsx
+90f45fd test(catalog): accept B2 Excel import as unverified with evidence
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+294c1b8 test(catalog): document native CSV metadata roundtrip gap
+3fb461f docs(phase-b): summarize catalog tracer outcome
+65e600a test(catalog): verify Phase B1 browser flow
+== git show --stat 775c759 ==
+775c759172028907afee2bf8b6a16c7e3ab8bba2 2026-11-30 19:34:52 +0800 feat(catalog): import B2 product workbooks from .xlsx
+
+ docs/tasks/phase-b2/attribute-template.md          |  78 ++++
+ .../evidence/b2xl/00-build-xlsx-with-excel.txt     |  11 +
+ docs/tasks/phase-b2/evidence/b2xl/01-lint.txt      |  26 ++
+ .../evidence/b2xl/02-crosscheck-foreign-xlsx.txt   |  26 ++
+ .../evidence/b2xl/03-import-excel-sample.txt       |  32 ++
+ .../phase-b2/evidence/b2xl/04-db-after-import.json | 157 ++++++++
+ .../evidence/b2xl/05-repeat-new-process.txt        |  26 ++
+ .../phase-b2/evidence/b2xl/06-db-after-repeat.json | 157 ++++++++
+ .../phase-b2/evidence/b2xl/07-template-db.json     |  91 +++++
+ .../phase-b2/evidence/b2xl/07-template-import.txt  |  26 ++
+ .../phase-b2/evidence/b2xl/08-db-readback.json     | 425 +++++++++++++++++++++
+ .../evidence/b2xl/08-fixture-regression.txt        |  26 ++
+ .../evidence/b2xl/09-csv-path-currency.json        | 289 ++++++++++++++
+ .../evidence/b2xl/b2-attribute-template-copy.csv   |   3 +
+ .../evidence/b2xl/b2-attribute-template-export.csv |   3 +
+ .../phase-b2/evidence/b2xl/b2-excel-decoded.csv    |   5 +
+ .../phase-b2/evidence/b2xl/b2-excel-export.csv     |   5 +
+ docs/tasks/phase-b2/excel-import-acceptance.md     |   6 +-
+ docs/tasks/phase-b2/excel-import-run.md            |  77 ++++
+ .../phase-b2/fixtures/b2-attribute-template.csv    |   3 +
+ .../phase-b2/fixtures/b2-products-import.xlsx      | Bin 0 -> 9989 bytes
+ .../backend/src/scripts/b2-csv-import-export.ts    | 116 +++++-
+ .../apps/backend/src/scripts/lib/xlsx-to-csv.ts    | 246 ++++++++++++
+ 23 files changed, 1816 insertions(+), 18 deletions(-)
+== node / npm ==
+node v24.15.0
+npm 11.12.1
+== backend script files ==
+\maikede-backend\apps\backend\src\scripts\b2-csv-import-export.ts  14346  2026-11-30 19:31:15
+\maikede-backend\apps\backend\src\scripts\check-catalog-sample.ts  1713  2026-11-30 12:24:07
+\maikede-backend\apps\backend\src\scripts\check-native-csv-gap.cjs  1906  2026-11-30 15:08:16
+\maikede-backend\apps\backend\src\scripts\seed-demo-products.ts  12250  2026-11-29 21:48:32
+\maikede-backend\apps\backend\src\scripts\lib\xlsx-to-csv.ts  7885  2026-11-30 19:28:34
+== db env keys present (names only) ==
+MEDUSA_ADMIN_ONBOARDING_TYPE, STORE_CORS, ADMIN_CORS, AUTH_CORS, REDIS_URL, JWT_SECRET, COOKIE_SECRET, AUTH_MFA_ENCRYPTION_KEY, DATABASE_URL, PORT
+== EXITCODE=0 ==

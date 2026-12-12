@@ -1,0 +1,71 @@
+﻿patched
+git.exe : warning: in the working copy of 'docs/tasks/phase-b2/r6-recheck-2026-12-01.md', LF will be replaced by CRLF t
+he next time Git touches it
+At C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch\34-amend.ps1:7 char:1
++ & git add -- 'docs/tasks/phase-b2/evidence/b2r6r/05-stop-9300.txt' 'd ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+add exit=0
+A	docs/tasks/phase-b2/evidence/b2r6r/05-stop-9300.txt
+M	docs/tasks/phase-b2/r6-recheck-2026-12-01.md
+[main 0445203] docs(phase-b2): record R-6 recheck with import metadata format evidence
+ Date: Tue Dec 1 01:13:01 2026 +0800
+ 16 files changed, 1656 insertions(+), 2 deletions(-)
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/00-ports.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/01-test-harness-check.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/03-db-after.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/03-db-after.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/04-cleanup-and-ports.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/04-db-cleanup-log.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/05-stop-9300.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2.mjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/cleanup.ts
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/db-probe.ts
+ create mode 100644 docs/tasks/phase-b2/r6-recheck-2026-12-01.md
+amend exit=0
+## HEAD
+0445203 Ye Jianqin <yejianqin61@gmail.com>
+docs(phase-b2): record R-6 recheck with import metadata format evidence
+0445203 docs(phase-b2): record R-6 recheck with import metadata format evidence
+ docs/tasks/phase-b2/certification-publish-gate.md  |   4 +-
+ docs/tasks/phase-b2/evidence/b2r6r/00-ports.txt    |  10 +
+ .../evidence/b2r6r/01-test-harness-check.txt       |  16 +
+ .../evidence/b2r6r/02-admin-api-recheck.json       | 180 +++++++++++
+ .../evidence/b2r6r/02-admin-api-recheck.txt        |  86 ++++++
+ .../tasks/phase-b2/evidence/b2r6r/03-db-after.json | 311 +++++++++++++++++++
+ docs/tasks/phase-b2/evidence/b2r6r/03-db-after.txt | 330 +++++++++++++++++++++
+ .../evidence/b2r6r/04-cleanup-and-ports.txt        |   8 +
+ .../phase-b2/evidence/b2r6r/04-db-cleanup-log.txt  |  43 +++
+ .../tasks/phase-b2/evidence/b2r6r/05-stop-9300.txt |   9 +
+ .../evidence/b2r6r/scripts/b2x2-api2-run.json      | 154 ++++++++++
+ .../evidence/b2r6r/scripts/b2x2-api2-run.txt       |  77 +++++
+ .../phase-b2/evidence/b2r6r/scripts/b2x2-api2.mjs  | 242 +++++++++++++++
+ .../phase-b2/evidence/b2r6r/scripts/cleanup.ts     |  25 ++
+ .../phase-b2/evidence/b2r6r/scripts/db-probe.ts    |  54 ++++
+ docs/tasks/phase-b2/r6-recheck-2026-12-01.md       | 109 +++++++
+ 16 files changed, 1656 insertions(+), 2 deletions(-)
+## status
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+## secret scan
+grep exit=1

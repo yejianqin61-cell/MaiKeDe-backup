@@ -1,0 +1,103 @@
+{
+  "at": "2026-11-30T16:39:19.874Z",
+  "samples": [
+    {
+      "handle": "b2x2-oeko-no-file",
+      "status": "draft",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-OK-1"
+      },
+      "certification_number_hex": "423258322d4f4b2d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66N2681YJKMM5C9WK08E"
+      ]
+    },
+    {
+      "handle": "b2x2-no-type",
+      "status": "draft",
+      "deleted_at": null,
+      "metadata": {
+        "certification_number": "B2X2-NT-1"
+      },
+      "certification_number_hex": "423258322d4e542d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66N2681YJKMM5C9WK08E"
+      ]
+    },
+    {
+      "handle": "b2x2-ce-no-file",
+      "status": "published",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "CE",
+        "certification_number": "B2X2-CE-1"
+      },
+      "certification_number_hex": "423258322d43452d31",
+      "categories": [
+        "B2X2 Mixed Rule"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66N2681YJKMM5C9WK08E"
+      ]
+    },
+    {
+      "handle": "b2x2-move-in",
+      "status": "published",
+      "deleted_at": null,
+      "metadata": {
+        "certification_type": "OEKO-TEX",
+        "certification_number": "B2X2-MV-2",
+        "certification_file_url": "https://example.invalid/b2x2-cert.pdf"
+      },
+      "certification_number_hex": "423258322d4d562d32",
+      "categories": [
+        "B2X2 Plain"
+      ],
+      "category_ids": [
+        "pcat_01M8PN66PT4H86AZE45GBKDC0V"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "pcat_01M8PN66PT4H86AZE45GBKDC0V",
+      "name": "B2X2 Plain",
+      "required_certifications": null
+    },
+    {
+      "id": "pcat_01M8PN66P4052XXX4GS2QEDWYG",
+      "name": "B2X2 Strict Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        }
+      ]
+    },
+    {
+      "id": "pcat_01M8PN66N2681YJKMM5C9WK08E",
+      "name": "B2X2 Mixed Rule",
+      "required_certifications": [
+        {
+          "type": "OEKO-TEX",
+          "require_file": true
+        },
+        {
+          "type": "CE",
+          "require_file": false
+        }
+      ]
+    }
+  ],
+  "active_products": 43,
+  "active_skus": 85,
+  "active_b2x2_products": 4
+}

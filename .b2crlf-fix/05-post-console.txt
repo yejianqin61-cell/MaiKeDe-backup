@@ -1,0 +1,7 @@
+=== helper unit probe (rerun for this report) ===
+=== lint ===
+=== readback probe still present at HEAD? ===
+=== dump: currency rows of the three CRLF/CR/LF products ===
+=== pre-existing usd\r rows (defect evidence still in dev db) ===
+=== done
+FINISHED

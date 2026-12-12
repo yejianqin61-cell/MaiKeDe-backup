@@ -1,0 +1,12 @@
+﻿=== started 2026-11-30T19:17:56.3861761+08:00
+wrote 02-csv-independent-runs.txt
+wrote 02b-exit-codes.txt
+--- quick check: any ESC left in evidence ---
+01-repo-state.txt hasEsc=False
+02-csv-independent-runs.txt hasEsc=False
+02b-exit-codes.txt hasEsc=False
+03-xlsx-direct-run.txt hasEsc=False
+04-native-parser-probe.txt hasEsc=False
+05-roundtrip-check.txt hasEsc=False
+06-db-final.txt hasEsc=False
+=== done ===

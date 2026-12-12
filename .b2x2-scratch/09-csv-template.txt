@@ -1,0 +1,34 @@
+﻿
+== Product import template header constants ==
+== schema fields the import validates ==
+== b2csv export header in repo ==
+
+LineNumber Line                                                                                 
+---------- ----                                                                                 
+        39  * column is `Variant Price USD`, which silently stored `usd\r`). `readSource`       
+        99   "variants.id",                                                                     
+       100   "variants.title",                                                                  
+       101   "variants.sku",                                                                    
+       102   "variants.barcode",                                                                
+       103   "variants.ean",                                                                    
+       104   "variants.upc",                                                                    
+       105   "variants.manage_inventory",                                                       
+       106   "variants.allow_backorder",                                                        
+       107   "variants.weight",                                                                 
+       108   "variants.length",                                                                 
+       109   "variants.height",                                                                 
+       110   "variants.width",                                                                  
+       111   "variants.material",                                                               
+       112   "variants.variant_rank",                                                           
+       113   "variants.options.option_id",                                                      
+       114   "variants.options.value",                                                          
+       115   "variants.price_set.prices.amount",                                                
+       116   "variants.price_set.prices.currency_code",                                         
+       117   "variants.price_set.prices.price_rules.attribute",                                 
+       118   "variants.price_set.prices.price_rules.value",                                     
+       286   const expectedVariants = fixtureProducts.reduce(                                   
+       287     (total, product) => total + (product.variants?.length ?? 0),                     
+       292   assert.ok(expectedVariants > 0, "the input file must contain at least one variant")
+       361     ).map((product) => [product.handle, product.metadata ?? {}])                     
+
+

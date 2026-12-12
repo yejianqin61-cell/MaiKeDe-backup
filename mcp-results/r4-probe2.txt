@@ -1,0 +1,39 @@
+﻿[OK] port9000 :: 无法连接到远程服务器
+[OK] port9100 :: 无法连接到远程服务器
+[OK] port8000 :: 无法连接到远程服务器
+[OK] docker :: maikede-pg Up 2 hours
+ring-postgres-1 Up 2 hours (healthy)
+duriangis-db Up 2 hours (healthy)
+dilee-postgres-1 Up 2 hours (healthy)
+dilee-web-test Up 2 hours
+[OK] r4grep-modules :: inquiry
+paypal
+migrations
+models
+__tests__
+[OK] r4grep-api :: api\middlewares.ts
+api\README.md
+api\admin\custom\route.ts
+api\admin\inquiries\route.ts
+api\admin\inquiries\[id]\quote\route.ts
+api\store\custom\route.ts
+api\store\inquiries\route.ts
+api\store\inquiries\[id]\route.ts
+[OK] r4grep-word :: 
+[OK] r4grep-storefront :: C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\app\[countryCode]\(main)\page.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\account\templates\account-layout.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\cart\components\item\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\cart\templates\preview.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\checkout\components\payment\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\checkout\components\review\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\checkout\templates\checkout-form\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\checkout\templates\checkout-summary\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\home\components\featured-products\product-rail\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\product-preview\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\product-preview\price.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\product-tabs\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\related-products\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\skeletons\components\skeleton-product-preview\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\skeletons\templates\skeleton-product-grid\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\skeletons\templates\skeleton-related-products\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\store\templates\paginated-products.tsx

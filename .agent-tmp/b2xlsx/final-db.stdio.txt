@@ -1,0 +1,19 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Executing script at ./.b2xlsx-accept/check-b2x-db.ts...
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+B2X_DB_OUT C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\db-check-final.json
+B2X_DB_SUMMARY products=4 skus=8 dbTotal=14
+B2X_DB_SKUS ["MKD-B2X-EMB-L","MKD-B2X-EMB-M","MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M","MKD-B2X-SLT-L","MKD-B2X-SLT-M"]
+B2X_DB_PRODUCT handle=maikede-b2x-ember-coat skus=MKD-B2X-EMB-L+MKD-B2X-EMB-M cats=Jackets>Workwear metadataKeys=description_en|description_zh|title_en|title_zh
+B2X_DB_PRODUCT handle=maikede-b2x-kite-jacket skus=MKD-B2X-KJT-L+MKD-B2X-KJT-M cats=Jackets>Workwear metadataKeys=description_en|description_zh|title_en|title_zh
+B2X_DB_PRODUCT handle=maikede-b2x-lantern-overshirt skus=MKD-B2X-OVS-L+MKD-B2X-OVS-M cats=Jackets>Workwear metadataKeys=description_en|description_zh|title_en|title_zh
+B2X_DB_PRODUCT handle=maikede-b2x-slate-shirt skus=MKD-B2X-SLT-L+MKD-B2X-SLT-M cats=Jackets>Workwear metadataKeys=description_en|description_zh|title_en|title_zh
+[32minfo[39m:    Finished executing script.

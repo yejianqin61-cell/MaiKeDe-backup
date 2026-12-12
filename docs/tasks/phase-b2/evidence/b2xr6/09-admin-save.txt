@@ -1,0 +1,17 @@
+﻿# command: node .b2r6-recheck\admin-ui-path.mjs (Admin API :9100, fields as the admin product page sends)
+# started: 2026-11-30T23:54:18.3846607+08:00
+# exit: 0
+R6U PASS U1 the admin product-page create call works
+   expected: 200 + product id
+   actual:   200 {"product":{"id":"prod_01M8PJM1N4QTN897Y4X2H9M5F7","title":"B2X UI mx3g7ozc","status":"draft","handle":"b2xr6-ui-mx3g7ozc","categories":[{"id":"pcat_01M8PJM1KTSZTKTW11VX9W6D4W","name":"B2X UI Plain mx
+R6U PASS U2 saving the product page as published in the rule category is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-ui-mx3g7ozc\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X UI Rule mx3g7ozc\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / certificati
+R6U PASS U3 after the failed save the product is still a draft in its old category
+   expected: status=draft, category=pcat_01M8PJM1KTSZTKTW11VX9W6D4W
+   actual:   status=draft categories=B2X UI Plain mx3g7ozc
+R6U PASS U4 saving again with the certificate filled in publishes and files the product
+   expected: 200 + published + category moved
+   actual:   200 status=published categories=B2X UI Rule mx3g7ozc
+R6U_SUMMARY {"total":4,"failed":0}
+# finished: 2026-11-30T23:54:19.0255848+08:00

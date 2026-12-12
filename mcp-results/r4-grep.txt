@@ -1,0 +1,67 @@
+﻿== backend git greps ==
+maikede-backend/apps/backend/src/api/middlewares.ts:3:// The product index declares filterable `status` and `sales_channel_ids`, so
+maikede-backend/apps/backend/src/api/middlewares.ts:4:// the route narrows it to published products in the key's sales channels.
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:12:const STOCK_LOCATION = "European Warehouse"
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:85:      entity: "sales_channel",
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:89:      throw new Error("Cannot create catalog sample product: no sales channel exists.")
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:108:            sales_channels: salesChannels.map((channel) => ({ id: channel.id })),
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:132:    entity: "stock_location",
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:134:    filters: { name: STOCK_LOCATION },
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:138:    throw new Error(`Cannot stock catalog sample variants: stock location "${STOCK_LOCATION}" does not exist.`)
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:169:    logger.info(`Stocked ${uncovered.length} catalog sample inventory item(s) at "${STOCK_LOCATION}".`)
+maikede-backend/apps/backend/src/migration-scripts/catalog-sample.ts:171:    logger.info(`Catalog sample inventory items already have levels at "${STOCK_LOCATION}", skipping.`)
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:35:  const fulfillmentModuleService = container.resolve(
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:36:    ModuleRegistrationName.FULFILLMENT
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:48:          name: "Default Sales Channel",
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:93:          default_sales_channel_id: defaultSalesChannel.id,
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:125:  logger.info("Seeding stock location data...");
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:145:    [Modules.STOCK_LOCATION]: {
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:146:      stock_location_id: stockLocation.id,
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:148:    [Modules.FULFILLMENT]: {
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:149:      fulfillment_provider_id: "manual_manual",
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:153:  logger.info("Seeding fulfillment data...");
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:161:  const fulfillmentSet = await fulfillmentModuleService.createFulfillmentSets({
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:202:    [Modules.STOCK_LOCATION]: {
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:203:      stock_location_id: stockLocation.id,
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:205:    [Modules.FULFILLMENT]: {
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:206:      fulfillment_set_id: fulfillmentSet.id,
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:216:        service_zone_id: fulfillmentSet.service_zones[0].id,
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:254:        service_zone_id: fulfillmentSet.service_zones[0].id,
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:290:  logger.info("Finished seeding fulfillment data.");
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:298:  logger.info("Finished seeding stock location data.");
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:524:          sales_channels: [
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:620:          sales_channels: [
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:716:          sales_channels: [
+maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts:812:          sales_channels: [
+maikede-backend/apps/backend/src/migration-scripts/test-product-en-zh.ts:28:    entity: "sales_channel",
+maikede-backend/apps/backend/src/migration-scripts/test-product-en-zh.ts:53:          sales_channels: salesChannels.map((sc) => ({ id: sc.id })),
+maikede-backend/apps/backend/src/migration-scripts/us-region-store-api.ts:71:    entity: "stock_location",
+maikede-backend/apps/backend/src/scripts/b2-csv-import-export.ts:95:  "sales_channels.id",
+maikede-backend/apps/backend/src/scripts/b2-csv-import-export.ts:232:    entity: "sales_channel",
+maikede-backend/apps/backend/src/scripts/b2-csv-import-export.ts:247:    throw new Error("cannot import products: no sales channel exists")
+maikede-backend/apps/backend/src/scripts/b2-csv-import-export.ts:275:      product.sales_channels = product.sales_channels?.length
+maikede-backend/apps/backend/src/scripts/b2-csv-import-export.ts:276:        ? product.sales_channels
+maikede-backend/apps/backend/src/scripts/check-b2-certification-gate.ts:15: * listed), 2 environment missing (no sales channel / shipping profile).
+maikede-backend/apps/backend/src/scripts/check-b2-certification-gate.ts:87:    entity: "sales_channel",
+maikede-backend/apps/backend/src/scripts/check-b2-certification-gate.ts:95:    console.error("R6 ENV missing sales channel or shipping profile")
+maikede-backend/apps/backend/src/scripts/check-b2-certification-gate.ts:180:    sales_channels: salesChannelsInput,
+maikede-backend/apps/backend/src/scripts/seed-demo-products.ts:98:    entity: 'sales_channel',
+maikede-backend/apps/backend/src/scripts/seed-demo-products.ts:120:      'No sales channel or shipping profile found. Run the initial data seed first.'
+maikede-backend/apps/backend/src/scripts/seed-demo-products.ts:298:      sales_channels: [{ id: salesChannel.id }],
+maikede-backend/apps/backend/src/search/helpers/resolve-product-ids.ts:41: * Deleting a sales channel removes its product links, so the products can no
+maikede-backend/apps/backend/src/search/helpers/resolve-product-ids.ts:56:      filters: { sales_channel_ids: salesChannelIds },
+maikede-backend/apps/backend/src/search/helpers/resolve-product-ids.ts:72: * event about a variant, option, tag, category or sales channel is mapped to
+maikede-backend/apps/backend/src/search/helpers/resolve-product-ids.ts:136:    case "sales-channel":
+maikede-backend/apps/backend/src/search/product.ts:21:  "sales_channels.id",
+maikede-backend/apps/backend/src/search/product.ts:37:  sales_channels?: ({ id?: string | null } | null)[] | null;
+maikede-backend/apps/backend/src/search/product.ts:47:  sales_channel_ids: search.keyword().array().filterable().retrievable(false),
+maikede-backend/apps/backend/src/search/product.ts:80:  const salesChannelIds = (product.sales_channels ?? [])
+maikede-backend/apps/backend/src/search/product.ts:87:    sales_channel_ids: salesChannelIds,
+maikede-backend/apps/backend/src/search/product.ts:147:  "sales-channel.deleted",
+== server log errors ==
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[31merror[39m:   Value for LineItem.title is required, 'undefined' found
+  name: 'ValidationError',
+  stack: "ValidationError: Value for LineItem.title is required, 'undefined' found\n" +
+    '    at ValidationError.propertyRequired (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@mikro-orm\\core\\errors.js:69:16)\n' +

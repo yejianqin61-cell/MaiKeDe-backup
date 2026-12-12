@@ -1,0 +1,25 @@
+﻿=== started 2026-11-30T14:39:59.1513369+08:00
+--- pg 55435 ---
+pg55435=False
+--- .env backend exists? ---
+backend .env exists=True
+MEDUSA_ADMIN_ONBOARDING_TYPE=default
+STORE_CORS=http://localhost:8000,https://docs.medusajs.com
+ADMIN_CORS=http://localhost:5173,http://localhost:9000,https://docs.medusajs.com
+AUTH_CORS=http://localhost:5173,http://localhost:9000,http://localhost:8000,https://docs.medusajs.com
+REDIS_URL=redis://localhost:6379
+JWT_SECRET=<redacted>
+COOKIE_SECRET=<redacted>
+AUTH_MFA_ENCRYPTION_KEY=7b1eb37c9ec29deb7a17ac7bdc8035cfbea473d50346e51c80746e06dfae8b68
+DATABASE_URL=postgres://medusa:medusa@127.0.0.1:55435/medusa_maikede
+PORT=9100
+--- storefront env ---
+storefront .env.local exists=True
+# Local dev only (gitignored). Points at the real maikede-backend (see maikede-backend/apps/backend/README.md).
+MEDUSA_BACKEND_URL=http://localhost:9100
+NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_65e622ff74aa104fd2d908713ab25ce125ec776948b91a6de03cdf56cd9857a6
+NEXT_PUBLIC_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_DEFAULT_REGION=dk
+REVALIDATE_SECRET=supersecret
+--- service processes (postgres) ---
+--- done ---

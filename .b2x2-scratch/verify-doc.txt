@@ -1,0 +1,7 @@
+bom=false
+1: # B2 / R-6 认证字段与"必填认证"上架校验
+2: 
+3: > **更新 2026-12-01**：复验发现的"混合备选认证附件误拦"已修复，编号清空、类目移入回滚与原生导入入口已有实测结论，见
+4: > [r6-mixed-alternatives-fix.md](r6-mixed-alternatives-fix.md)。测试侧 2026-12-01 01:05 的独立复验 28/28 通过，见 [r6-recheck-2026-12-01.md](r6-recheck-2026-12-01.md)。本记录第 3–4 节描述的是首次提交 `9768646` 时的状态；第 4 节里"后台未点验""原生导入未单独跑"已被该修复记录的实跑补上。
+5: 
+50: | Medusa 原生商品导入 `/admin/products/import` | 202 受理 → 后台分块 `batchProductsWorkflow` → 上面两条 | 2026-12-01：published 行被拦且不落库、draft 行正常创建（`evidence/b2r6fix/02-admin-api-run.json` D1–D5）；测试侧独立复验 28/28，含导入 CSV 的 metadata 必须是合法 JSON（`evidence/b2r6r/`） |

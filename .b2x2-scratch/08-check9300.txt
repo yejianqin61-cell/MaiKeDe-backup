@@ -1,0 +1,25 @@
+﻿
+now: 2026-12-01T00:37:08.0423934+08:00
+== 9300 listen ==
+== health 9300 ==
+health ERR: 无法连接到远程服务器
+== ps1 processes ==
+
+ProcessId cmd                                                                                                          
+--------- ---                                                                                                          
+    27808 "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"                                                  
+    29276 C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NoExit -Command "try { if ($ExecutionCo
+          ntext.SessionState.LanguageMode -ne 'FullLanguage') { throw 'ConstrainedLanguage' }; . ([ScriptBlock]::Create
+          ([System.IO.File]::ReadAllText($env:CLAUDE_DESKTOP_TERMINAL_HOOKS))) } catch { if ($_.FullyQualifiedErrorId -
+          ne 'ConstrainedLanguage') { Write-Warning ('Claude terminal integration did not load: ' + $_) }; if ($env:CLA
+          UDE_DESKTOP_TERMINAL_NONCE_FILE) { Clear-Content -LiteralPath $env:CLAUDE_DESKTOP_TERMINAL_NONCE_FILE -ErrorA
+          ction Ignore }; $env:CLAUDE_DESKTOP_TERMINAL_NONCE_FILE = $null; $env:CLAUDE_DESKTOP_TERMINAL_HOOKS = $null; 
+          foreach ($__p in $PROFILE.AllUsersAllHosts, $PROFILE.AllUsersCurrentHost, $PROFILE.CurrentUserAllHosts, $PROF
+          ILE.CurrentUserCurrentHost) { if (Test-Path -LiteralPath $__p -PathType Leaf) { try { . $__p } catch { Write-
+          Error -ErrorRecord $_ -ErrorAction Continue } } }; Remove-Variable __p -ErrorAction SilentlyContinue }"      
+    30180 "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File C:\Users
+          \USER\Desktop\MaikeDe\.b2x2-scratch\08-check9300.ps1                                                         
+
+
+== build artifact ==
+absent

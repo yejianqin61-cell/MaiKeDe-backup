@@ -1,0 +1,4 @@
+STATUS 201
+{"inquiry":{"id":"01M8QPPQJW56CRAS482ZS96JGV","status":"submitted","product_id":"prod_01M8KSPGF34MG6F5T2CB18NH4X","product_title":"Maikede Test Product EN/ZH","quantity":12,"requirements":"R5UI acceptance sample: 200 custom jackets, navy, logo embroidery."},"access_key":"70a0bf860e44f9c4d76c2277a6f6745888847ef488f35163a6af55d89214ef1f"}
+SAVED seed.json
+EXIT=0 

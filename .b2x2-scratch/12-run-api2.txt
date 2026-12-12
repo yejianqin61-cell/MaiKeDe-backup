@@ -1,0 +1,77 @@
+﻿
+# corrected independent recheck, HEAD c743b22, server http://127.0.0.1:9300
+# started: 2026-12-01T00:43:36.7928707+08:00
+PASS H0 real Admin API sign-in (dev admin user)
+   expected: 200 + token
+   actual:   200 token=yes
+PASS P0 pilot leftovers from the earlier attempt removed
+   expected: -
+   actual:   0 products, 3 categories
+PASS C0 three sample categories created through the Admin API
+   expected: 3 ids
+   actual:   {"mixed":"pcat_01M8PNEASMQ856T140C98N44QG","strict":"pcat_01M8PNEATKE325ZWF3MFY8WFWE","plain":"pcat_01M8PNEAVCCSA4PXR7T70V9XA1"}
+PASS C1 mixed alternative rule stored verbatim
+   expected: [{"type":"OEKO-TEX","require_file":true},{"type":"CE","require_file":false}]
+   actual:   200 {"required_certifications":[{"type":"OEKO-TEX","require_file":true},{"type":"CE","require_file":false}]}
+PASS C2 strict rule (file required) stored
+   expected: [{"type":"OEKO-TEX","require_file":true}]
+   actual:   200
+FAIL A1 draft in the mixed-rule category is allowed
+   expected: 200 + draft
+   actual:   400 undefined
+FAIL A2 CE + number, no file, mixed rule -> published (the reported defect)
+   expected: 200 + published
+   actual:   404 {"type":"not_found","message":"Product with id \"undefined\" not found"}
+FAIL A3 read back: status published, certificate intact
+   expected: published + number B2X2-CE-1
+   actual:   undefined
+FAIL B1 OEKO-TEX + number, no file, same category -> rejected for the file
+   expected: 400 + publication-blocked naming certification_file_url
+   actual:   404 {"type":"not_found","message":"Product with id \"undefined\" not found"}
+FAIL B2 rejected publish left it a draft
+   expected: draft
+   actual:   undefined
+FAIL B3 number but no type -> rejected for the type only, no file complaint
+   expected: 400 naming certification_type only
+   actual:   404 type=false fileComplaint=false
+FAIL C3 published product, certification_number -> "" is rejected
+   expected: 400 + publication-blocked
+   actual:   404
+FAIL C4 certification_number -> null is rejected
+   expected: 400 + publication-blocked
+   actual:   404
+FAIL C5 the stored number is unchanged after both rejections
+   expected: B2X2-CE-1
+   actual:   undefined
+PASS D0 published product in the plain category, no certificate (precondition)
+   expected: 200 + published
+   actual:   200
+PASS D1 move into the strict rule category -> rejected
+   expected: 400 + publication-blocked
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2x2-move-no-cert\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X2 Strict Rule\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_ty
+PASS D2 the rejected move left the product only in the plain category
+   expected: ["B2X2 Plain"]
+   actual:   ["B2X2 Plain"]
+PASS D3 move into the mixed rule with OEKO-TEX but no file -> rejected
+   expected: 400 + publication-blocked
+   actual:   400
+PASS D4 that rejection also left the category link alone
+   expected: ["B2X2 Plain"]
+   actual:   ["B2X2 Plain"]
+PASS D5 move into the mixed rule holding CE + number -> allowed
+   expected: 200
+   actual:   200
+FAIL D6 moving a published product out of the rule category is allowed
+   expected: 200
+   actual:   404
+FAIL E1 native /admin/products/import accepts the file
+   expected: 202 + transaction_id
+   actual:   400 {"type":"invalid_data","message":"Row 1: Invalid value provided for \"product metadata\". Expected a valid JSON string, received \"\"\""}
+FAIL E4 control: the same import route creates the draft row
+   expected: 202 + created
+   actual:   400 {"type":"invalid_data","message":"Row 1: Invalid value provided for \"product metadata\". Expected a valid JSON string, received \"\"\""}
+SUMMARY {"total":24,"failed":12,"catId":{"mixed":"pcat_01M8PNEASMQ856T140C98N44QG","strict":"pcat_01M8PNEATKE325ZWF3MFY8WFWE","plain":"pcat_01M8PNEAVCCSA4PXR7T70V9XA1"}}
+# api exit code: 1
+## DB probe after (read-only, direct Postgres)
+# db probe exit code: 0
+# finished: 2026-12-01T00:43:46.0410532+08:00

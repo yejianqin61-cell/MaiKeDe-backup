@@ -1,0 +1,5 @@
+﻿has DROP:0
+fulfillment_set rows=0
+location_fulfillment_set rows=0
+service_zone rows=0
+stock_location rows=1

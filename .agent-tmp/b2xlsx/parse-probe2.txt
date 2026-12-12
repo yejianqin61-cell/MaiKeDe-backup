@@ -1,0 +1,50 @@
+﻿=== started 2026-11-30T19:12:59.5441179+08:00
+--- native csvtojson on .xlsx bytes vs BOM CSV (cwd=C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend) ---
+B2X_PARSE_PROBE {"xlsx":{"file":"xlsx-fresh-products.xlsx","bytes":5527,"first4BytesHex":"504b0304","looksBinaryZipXlsx":true,"parsedRows":21,"firstParsedKeys":["PK\u0003\u0004\u0014\u0000\u0000\u0000\b\u0000V∩┐╜~]F∩┐╜MH∩┐╜\u0000\u0000\u0000∩┐╜\u0000\u0000\u0000\u0010\u0000\u0000\u0000docProps/app"],"firstRowHasProductHandle":false,"error":null},"csv_utf8_bom":{"file":"xlsx-accept-products.csv","bytes":2022,"first4BytesHex":"efbbbf50","looksBinaryZipXlsx":false,"parsedRows":4,"firstParsedKeys":["∩╗┐Product Handle","Product Title","Product Description","Product Status"],"firstRowHasProductHandle":false,"error":null}}
+nodeRC=0
+--- core-flows dist layout (product utils) ---
+exists=True
+dir: dist
+file: create-default-inventory-item.d.ts
+file: create-default-inventory-item.d.ts.map
+file: create-default-inventory-item.js
+file: create-default-inventory-item.js.map
+file: csvtojson.d.ts
+file: csvtojson.d.ts.map
+file: csvtojson.js
+file: csvtojson.js.map
+file: index.d.ts
+file: index.d.ts.map
+file: index.js
+file: index.js.map
+file: jsontocsv.d.ts
+file: jsontocsv.d.ts.map
+file: jsontocsv.js
+file: jsontocsv.js.map
+--- grep xlsx / openxml in core-flows dist product ---
+--- csvtojson implementation head ---
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.convertCsvToJson = void 0;
+const json_2_csv_1 = require("json-2-csv");
+const convertCsvToJson = (data, options) => {
+    return (0, json_2_csv_1.csv2json)(data, {
+        preventCsvInjection: true,
+        delimiter: { field: detectDelimiter(data) },
+    });
+};
+exports.convertCsvToJson = convertCsvToJson;
+const delimiters = [",", ";", "|"];
+const detectDelimiter = (data) => {
+    let delimiter = ",";
+    const header = data.split("\n")[0];
+    for (const del of delimiters) {
+        if (header.split(del).length > 1) {
+            delimiter = del;
+            break;
+        }
+    }
+    return delimiter;
+};
+//# sourceMappingURL=csvtojson.js.map
+=== done ===

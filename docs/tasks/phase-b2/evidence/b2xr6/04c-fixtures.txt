@@ -1,0 +1,10 @@
+﻿# header
+Product Handle,Product Title,Product Description,Product Status,Product Metadata,Product Category 1,Product Category 2,Variant Title,Variant SKU,Variant Option 1 Name,Variant Option 1 Value,Variant Price USD
+# published row
+Product Handle,Product Title,Product Description,Product Status,Product Metadata,Product Category 1,Product Category 2,Variant Title,Variant SKU,Variant Option 1 Name,Variant Option 1 Value,Variant Price USD
+b2xr6-imp-pub,B2X Import Published,B2X import published.,published,"{""certification_type"":""OEKO-TEX"",""certification_number"":""IMP-1"",""title_en"":""B2X Import"",""title_zh"":""B2X Import ZH"",""description_en"":""B2X import"",""description_zh"":""B2X import ZH""}",{{category:B2X Import Probe}},,B2X Import Published M,B2XR6-IMPPUB-M,Size,M,10
+
+# draft row
+Product Handle,Product Title,Product Description,Product Status,Product Metadata,Product Category 1,Product Category 2,Variant Title,Variant SKU,Variant Option 1 Name,Variant Option 1 Value,Variant Price USD
+b2xr6-imp-draft,B2X Import Draft,B2X import draft.,draft,"{""certification_type"":""OEKO-TEX"",""certification_number"":""IMP-1"",""title_en"":""B2X Import"",""title_zh"":""B2X Import ZH"",""description_en"":""B2X import"",""description_zh"":""B2X import ZH""}",{{category:B2X Import Probe}},,B2X Import Draft M,B2XR6-IMPDRAFT-M,Size,M,10
+

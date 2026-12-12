@@ -1,0 +1,52 @@
+﻿=== started 2026-11-30T14:44:38.3682662+08:00
+9100 ERR: 无法连接到远程服务器
+8000 ERR: 远程服务器返回错误: (500) 内部服务器错误。
+8001 ERR: 无法连接到远程服务器
+--- backend tail ---
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @dtc/backend@0.0.1 dev
+> medusa develop
+
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Linting project...
+[32minfo[39m:    [Watcher] Using standard dev server (restart on file change)
+[32minfo[39m:    [Watcher] Watching filesystem to reload dev server on file change
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+- Creating server
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Skipping instrumentation registration. No register function found.
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\jobs. skipped.
+[32minfo[39m:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\jobs. skipped.
+[32minfo[39m:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\jobs. skipped.
+--- storefront tail ---
+
+> medusa-next@1.0.3 dev
+> next dev --turbopack -p 8000
+
+   â–² Next.js 15.3.9 (Turbopack)
+   - Local:        http://localhost:8000
+   - Network:      http://10.72.111.246:8000
+   - Environments: .env.local
+
+ âœ“ Starting...
+ âœ“ Compiled middleware in 322ms
+ âœ“ Ready in 4.3s
+ â¨¯ Error [TypeError]: fetch failed
+    at getRegionMap (.next\server\edge\chunks\[root-of-the-server]__dc15d093._.js:45:35)
+    at middleware (.next\server\edge\chunks\[root-of-the-server]__dc15d093._.js:106:29)
+    at <unknown> (.next\server\edge\chunks\_0d3699dc._.js:11027:26)
+    at <unknown> (.next\server\edge\chunks\_0d3699dc._.js:6842:655)
+    at <unknown> (.next\server\edge\chunks\_0d3699dc._.js:6842:325)
+    at async adapter (.next\server\edge\chunks\_0d3699dc._.js:6793:16)
+ â—‹ Compiling /_error ...
+ âœ“ Compiled /_error in 1289ms
+--- done ---

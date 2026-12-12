@@ -1,0 +1,86 @@
+﻿# B2/R-6 corrected recheck run 3, HEAD c743b22, server http://127.0.0.1:9300
+# started: 2026-12-01T01:05:15.0462849+08:00
+PASS H0 real Admin API sign-in (dev admin user)
+   expected: 200 + token
+   actual:   200 token=yes
+PASS P1 cleanup leaves no b2x2- product behind
+   expected: 0 products
+   actual:   0 products
+PASS P0 pilot leftovers from the earlier attempt removed
+   expected: -
+   actual:   7 products, 3 categories
+PASS C0 three sample categories created through the Admin API
+   expected: 3 ids
+   actual:   {"mixed":"pcat_01M8PPNZAN86F4T55Q3QRAX6Z0","strict":"pcat_01M8PPNZB7X61YGP25S97GWQ91","plain":"pcat_01M8PPNZBQQFEF7V9W10MYA1KX"}
+PASS C1 mixed alternative rule stored verbatim
+   expected: [{"type":"OEKO-TEX","require_file":true},{"type":"CE","require_file":false}]
+   actual:   200 {"required_certifications":[{"type":"OEKO-TEX","require_file":true},{"type":"CE","require_file":false}]}
+PASS C2 strict rule (file required) stored
+   expected: [{"type":"OEKO-TEX","require_file":true}]
+   actual:   200
+PASS A1 draft in the mixed-rule category is allowed
+   expected: 200 + draft
+   actual:   200 draft
+PASS A2 CE + number, no file, mixed rule -> published (the reported defect)
+   expected: 200 + published
+   actual:   200 published
+PASS A3 read back: status published, certificate intact
+   expected: published + number B2X2-CE-1
+   actual:   {"certification_type":"CE","certification_number":"B2X2-CE-1"}
+PASS B1 OEKO-TEX + number, no file, same category -> rejected for the file
+   expected: 400 + publication-blocked naming certification_file_url
+   actual:   400 mentions certification_file_url
+PASS B2 rejected publish left it a draft
+   expected: draft
+   actual:   draft
+PASS B3 number but no type -> rejected for the type only, no file complaint
+   expected: 400 naming certification_type only
+   actual:   400 type=true fileComplaint=false
+PASS C3 published product, certification_number -> "" is rejected
+   expected: 400 + publication-blocked
+   actual:   400
+PASS C4 certification_number -> null is rejected
+   expected: 400 + publication-blocked
+   actual:   400
+PASS C5 the stored number is unchanged after both rejections
+   expected: B2X2-CE-1
+   actual:   {"certification_type":"CE","certification_number":"B2X2-CE-1"}
+PASS D0 published product in the plain category, no certificate (precondition)
+   expected: 200 + published
+   actual:   200
+PASS D1 move into the strict rule category -> rejected
+   expected: 400 + publication-blocked
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2x2-move-no-cert\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X2 Strict Rule\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_ty
+PASS D2 the rejected move left the product only in the plain category
+   expected: ["B2X2 Plain"]
+   actual:   ["B2X2 Plain"]
+PASS D3 move into the mixed rule with OEKO-TEX but no file -> rejected
+   expected: 400 + publication-blocked
+   actual:   400
+PASS D4 that rejection also left the category link alone
+   expected: ["B2X2 Plain"]
+   actual:   ["B2X2 Plain"]
+PASS D5 move into the mixed rule holding CE + number -> allowed
+   expected: 200
+   actual:   200
+PASS D6 moving a published product out of the rule category is allowed
+   expected: 200
+   actual:   200
+PASS E1 native /admin/products/import accepts the file
+   expected: 202 + transaction_id
+   actual:   202 {"transaction_id":"auto-01M8PPP156RSW6JJKE51X6H4BH","summary":{"toCreate":1,"toUpdate":0}}
+   confirm published import: 202
+PASS E2 the published row without a certificate is not created
+   expected: 0 products
+   actual:   0 products
+PASS E3 the admin sees a failed-import notification
+   expected: notification naming b2x2-import-published.csv
+   actual:   ["Product import | Failed to import products from file b2x2-import-published.csv"]
+PASS E4 control: the same import route creates the draft row
+   expected: 1 product, status draft
+   actual:   1 products, status=draft
+SUMMARY {"total":28,"failed":0,"catId":{"mixed":"pcat_01M8PPNZAN86F4T55Q3QRAX6Z0","strict":"pcat_01M8PPNZB7X61YGP25S97GWQ91","plain":"pcat_01M8PPNZBQQFEF7V9W10MYA1KX"}}
+# api exit code: 0
+## DB probe after (read-only, direct Postgres)
+# db probe exit code: 0
+# finished: 2026-12-01T01:06:09.5624462+08:00

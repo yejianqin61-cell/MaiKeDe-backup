@@ -1,0 +1,32 @@
+﻿=== started 2026-11-30T14:52:48.9695446+08:00
+cmd=npx playwright test --grep-invert "Manual Payment" > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\playwright-final.log" 2>&1
+EXITCODE=0
+--- log ---
+
+Running 7 tests using 1 worker
+
+[evidence] categories: Workwear=pcat_01M8N8BQ1M1XGRSC5D03D368VP > Jackets=pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT; product=prod_01M8N8BQ64H0YB6T2DVE0V7FVA categories=pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT
+  ok 1 [chromium] â€º tests\catalog-b1.spec.ts:100:3 â€º B1 å•†å“ç›®å½•ï¼šç±»ç›®ã€SKU ä¸ŽåŒè¯­æè¿° â€º ç”¨ä¾‹ 1ï¼šStore API é‡Œ Workwear/Jackets çˆ¶å­å…³ç³»å¯æŸ¥ï¼Œæ ·å“å½’å±žå­ç±»ç›® (137ms)
+[evidence] sample variants: MKD-CAT-L->variant_01M8N8BQC1G9HD1BZDG9XDD29X(L), MKD-CAT-M->variant_01M8N8BQC1VZ8ZZBYGKSVQHXQ4(M)
+  ok 2 [chromium] â€º tests\catalog-b1.spec.ts:128:3 â€º B1 å•†å“ç›®å½•ï¼šç±»ç›®ã€SKU ä¸ŽåŒè¯­æè¿° â€º ç”¨ä¾‹ 1bï¼šStore API é‡Œæ ·å“åªæœ‰ MKD-CAT-M / MKD-CAT-L ä¸¤ä¸ªè§„æ ¼ (59ms)
+[evidence] added MKD-CAT-M=variant_01M8N8BQC1VZ8ZZBYGKSVQHXQ4 and MKD-CAT-L=variant_01M8N8BQC1G9HD1BZDG9XDD29X; cart variants=Variant: L | Variant: M
+  ok 3 [chromium] â€º tests\catalog-b1.spec.ts:153:3 â€º B1 å•†å“ç›®å½•ï¼šç±»ç›®ã€SKU ä¸ŽåŒè¯­æè¿° â€º ç”¨ä¾‹ 2+3ï¼šè¯¦æƒ…é¡µ en/zh æè¿°é€å­—ä¸€è‡´ï¼ŒM ä¸Ž L åˆ†åˆ«åŠ è´­ä¸”è§„æ ¼æ­£ç¡® (6.9s)
+  ok 4 [chromium] â€º tests\catalog-b1.spec.ts:232:3 â€º B1 å•†å“ç›®å½•ï¼šç±»ç›®ã€SKU ä¸ŽåŒè¯­æè¿° â€º ç”¨ä¾‹ 2bï¼šåˆ‡åˆ°ä¸­æ–‡åŽæè¿°å˜æˆã€Œè½»é‡æ ·å“å¤–å¥—ã€‚ã€ï¼Œæ ‡é¢˜ä¸å˜ (3.6s)
+  ok 5 [chromium] â€º tests\checkout-admin.spec.ts:163:1 â€º è¡¥ç¼ºéªŒè¯ï¼š/dk æ¬§æ´²åŒºè¯¦æƒ…é¡µæ˜¾ç¤º EUR ä»·æ ¼ä¸”åŠ è´­æŒ‰é’®å¯ç”¨ (3.5s)
+  ok 6 [chromium] â€º tests\home-i18n.spec.ts:23:3 â€º é¦–é¡µä¸Žè¯¦æƒ…é¡µåŒè¯­æ¸²æŸ“ â€º è‹±æ–‡é¦–é¡µå±•ç¤ºæµ‹è¯•å•†å“ï¼›åˆ‡åˆ°ä¸­æ–‡åŽ UI æ–‡æ¡ˆå˜ä¸­æ–‡ï¼›åˆ‡å›žè‹±æ–‡æ¢å¤ (3.7s)
+  ok 7 [chromium] â€º tests\home-i18n.spec.ts:48:3 â€º é¦–é¡µä¸Žè¯¦æƒ…é¡µåŒè¯­æ¸²æŸ“ â€º è¯¦æƒ…é¡µä¸­è‹±åˆ‡æ¢ï¼šè¯´æ˜Žæ–‡æ¡ˆéšè¯­è¨€å˜åŒ–ï¼Œå•†å“æ ‡é¢˜ä¸å˜ (2.6s)
+
+  7 passed (21.7s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m
+--- evidence ---
+b1-01-detail-en-m.png 183584 14:52:54
+b1-02-cart-m.png 48185 14:52:56
+b1-03-detail-en-l.png 183540 14:52:58
+b1-04-cart-m-l.png 54591 14:52:59
+b1-05-detail-zh.png 186694 14:53:02
+b1-06-order-confirmed.png 73872 14:52:21
+--- done ---

@@ -1,0 +1,9 @@
+.gitignore
+package-lock.json
+package.json
+playwright.config.ts
+README.md
+tests/checkout-admin.spec.ts
+tests/home-i18n.spec.ts
+tests/support/env.ts
+tsconfig.json

@@ -1,0 +1,14 @@
+/store/product-reviews => 400
+/store/reviews => 400
+/store/questions => 400
+/store/products/prod_x/reviews => 400
+/admin/product-reviews => 404
+/admin/reviews => 404
+/admin/questions => 404
+--- modules dir listing (backend src/modules) ---
+inquiry
+paypal
+--- latest commits ---
+bdee22a docs: record R-5 continuous browser acceptance
+857ff17 docs: record R-5 continuous browser retry
+2a734c5 test(phase-b2): record interrupted R-5 continuous browser check

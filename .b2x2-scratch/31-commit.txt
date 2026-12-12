@@ -1,0 +1,102 @@
+﻿# started: 2026-12-01T01:13:01.0502376+08:00
+HEAD before: c743b22
+branch: main
+## status before
+ M docs/tasks/phase-b2/certification-publish-gate.md
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2r6r/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? docs/tasks/phase-b2/r6-recheck-2026-12-01.md
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+git.exe : warning: in the working copy of 'docs/tasks/phase-b2/certification-publish-gate.md', LF will be replaced by C
+RLF the next time Git touches it
+At C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch\31-commit.ps1:11 char:1
++ & git add -- 'docs/tasks/phase-b2/evidence/b2r6r' 'docs/tasks/phase-b ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.json', LF will be replaced by 
+CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r6r/03-db-after.json', LF will be replaced by CRLF the 
+next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.json', LF will be replaced by
+ CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2.mjs', LF will be replaced by CRLF
+ the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r6r/scripts/cleanup.ts', LF will be replaced by CRLF th
+e next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r6r/scripts/db-probe.ts', LF will be replaced by CRLF t
+he next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/r6-recheck-2026-12-01.md', LF will be replaced by CRLF the next ti
+me Git touches it
+git add exit=0
+## staged
+M	docs/tasks/phase-b2/certification-publish-gate.md
+A	docs/tasks/phase-b2/evidence/b2r6r/00-ports.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/01-test-harness-check.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.json
+A	docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/03-db-after.json
+A	docs/tasks/phase-b2/evidence/b2r6r/03-db-after.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/04-cleanup-and-ports.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/04-db-cleanup-log.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.json
+A	docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.txt
+A	docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2.mjs
+A	docs/tasks/phase-b2/evidence/b2r6r/scripts/cleanup.ts
+A	docs/tasks/phase-b2/evidence/b2r6r/scripts/db-probe.ts
+A	docs/tasks/phase-b2/r6-recheck-2026-12-01.md
+## staged contains password?
+secret grep exit=0
+[main e8771df] docs(phase-b2): record R-6 recheck with import metadata format evidence
+ 15 files changed, 1647 insertions(+), 2 deletions(-)
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/00-ports.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/01-test-harness-check.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/02-admin-api-recheck.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/03-db-after.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/03-db-after.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/04-cleanup-and-ports.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/04-db-cleanup-log.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2-run.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/b2x2-api2.mjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/cleanup.ts
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6r/scripts/db-probe.ts
+ create mode 100644 docs/tasks/phase-b2/r6-recheck-2026-12-01.md
+commit exit=0
+## HEAD after
+e8771df Ye Jianqin <yejianqin61@gmail.com>
+docs(phase-b2): record R-6 recheck with import metadata format evidence
+## status after
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+# finished: 2026-12-01T01:13:01.5676030+08:00

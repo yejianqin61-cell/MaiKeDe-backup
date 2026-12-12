@@ -1,0 +1,23 @@
+﻿=== started 2026-11-30T19:17:05.9657678+08:00
+probeRC=0
+roundtripRC=0
+wrote 01-repo-state.txt
+wrote 04-native-parser-probe.txt
+wrote 05-roundtrip-check.txt
+copied tools
+\docs\tasks\phase-b2\evidence\b2x\01-repo-state.txt  2492
+\docs\tasks\phase-b2\evidence\b2x\02-csv-independent-runs.txt  4832
+\docs\tasks\phase-b2\evidence\b2x\02b-exit-codes.txt  395
+\docs\tasks\phase-b2\evidence\b2x\03-xlsx-direct-run.txt  1076
+\docs\tasks\phase-b2\evidence\b2x\04-native-parser-probe.txt  1396
+\docs\tasks\phase-b2\evidence\b2x\05-roundtrip-check.txt  1422
+\docs\tasks\phase-b2\evidence\b2x\05b-export-from-csv.csv  2934
+\docs\tasks\phase-b2\evidence\b2x\06-db-final.txt  1444
+\docs\tasks\phase-b2\evidence\b2x\06b-db-final.json  4243
+\docs\tasks\phase-b2\evidence\b2x\fixtures\b2x-fresh.converted.csv  2067
+\docs\tasks\phase-b2\evidence\b2x\fixtures\b2x-fresh.xlsx  5527
+\docs\tasks\phase-b2\evidence\b2x\fixtures\b2x-kite-lantern.csv  2022
+\docs\tasks\phase-b2\evidence\b2x\tools\check-b2x-db.ts  2850
+\docs\tasks\phase-b2\evidence\b2x\tools\check-roundtrip.cjs  2893
+\docs\tasks\phase-b2\evidence\b2x\tools\parse-probe.cjs  1507
+=== done ===

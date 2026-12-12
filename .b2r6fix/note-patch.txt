@@ -1,0 +1,4 @@
+/**
+ * Patch helper: the D5 assertion compares against the uploaded file name.
+ * Kept for the record; not imported by anything.
+ */

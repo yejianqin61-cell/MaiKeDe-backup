@@ -1,0 +1,195 @@
+﻿=== started 2026-11-30T14:47:18.2471690+08:00
+keyLength=67 prefix=pk_65e
+--- products?handle=maikede-catalog-sample ---
+{
+    "id":  "prod_01M8N8BQ64H0YB6T2DVE0V7FVA",
+    "title":  "Maikede Catalog Sample Jacket",
+    "subtitle":  null,
+    "description":  "Lightweight sample jacket.",
+    "handle":  "maikede-catalog-sample",
+    "is_giftcard":  false,
+    "discountable":  true,
+    "thumbnail":  null,
+    "collection_id":  null,
+    "type_id":  null,
+    "weight":  null,
+    "length":  null,
+    "height":  null,
+    "width":  null,
+    "hs_code":  null,
+    "origin_country":  null,
+    "mid_code":  null,
+    "material":  null,
+    "created_at":  "2026-11-30T03:35:45.609Z",
+    "updated_at":  "2026-11-30T03:35:45.609Z",
+    "type":  null,
+    "collection":  null,
+    "options":  [
+                    {
+                        "id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                        "title":  "Size",
+                        "is_exclusive":  true,
+                        "metadata":  null,
+                        "created_at":  "2026-11-30T03:35:45.610Z",
+                        "updated_at":  "2026-11-30T03:35:45.610Z",
+                        "deleted_at":  null,
+                        "values":  [
+                                       {
+                                           "id":  "optval_01M8N8BQ69ZSS5PHPSTKACZA5F",
+                                           "value":  "L",
+                                           "rank":  null,
+                                           "metadata":  null,
+                                           "option_id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                                           "created_at":  "2026-11-30T03:35:45.610Z",
+                                           "updated_at":  "2026-11-30T03:35:45.610Z",
+                                           "deleted_at":  null
+                                       },
+                                       {
+                                           "id":  "optval_01M8N8BQ6917MMCWY4C1R1SKS1",
+                                           "value":  "M",
+                                           "rank":  null,
+                                           "metadata":  null,
+                                           "option_id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                                           "created_at":  "2026-11-30T03:35:45.610Z",
+                                           "updated_at":  "2026-11-30T03:35:45.610Z",
+                                           "deleted_at":  null
+                                       }
+                                   ]
+                    }
+                ],
+    "tags":  [
+
+             ],
+    "images":  [
+
+               ],
+    "variants":  [
+                     {
+                         "id":  "variant_01M8N8BQC1G9HD1BZDG9XDD29X",
+                         "title":  "L",
+                         "sku":  "MKD-CAT-L",
+                         "barcode":  null,
+                         "ean":  null,
+                         "upc":  null,
+                         "allow_backorder":  false,
+                         "manage_inventory":  true,
+                         "hs_code":  null,
+                         "origin_country":  null,
+                         "mid_code":  null,
+                         "material":  null,
+                         "weight":  null,
+                         "length":  null,
+                         "height":  null,
+                         "width":  null,
+                         "metadata":  null,
+                         "variant_rank":  0,
+                         "thumbnail":  null,
+                         "product_id":  "prod_01M8N8BQ64H0YB6T2DVE0V7FVA",
+                         "created_at":  "2026-11-30T03:35:45.794Z",
+                         "updated_at":  "2026-11-30T03:35:45.794Z",
+                         "deleted_at":  null,
+                         "options":  [
+                                         {
+                                             "id":  "optval_01M8N8BQ69ZSS5PHPSTKACZA5F",
+                                             "value":  "L",
+                                             "rank":  null,
+                                             "metadata":  null,
+                                             "option_id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                                             "option":  {
+                                                            "id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                                                            "title":  "Size",
+                                                            "is_exclusive":  true,
+                                                            "metadata":  null,
+                                                            "created_at":  "2026-11-30T03:35:45.610Z",
+                                                            "updated_at":  "2026-11-30T03:35:45.610Z",
+                                                            "deleted_at":  null
+                                                        },
+                                             "created_at":  "2026-11-30T03:35:45.610Z",
+                                             "updated_at":  "2026-11-30T03:35:45.610Z",
+                                             "deleted_at":  null
+                                         }
+                                     ]
+                     },
+                     {
+                         "id":  "variant_01M8N8BQC1VZ8ZZBYGKSVQHXQ4",
+                         "title":  "M",
+                         "sku":  "MKD-CAT-M",
+                         "barcode":  null,
+                         "ean":  null,
+                         "upc":  null,
+                         "allow_backorder":  false,
+                         "manage_inventory":  true,
+                         "hs_code":  null,
+                         "origin_country":  null,
+                         "mid_code":  null,
+                         "material":  null,
+                         "weight":  null,
+                         "length":  null,
+                         "height":  null,
+                         "width":  null,
+                         "metadata":  null,
+                         "variant_rank":  0,
+                         "thumbnail":  null,
+                         "product_id":  "prod_01M8N8BQ64H0YB6T2DVE0V7FVA",
+                         "created_at":  "2026-11-30T03:35:45.793Z",
+                         "updated_at":  "2026-11-30T03:35:45.793Z",
+                         "deleted_at":  null,
+                         "options":  [
+                                         {
+                                             "id":  "optval_01M8N8BQ6917MMCWY4C1R1SKS1",
+                                             "value":  "M",
+                                             "rank":  null,
+                                             "metadata":  null,
+                                             "option_id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                                             "option":  {
+                                                            "id":  "opt_01M8N8BQ65CDBR3G8Y0TSTF8H9",
+                                                            "title":  "Size",
+                                                            "is_exclusive":  true,
+                                                            "metadata":  null,
+                                                            "created_at":  "2026-11-30T03:35:45.610Z",
+                                                            "updated_at":  "2026-11-30T03:35:45.610Z",
+                                                            "deleted_at":  null
+                                                        },
+                                             "created_at":  "2026-11-30T03:35:45.610Z",
+                                             "updated_at":  "2026-11-30T03:35:45.610Z",
+                                             "deleted_at":  null
+                                         }
+                                     ]
+                     }
+                 ],
+    "categories":  [
+                       {
+                           "id":  "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+                           "name":  "Jackets",
+                           "description":  "",
+                           "handle":  "jackets",
+                           "mpath":  "pcat_01M8N8BQ1M1XGRSC5D03D368VP.pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+                           "is_active":  true,
+                           "is_internal":  false,
+                           "rank":  0,
+                           "external_id":  null,
+                           "metadata":  null,
+                           "parent_category_id":  "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+                           "parent_category":  {
+                                                   "id":  "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+                                               },
+                           "created_at":  "2026-11-30T03:35:45.553Z",
+                           "updated_at":  "2026-11-30T03:35:45.553Z",
+                           "deleted_at":  null
+                       }
+                   ]
+}
+--- categories ---
+{
+    "id":  "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+    "name":  "Workwear",
+    "handle":  "workwear",
+    "parent_category_id":  null
+}
+{
+    "id":  "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+    "name":  "Jackets",
+    "handle":  "jackets",
+    "parent_category_id":  "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+}
+--- done ---

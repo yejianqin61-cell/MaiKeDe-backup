@@ -1,0 +1,8 @@
+﻿=== started 2026-11-30T14:46:56.0883851+08:00
+--- dsh smoke: list files in maikede-e2e/tests ---
+cmd=dsh --profile headless --permission-mode workspace-write --approval-policy never "List the files in C:\Users\USER\Desktop\MaikeDe\maikede-e2e\tests and print their names, then stop." > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\dsh-smoke.log" 2>&1
+dsh exited rc=1
+--- log ---
+
+dsh: MISSING_CREDENTIAL: llm-deepseek: no API key for provider route "deepseek-official"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment
+--- done ---

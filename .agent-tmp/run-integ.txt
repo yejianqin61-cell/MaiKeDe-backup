@@ -1,0 +1,71 @@
+﻿=== started 2026-11-30T14:50:02.5466996+08:00
+cmd=npm run test:integration:http > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\integ.log" 2>&1
+EXITCODE=0
+--- integ log tail 60 ---
+{"level":"info","message":"No link to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\cloud\\.medusa\\server\\src\\links. skipped.","timestamp":"2026-11-30 14:50:49"}
+{"level":"info","message":"No link to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\draft-order\\.medusa\\server\\src\\links. skipped.","timestamp":"2026-11-30 14:50:49"}
+{"level":"info","message":"No workflow to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\draft-order\\.medusa\\server\\src\\workflows. skipped.","timestamp":"2026-11-30 14:50:50"}
+{"level":"info","message":"No subscriber to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\cloud\\.medusa\\server\\src\\subscribers. skipped.","timestamp":"2026-11-30 14:50:50"}
+{"level":"info","message":"No subscriber to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\draft-order\\.medusa\\server\\src\\subscribers. skipped.","timestamp":"2026-11-30 14:50:50"}
+{"level":"info","message":"No job to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\medusa\\dist\\jobs. skipped.","timestamp":"2026-11-30 14:50:50"}
+{"level":"info","message":"No job to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\cloud\\.medusa\\server\\src\\jobs. skipped.","timestamp":"2026-11-30 14:50:50"}
+{"level":"info","message":"No job to load from C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\draft-order\\.medusa\\server\\src\\jobs. skipped.","timestamp":"2026-11-30 14:50:50"}
+{"level":"info","message":"[Search] Seeding 1 index(es): product (schema_changed)","timestamp":"2026-11-30 14:50:52"}
+{"level":"info","message":"[Search] Seeding \"product\" (schema_changed) into \"product_v1\"","timestamp":"2026-11-30 14:50:52"}
+{"level":"info","message":"[Search] Caught up \"product\": 0 documents synced since 2026-11-30T06:50:52.341Z","timestamp":"2026-11-30 14:50:53"}
+{"level":"info","message":"[Search] Making \"product\" version 1 active","timestamp":"2026-11-30 14:50:53"}
+{"level":"info","message":"[Search] Seeded \"product\": 0 documents in 0s","timestamp":"2026-11-30 14:50:53"}
+{"level":"info","message":"Processing product-variant.created which has 1 subscribers","timestamp":"2026-11-30 14:50:53"}
+{"level":"info","message":"Processing product.created which has 1 subscribers","timestamp":"2026-11-30 14:50:53"}
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+  console.log
+    [33mConnection Error: Connection ended unexpectedly[39m
+
+      at Logger._log (../../node_modules/knex/lib/logger.js:42:13)
+
+PASS integration-tests/http/store-cart-checkout.spec.ts (41.054 s)
+    Store API cart to order (Phase A)
+      âˆš walks cart -> line item -> payment session -> complete order (4059 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+Snapshots:   0 total
+Time:        42.294 s, estimated 56 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+--- image sizes ---
+b1-01-detail-en-m.png 1280x2587
+b1-02-cart-m.png 1280x1149
+b1-03-detail-en-l.png 1280x2587
+b1-04-cart-m-l.png 1280x1258
+b1-05-detail-zh.png 1280x2645
+--- done ---

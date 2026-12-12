@@ -1,0 +1,59 @@
+patch exit=0
+{
+  "bytes": 15908,
+  "patched": true,
+  "tail": "、`-berth-shirt`、`-dock-vest`、`-crlf-coat`、`-lantern-pant`、`b2-template-recheck-a`、`b2-template-recheck-b`），可按 handle 用 `deleteProductsWorkflow` 清理；未删除是因为它们是本次数据核对的证据。其中 `-crlf-coat` 的币种是缺陷证据，清理前请保留。\n\n### 复现命令\n\n```powershell\n# 全部判据（需要能连本地开发库）\npowershell -ExecutionPolicy Bypass -File C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\02-run-all.ps1\nnode C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\03-check-exports.cjs\n```\n\n脚本与样例副本已随证据提交：`evidence/b2xc/tools/`、`evidence/b2xc/fixtures/`。\n"
+}
+
+add exit=0
+amend exit=0
+[main ee40f14] test(catalog): recheck B2 Excel import on 775c759 and sign off
+ Date: Mon Nov 30 19:50:19 2026 +0800
+ 37 files changed, 3543 insertions(+), 1 deletion(-)
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/01-run-log.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/02-export-check.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/03-repro-commands.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/final-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r1-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r2-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r4-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r5-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r7a-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/r7b-db.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/db/s0-baseline.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-a.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2-attribute-template-b.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf-lf.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-crlf.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-multiline.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-no-handle.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-own.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/b2xc-reordered.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/fixtures/build.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r1-decoded.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r1-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r2-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r3-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r4-decoded.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r4-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r5-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r7a-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r7b-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r8-decoded.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/r8-export.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/01-build-own-xlsx.cjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/02-run-all.ps1
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/03-check-exports.cjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/appendix.md
+ create mode 100644 docs/tasks/phase-b2/evidence/b2xc/tools/readback.ts
+ee40f148b11998004f1b5ecf114b526d9255d895 test(catalog): recheck B2 Excel import on 775c759 and sign off
+ee40f148b11998004f1b5ecf114b526d9255d895
+
+ docs/tasks/phase-b2/evidence/b2xc/01-run-log.txt   |  107 ++
+?? .agent-tmp/
+?? .b2xlsx-recheck/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+DONE

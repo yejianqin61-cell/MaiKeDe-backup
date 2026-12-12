@@ -1,0 +1,3 @@
+TOTAL 1
+{"id":"01M8QPPQJW56CRAS482ZS96JGV","status":"quoted","product_id":"prod_01M8KSPGF34MG6F5T2CB18NH4X","product_title":"Maikede Test Product EN/ZH","customer_name":"R5UI Acceptance","email":"r5ui.accept@example.invalid","quantity":12,"quote_amount":12000,"quote_currency":"USD","quote_note":"R5UI sample quote note.","hash_len":64,"created_at":"2026-12-01T02:24:55.388Z"}
+EXIT=0 

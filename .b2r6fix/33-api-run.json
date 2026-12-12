@@ -1,0 +1,209 @@
+{
+  "tag": "fix3",
+  "base": "http://127.0.0.1:9100",
+  "ranAt": "2026-11-30T16:17:17.091Z",
+  "swept": {
+    "products": [],
+    "categories": []
+  },
+  "before": {
+    "products": 39,
+    "variants": 81,
+    "categories": 18
+  },
+  "beforeCleanup": {
+    "products": 48,
+    "variants": 90,
+    "categories": 21
+  },
+  "after": {
+    "products": 39,
+    "variants": 81,
+    "categories": 18
+  },
+  "categoryTables": [
+    "product_category",
+    "product_category_product"
+  ],
+  "leftovers": {
+    "products": [
+      "b2r6fix-imp-plain-fix3",
+      "b2r6fix-imp-draft-fix3",
+      "b2r6fix-alt-ce-fix2",
+      "b2r6fix-strict-ce-fix2",
+      "b2r6fix-cert-fix2",
+      "b2r6fix-alt-notype-fix3",
+      "b2r6fix-strict-ce-fix3",
+      "b2r6fix-move-fix3",
+      "b2r6fix-alt-oeko-nofile-fix2",
+      "b2r6fix-imp-draft-fix2",
+      "b2r6fix-cert-fix3",
+      "b2r6fix-move-draft-fix3",
+      "b2r6fix-alt-ce-fix1",
+      "b2r6fix-alt-oeko-nofile-fix1",
+      "b2r6fix-alt-notype-fix1",
+      "b2r6fix-strict-ce-fix1",
+      "b2r6fix-cert-fix1",
+      "b2r6fix-move-fix1",
+      "b2r6fix-alt-ce-fix3",
+      "b2r6fix-alt-notype-fix2",
+      "b2r6fix-move-fix2",
+      "b2r6fix-alt-oeko-nofile-fix3",
+      "b2r6fix-move-draft-fix2",
+      "b2r6fix-imp-plain-fix2"
+    ],
+    "categories": [
+      "B2R6FIX Alt fix3",
+      "B2R6FIX Strict fix3",
+      "B2R6FIX Plain fix1",
+      "B2R6FIX Alt fix1",
+      "B2R6FIX Strict fix1",
+      "B2R6FIX Plain fix3",
+      "B2R6FIX Plain fix2",
+      "B2R6FIX Alt fix2",
+      "B2R6FIX Strict fix2"
+    ]
+  },
+  "total": 23,
+  "failed": 0,
+  "results": [
+    {
+      "label": "H the backend answers /health",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "label": "L dev admin signs in over the real Admin API",
+      "ok": true,
+      "expected": "token",
+      "actual": 200
+    },
+    {
+      "label": "A0 the mixed rule really is stored on the category",
+      "ok": true,
+      "expected": "OEKO-TEX(file) or CE(no file)",
+      "actual": "{\"required_certifications\":[{\"type\":\"OEKO-TEX\",\"require_file\":true},{\"type\":\"CE\",\"require_file\":false}]}"
+    },
+    {
+      "label": "A1 CE + number, no file, publishes under [OEKO-TEX(file) | CE(no file)]",
+      "ok": true,
+      "expected": "200 + status=published",
+      "actual": "200 status=published "
+    },
+    {
+      "label": "A2 OEKO-TEX + number without the file is still blocked by the same mixed rule",
+      "ok": true,
+      "expected": "400 + certification_file_url + status=draft",
+      "actual": "400 status=draft"
+    },
+    {
+      "label": "A3 an unmatched certificate reports the type but not the file",
+      "ok": true,
+      "expected": "400 mentioning certification_type only",
+      "actual": "400 [publication-blocked] 商品 \"b2r6fix-alt-notype-fix3\" 无法上架：类目 \"B2R6FIX Alt fix3\" 要求认证 \"OEKO-TEX / CE\"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"b2r6fix-alt-notype-fix3\": "
+    },
+    {
+      "label": "A4 CE cannot satisfy a category that only requires OEKO-TEX",
+      "ok": true,
+      "expected": "400 mentioning certification_type",
+      "actual": "400"
+    },
+    {
+      "label": "B1 a complete certificate still publishes",
+      "ok": true,
+      "expected": "200 + status=published",
+      "actual": "200 status=published"
+    },
+    {
+      "label": "B2 blanking certification_number on a published product is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 [publication-blocked] 商品 \"b2r6fix-cert-fix3\" 无法上架：类目 \"B2R6FIX Strict fix3\" 要求认证 \"OEKO-TEX\"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for p"
+    },
+    {
+      "label": "B2b the rejected blank leaves the stored number intact",
+      "ok": true,
+      "expected": "metadata.certification_number=\"B2R6FIX-9\"",
+      "actual": "{\"certification_type\":\"OEKO-TEX\",\"certification_number\":\"B2R6FIX-9\",\"certification_file_url\":\"https://example.invalid/b2r6fix.pdf\"}"
+    },
+    {
+      "label": "B3 an update that omits the key merges and keeps the number",
+      "ok": true,
+      "expected": "200 + number kept",
+      "actual": "200 {\"certification_type\":\"OEKO-TEX\",\"certification_issuer\":\"SGS\",\"certification_number\":\"B2R6FIX-9\",\"certification_file_url\":\"https://example.invalid/b2r6fix.pdf\"}"
+    },
+    {
+      "label": "B4 an explicit null is rejected or leaves the stored number",
+      "ok": true,
+      "expected": "400, or number kept",
+      "actual": "400 {\"certification_type\":\"OEKO-TEX\",\"certification_issuer\":\"SGS\",\"certification_number\":\"B2R6FIX-9\",\"certification_file_url\":\"https://example.invalid/b2r6fix.pdf\"}"
+    },
+    {
+      "label": "C0 precondition: published product in a plain category",
+      "ok": true,
+      "expected": "200 + status=published",
+      "actual": "200"
+    },
+    {
+      "label": "C1 the rejected move returns 400 with the gate message",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400"
+    },
+    {
+      "label": "C2 the category link really rolls back (direct DB read)",
+      "ok": true,
+      "expected": "[\"B2R6FIX Plain fix3\"]",
+      "actual": "[\"B2R6FIX Plain fix3\"]"
+    },
+    {
+      "label": "C3 a second rejected move also leaves the link unchanged",
+      "ok": true,
+      "expected": "400 + [\"B2R6FIX Plain fix3\"]",
+      "actual": "400 [\"B2R6FIX Plain fix3\"]"
+    },
+    {
+      "label": "C4 filling the certificate lets the same move through",
+      "ok": true,
+      "expected": "200 + [\"B2R6FIX Strict fix3\"]",
+      "actual": "200 [\"B2R6FIX Strict fix3\"]"
+    },
+    {
+      "label": "C5 a draft may be filed into the restricted category",
+      "ok": true,
+      "expected": "200 + [\"B2R6FIX Strict fix3\"]",
+      "actual": "200 [\"B2R6FIX Strict fix3\"]"
+    },
+    {
+      "label": "D1 native import of a published row into a restricted category is accepted for processing",
+      "ok": true,
+      "expected": "202 + toCreate 1",
+      "actual": "{\"step\":\"start\",\"status\":202,\"body\":{\"transaction_id\":\"auto-01M8PKXAFCHFDRF2FRKYXS52RA\",\"summary\":{\"toCreate\":1,\"toUpdate\":0}}}"
+    },
+    {
+      "label": "D2 that product is not created (gate blocked the import)",
+      "ok": true,
+      "expected": "no row",
+      "actual": "no row"
+    },
+    {
+      "label": "D3 the same import as a draft row is created",
+      "ok": true,
+      "expected": "202 + created with status=draft",
+      "actual": "202 status=draft"
+    },
+    {
+      "label": "D4 the same published row imports fine in a plain category (control)",
+      "ok": true,
+      "expected": "202 + created with status=published",
+      "actual": "202 status=published"
+    },
+    {
+      "label": "D5 the blocked import leaves a failed-import notification",
+      "ok": true,
+      "expected": "notification naming the blocked file",
+      "actual": "[\"Product import of file b2r6fix-imp-plain.csv completed successfully!\",\"Product import of file b2r6fix-imp-draft.csv completed successfully!\",\"Failed to import products from file b2r6fix-imp-published.csv\",\"Product import of file b2r6fix-imp-plain.csv completed successfully!\",\"Product import of file b2r6fix-imp-draft.csv completed successfully!\",\"Failed to import products from file b2r6fix-imp-published.csv\"]"
+    }
+  ]
+}

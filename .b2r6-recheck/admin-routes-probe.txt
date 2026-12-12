@@ -1,0 +1,41 @@
+﻿=== import route dir ===
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\route.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\route.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\route.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\route.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]\confirm
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]\confirm\route.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]\confirm\route.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]\confirm\route.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]\confirm\route.js.map
+
+=== import route contents ===
+----- C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\route.js -----
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.POST = void 0;
+const utils_1 = require("@medusajs/framework/utils");
+const core_flows_1 = require("@medusajs/core-flows");
+/**
+ * @deprecated use `POST /admin/products/imports` instead.
+ */
+const POST = async (req, res) => {
+    const input = req.file;
+    if (!input) {
+        throw new utils_1.MedusaError(utils_1.MedusaError.Types.INVALID_DATA, "No file was uploaded for importing");
+    }
+    const { result, transaction } = await (0, core_flows_1.importProductsWorkflow)(req.scope).run({
+        input: {
+            filename: input.originalname,
+            fileContent: input.buffer.toString("utf-8"),
+            to: req.auth_context.actor_id,
+        },
+    });
+    res
+        .status(202)
+        .json({ transaction_id: transaction.transactionId, summary: result });
+};
+exports.POST = POST;
+//# sourceMappingURL=route.js.map
+----- C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\api\admin\products\import\[transaction_id]\confirm\route.js -----

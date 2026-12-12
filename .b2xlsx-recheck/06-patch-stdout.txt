@@ -1,0 +1,5 @@
+{
+  "bytes": 15908,
+  "patched": true,
+  "tail": "、`-berth-shirt`、`-dock-vest`、`-crlf-coat`、`-lantern-pant`、`b2-template-recheck-a`、`b2-template-recheck-b`），可按 handle 用 `deleteProductsWorkflow` 清理；未删除是因为它们是本次数据核对的证据。其中 `-crlf-coat` 的币种是缺陷证据，清理前请保留。\n\n### 复现命令\n\n```powershell\n# 全部判据（需要能连本地开发库）\npowershell -ExecutionPolicy Bypass -File C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\02-run-all.ps1\nnode C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\03-check-exports.cjs\n```\n\n脚本与样例副本已随证据提交：`evidence/b2xc/tools/`、`evidence/b2xc/fixtures/`。\n"
+}

@@ -1,0 +1,5 @@
+﻿tcp55435=True
+tcp5432=True
+url-port=55435 pwlen-env=6
+env-pw-equals-medusa=True
+done

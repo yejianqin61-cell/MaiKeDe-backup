@@ -1,0 +1,122 @@
+﻿=== git log ===
+bdee22a docs: record R-5 continuous browser acceptance
+857ff17 docs: record R-5 continuous browser retry
+2a734c5 test(phase-b2): record interrupted R-5 continuous browser check
+d8b1164 fix(phase-b2): expose backend URL to storefront browser
+4b0f812 feat(phase-b2): add custom inquiry storefront and admin pages
+1bc6d0e docs(phase-b2): record R-5 recheck against the running dev backend
+02d7aa1 feat(phase-b2): add secure custom inquiry backend flow
+727e21d test(phase-b2): commit the corrected R-6 recheck harness
+aa11377 docs(phase-b2): record R-6 recheck with import metadata format evidence
+c743b22 fix(catalog): decide the certificate file by the matched certification alternative
+9768646 feat(catalog): block publishing products that miss required certifications
+42d23a4 fix(catalog): normalize CSV row endings before Medusa import
+
+=== status (short) ===
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r5ui-accept/
+?? .b2r5ui-scratch/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2r4/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? docs/tasks/phase-b2/r4-reviews-acceptance-plan.md
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r5-scratch/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+
+=== R-4 / review / question code hits ===
+
+=== plan.md R-4 section ===
+df`）
+与 ADR-0001（`docs/decisions/0001-tech-stack.md`）
+
+## 1. 需求清单
+
+- **R-1 多商家数据骨架** — 方案书 §03
+- **R-2 国际站顾客端骨架（中英双语、电脑+手机）** — 方案书 §04、§05.1
+- **R-3 商品与类目（多级类目、SKU、多图/视频、双语描述、批量导入导出）** — 方案书 §5.1
+- **R-4 评价与问答** — 方案书 §5.1
+- **R-5 定制询价** — 方案书 §5.1
+- **R-6 认证信息字段与必填认证** — 方案书 §5.1、§07
+- **R-7 订单全流程（下单/支付/发货/签收/完成、超时取消、自动拆单骨架）** — 方案书 §5.2
+- **R-8 运费与销售税模板** — 方案书 §5.2
+- **R-9 售后（退款/退货退款/换货）** — 方案书 §5.2
+- **R-10 销售报表** — 方案书 §5.2
+- **R-11 会员账号与注册资料字段** — 方案书 §5.3
+- **R-12 用户画像自动打标签** — 方案书 §5.3
+- **R-13 按画像推荐与定制化服务入口** — 方案书 §5.3
+- **R-14 站内运营位（Banner/推荐位/专题页）** — 方案书 §5.4
+- **R-15 基础优惠券** — 方案书 §5.6
+- **R-16 支付中心（PayPal、信用卡、Apple Pay，统一封装）** — 方案书 §06
+- **R-17 商家后台（一期由自营团队使用）** — 方案书 §04
+- **R-18 平台管理后台** — 方案书 §04
+- **R-19 国际站部署与安全基线（HTTPS、CDN、备份、首屏≤3秒）** — 方案书 §08
+
+## 2. 逐条方案
+
+### R-1 多商家数据骨架
+
+- **方案**：采用 Medusa（ADR-0001），商品、订单、客户等核心模型自带 seller/region 字段。
+- **涉及**：Medusa 后端核心模块。
+- **验证点**：Medusa 管理后台 API。
+- **验收**：[ ] 商品记录带商家字段　[ ] 订单记录带商家字段
+- **难点**：Medusa 原生模型里"商家"概念弱，需确认用 region 还是自定义字段承载。
+
+### R-2 国际站顾客端骨架
+
+- **方案**：基于 Medusa 官方 Next.js Storefront 模板二次开发，先接通首页、商品详情、购物
+  车、结算四个页面。
+- **涉及**：Next.js storefront。
+- **验证点**：浏览器端到端访问。
+- **验收**：[ ] 首页能看到商品　[ ] 商品详情页中英文可切换　[ ] 手机端布局不错位
+- **难点**：中英双语切换方案选型（i18n 路由 vs 语言开关）。
+
+### R-3 商品与类目
+
+- **方案**：用 Medusa 的 Product/Category/Collection 模型，扩展双语字段与认证字段。
+- **涉及**：Medusa 后端模型与管理后台表单。
+- **验证点**：管理后台商品编辑页。
+- **验收**：[ ] 多级类目可建　[ ] 一个商品可配多规格 SKU　[ ] Excel 批量导入成功
+- **难点**：批量导入导出模板需覆盖双语与认证字段，确认用 Medusa 自带导入还是自写。
+
+### R-4 评价与问答
+
+- **方案**：Medusa 无原生评价模块，需新增一个评价/问答的扩展模块。
+- **涉及**：Medusa 自定义模块、Next.js 商品详情页。
+- **验证点**：商品详情页评价区。
+- **验收**：[ ] 已购用户可提交评价　[ ] 评价带图　[ ] 差评触发预警标记
+- **难点**：评价模块是本项目里第一个完全自研的部分，优先在骨架阶段验证可行性。
+
+### R-5 定制询价
+
+- **方案**：新增询价表单与询价工单，提交后进商家后台的询价列表。
+- **涉及**：Next.js 表单、Medusa 自定义工单模块。
+- **验证点**：商家后台询价列表。
+- **验收**：[ ] 顾客提交询价成功　[ ] 商家后台能看到并回复报价
+- **难点**：询价与正式下单是两条独立路径，避免和购物车逻辑混在一起。
+
+### R-6 认证信息字段与必填认证
+
+- **方案**：商品模型加认证字段（证书编号、上传件），类目可配置"必填认证"规则，校验放
+  在上架校验里。
+- **涉及**：Medusa 商品模型与上架校验逻辑。
+- **验证点**：管理后台类目配置页、商品上架操作。
+- **验收**：[ ] 未填必填认证的商品无法上架　[ ] 已填的可以正常上架
+- **难点**：规则是按类目配置的，需要先有类目属性模板（R-3）才能接。
+
+### R-7 订单全流程
+
+- **方案**：复用 Medusa 的 Cart/Order 状态机，加超时自动取消的定时任务。
+- **涉及**：Medusa Order 模块。
+- **验证点**：`medusa` CLI 或集成测试跑一次

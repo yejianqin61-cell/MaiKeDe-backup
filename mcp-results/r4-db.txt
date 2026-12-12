@@ -1,0 +1,4 @@
+﻿[db-url] postgres://***@127.0.0.1:55435/medusa_maikede
+[db-user] medusa
+[r4-tables] 
+[inquiry-tables] inquiry;

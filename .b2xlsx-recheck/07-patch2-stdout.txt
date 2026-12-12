@@ -1,0 +1,11 @@
+{
+  "bytes": 16182,
+  "changed": [
+    "| `fixtures/b2xc-own.xlsx` |",
+    "| `fixtures/b2xc-reordered.xlsx` |",
+    "| `fixtures/b2xc-multiline.xlsx` |",
+    "| `fixtures/b2xc-no-handle.xlsx` |",
+    "| `fixtures/b2xc-crlf.csv` |",
+    "temp dir bullet"
+  ]
+}

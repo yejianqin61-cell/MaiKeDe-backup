@@ -1,0 +1,30 @@
+﻿exists[r4-fresh.txt]=True
+exists[r4-server.pid]=True
+exists[r4-db-create.log]=True
+exists[r4-server-err.log]=True
+node pid=25412 start=12/01/2026 16:29:21
+node pid=25904 start=12/01/2026 17:15:04
+node pid=28332 start=12/01/2026 16:28:54
+node pid=29620 start=12/01/2026 17:06:12
+node pid=32836 start=12/01/2026 17:15:05
+node pid=33088 start=12/01/2026 16:29:13
+node pid=33664 start=12/01/2026 16:28:44
+node pid=33972 start=12/01/2026 16:28:48
+node pid=34368 start=12/01/2026 16:28:49
+node pid=34456 start=12/01/2026 16:29:26
+node pid=34620 start=12/01/2026 16:29:09
+node pid=35256 start=12/01/2026 17:06:13
+node pid=35872 start=12/01/2026 17:15:09
+cmd=33664 :: C:\Users\USER\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe C:\Users\USER\.cache\codex-runtimes\codex-primary-runtime\dependencies\
+cmd=33972 :: "C:\Users\USER\AppData\Local\OpenAI\Codex\runtimes\cua_node\5649c8f9b0cb6b03\bin\node.exe" ./server.mjs
+cmd=34368 :: "C:\Program Files\nodejs\\node.exe" "C:\Program Files\nodejs\\node_modules\npm\bin\npx-cli.js" -y @mobilenext/mobile-mcp@latest
+cmd=28332 :: "node" "C:\Users\USER\AppData\Local\npm-cache\_npx\3d55143a3497ce4a\node_modules\.bin\\..\@mobilenext\mobile-mcp\lib\index.js" 
+cmd=34620 :: "C:\Program Files\nodejs\\node.exe" "C:\Program Files\nodejs\\node_modules\npm\bin\npx-cli.js" -y @mobilenext/mobile-mcp@latest
+cmd=33088 :: "node" "C:\Users\USER\AppData\Local\npm-cache\_npx\3d55143a3497ce4a\node_modules\.bin\\..\@mobilenext\mobile-mcp\lib\index.js" 
+cmd=25412 :: "C:\Program Files\nodejs\\node.exe" "C:\Program Files\nodejs\\node_modules\npm\bin\npx-cli.js" -y @mobilenext/mobile-mcp@latest
+cmd=34456 :: "node" "C:\Users\USER\AppData\Local\npm-cache\_npx\3d55143a3497ce4a\node_modules\.bin\\..\@mobilenext\mobile-mcp\lib\index.js" 
+cmd=29620 :: "C:\Program Files\nodejs\\node.exe" "C:\Program Files\nodejs\\node_modules\npm\bin\npm-cli.js" run dev
+cmd=35256 :: "node" "C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\.bin\\..\@medusajs\cli\cli.js" develop
+cmd=25904 :: "C:\Program Files\nodejs\\node.exe" "C:\Program Files\nodejs\\node_modules\npm\bin\npm-cli.js" run dev
+cmd=32836 :: "node" "C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\.bin\\..\@medusajs\cli\cli.js" develop
+cmd=35872 :: "C:\Program Files\nodejs\node.exe" C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cli\cli.js start --types

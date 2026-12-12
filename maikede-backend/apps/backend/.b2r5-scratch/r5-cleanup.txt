@@ -1,0 +1,2 @@
+deleted 1 [{"id":"01M8PS0P2ZMQC4BPYEP0PX7EWW","status":"quoted","quote_amount":12000}]
+inquiry rows left 0

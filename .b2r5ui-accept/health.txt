@@ -1,0 +1,5 @@
+=== HEALTH ===
+health=000
+=== STOREFRONT ===
+home=500
+EXIT=0 

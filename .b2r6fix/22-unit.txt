@@ -1,0 +1,14 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @dtc/backend@0.0.1 test:unit
+> node ./scripts/run-jest-tests.js unit src/lib/__tests__/certification-gate.unit.spec.ts
+
+PASS src/modules/paypal/__tests__/paypal-payment-provider.unit.spec.ts
+PASS src/lib/__tests__/certification-gate.unit.spec.ts
+
+Test Suites: 2 passed, 2 total
+Tests:       55 passed, 55 total
+Snapshots:   0 total
+Time:        4.632 s
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+UNIT_EXIT=0 

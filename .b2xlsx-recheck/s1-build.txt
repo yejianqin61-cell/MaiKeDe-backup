@@ -1,0 +1,30 @@
+{
+  "templateColumns": 27,
+  "results": [
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-own.xlsx",
+      "bytes": 9824,
+      "magic": "504b0304"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-reordered.xlsx",
+      "bytes": 5452,
+      "magic": "504b0304"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-multiline.xlsx",
+      "bytes": 6896,
+      "magic": "504b0304"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-crlf-lf.csv",
+      "bytes": 1379,
+      "magic": "text"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-no-handle.xlsx",
+      "bytes": 1970,
+      "magic": "504b0304"
+    }
+  ]
+}

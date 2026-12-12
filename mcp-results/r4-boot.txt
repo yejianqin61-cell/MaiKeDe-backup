@@ -1,0 +1,10 @@
+POST /auth/user/emailpass -> 200
+GET /admin/sales-channels?limit=1 -> 200
+POST /admin/stock-locations -> 200
+POST /admin/stock-locations/sloc_01M8RE793VEKPG7VVRQVJRN549/fulfillment-providers -> 200
+location=sloc_01M8RE793VEKPG7VVRQVJRN549 fulfillment_set=undefined
+BOOTSTRAP ERROR Error: no fulfillment set after provider attach
+    at main (file:///C:/Users/USER/Desktop/MaikeDe/docs/tasks/phase-b2/evidence/b2r4/r4-bootstrap-env.mjs:54:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///C:/Users/USER/Desktop/MaikeDe/docs/tasks/phase-b2/evidence/b2r4/r4-bootstrap-env.mjs:125:7
+exit=3

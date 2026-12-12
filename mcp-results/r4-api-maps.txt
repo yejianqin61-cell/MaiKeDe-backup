@@ -1,0 +1,3 @@
+﻿service-zones dirs=admin\fulfillment-sets\[id]\service-zones
+fulfillment-sets dirs=admin\fulfillment-sets ; admin\stock-locations\[id]\fulfillment-sets
+regions:reg_01M8RDXPRY3NN36CNX1CRHFAZX|US

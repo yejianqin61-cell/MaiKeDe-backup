@@ -1,0 +1,32 @@
+STATUS 200
+prod_01M8KSDF0627PEEDMNTA4MCQBH | sweatshirt | Medusa Sweatshirt
+prod_01M8KSDF067GAZMXE1ST7E3H7D | shorts | Medusa Shorts
+prod_01M8KSDF06CEMXHZKA8G76ZERM | sweatpants | Medusa Sweatpants
+prod_01M8KSDF06JHAJRAG6TSQ81HYA | t-shirt | Medusa T-Shirt
+prod_01M8KSPGF34MG6F5T2CB18NH4X | maikede-test-product | Maikede Test Product EN/ZH
+prod_01M8N8BQ64H0YB6T2DVE0V7FVA | maikede-catalog-sample | Maikede Catalog Sample Jacket
+prod_01M8NTBF4B16VMT5B8QYRW9H9E | maikede-b2-fixture-jacket | Fixture Jacket
+prod_01M8NTBF4BHXFKCEB9KRHEKH02 | maikede-b2-fixture-overshirt | Fixture Overshirt
+prod_01M8NTS0PN9VPFJN0DBN87JTAV | maikede-b2-verify-overshirt | Fixture Overshirt
+prod_01M8NTS0PNDSK00J49TJDSMZ3X | maikede-b2-verify-jacket | Fixture Jacket
+prod_01M8P2BNYPFY4TRXZSJYRHBBPW | maikede-b2x-kite-jacket | Kite Field Jacket
+prod_01M8P2BNYPG3Q8H4RC08ZWYAZP | maikede-b2x-lantern-overshirt | Lantern Overshirt
+prod_01M8P2K03N8XMBQXRFPTE1RTCE | maikede-b2x-slate-shirt | Slate Sample Shirt
+prod_01M8P2K03NA698N0NT4G4A01TM | maikede-b2x-ember-coat | Ember Sample Coat
+prod_01M8P3FAERFAJ125AXEK2BHD1E | maikede-b2xe-orbit-overshirt | Orbit Overshirt
+prod_01M8P3FAERY40NY5B0M020J026 | maikede-b2xe-drift-jacket | Drift Field Jacket
+prod_01M8P3KHFH882GBAMC1Z90SVXP | b2-template-example | Template Sample Jacket
+prod_01M8P49SES0F990VDWXDK3A1DV | b2-template-recheck-a | Template Sample Jacket
+prod_01M8P4A96YQ83N045RG7SF40B4 | b2-template-recheck-b | Template Sample Jacket
+prod_01M8P58YSZ18HW1S69CV7R7BVW | maikede-b2crlf-crlf-jacket | Fixture Jacket
+prod_01M8P58YSZ590XCB0RF8BBCR62 | maikede-b2crlf-crlf-overshirt | Fixture Overshirt
+prod_01M8P59PB50PN5PNPZRW3PM00V | maikede-b2crlf-cr-overshirt | Fixture Overshirt
+prod_01M8P59PB5W8YXSTB0Y0RQ27JE | maikede-b2crlf-cr-jacket | Fixture Jacket
+prod_01M8P5A6D8VPDHCWHX0BFJ0QRQ | maikede-b2crlf-lf-jacket | Fixture Jacket
+prod_01M8P5A6D8YJTVHGHA2ND06ZW9 | maikede-b2crlf-lf-overshirt | Fixture Overshirt
+prod_01M8PGVXQNX1GGCPAYX3DYX13R | b2xr6-http-published-blocked | B2X HTTP sample
+prod_01M8PGVYASVX77FV256WNNJQCQ | b2xr6-http-move | B2X HTTP sample
+prod_01M8PJ3ZXKMP2ZEJA7S4DZ3E6V | b2xr6-imp-plain | B2X Import b2xr6-imp-plain
+prod_01M8PJ4BSZKV51RW8KEY5M0SR6 | b2xr6-imp-rule | B2X Import b2xr6-imp-rule
+prod_01M8PJ97S4MFJYQQB54DFZ45H6 | b2xr6-imp-plain-234824 | B2X Import b2xr6-imp-plain-234824
+EXIT=0 

@@ -1,0 +1,4 @@
+00-probe-before.json: total=4 mismatched=3
+01-probe-after.json: total=4 mismatched=0
+        1 file(s) copied.
+        1 file(s) copied.

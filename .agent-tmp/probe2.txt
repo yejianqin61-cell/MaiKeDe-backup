@@ -1,0 +1,53 @@
+
+--- listening ports
+
+  TCP    0.0.0.0:9100           0.0.0.0:0              LISTENING       6172
+  TCP    127.0.0.1:55435        0.0.0.0:0              LISTENING       21412
+  TCP    [::]:9100              [::]:0                 LISTENING       6172
+--- exit=0
+
+--- catalog migration files
+maikede-backend\apps\backend\src\migration-scripts\catalog-sample.ts
+maikede-backend\apps\backend\src\migration-scripts\initial-data-seed.ts
+maikede-backend\apps\backend\src\migration-scripts\paypal-region-enable.ts
+maikede-backend\apps\backend\src\migration-scripts\region-store-policies.ts
+maikede-backend\apps\backend\src\migration-scripts\test-product-en-zh.ts
+maikede-backend\apps\backend\src\migration-scripts\test-product-eur-price.ts
+maikede-backend\apps\backend\src\migration-scripts\us-region-store-api.ts
+--- exit=0
+
+--- e2e node_modules present
+True
+--- exit=0
+
+--- playwright browsers
+.links
+b
+chromium-1234
+chromium-1243
+chromium-1255
+chromium_headless_shell-1234
+chromium_headless_shell-1243
+chromium_headless_shell-1255
+daemon
+ffmpeg-1011
+ffmpeg-1013
+firefox-1543
+firefox-1572
+webkit-2359
+winldd-1007
+--- exit=0
+
+--- deepseek cli
+
+--- exit=0
+
+--- deepseek paths
+C:\Program Files\DeepSeek => False
+C:\Users\USER\AppData\Local\Programs\DeepSeek Harness => True
+C:\Users\USER\AppData\Local\DeepSeek => False
+--- exit=0
+
+--- backend env exists
+True
+--- exit=0

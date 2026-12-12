@@ -1,0 +1,148 @@
+{
+  "checkedAt": "2026-11-30T11:14:55.177Z",
+  "prefixes": [
+    "maikede-b2x-"
+  ],
+  "totalProductsInDb": 14,
+  "matchedProducts": 4,
+  "products": [
+    {
+      "id": "prod_01M8P2K03NA698N0NT4G4A01TM",
+      "handle": "maikede-b2x-ember-coat",
+      "title": "Ember Sample Coat",
+      "status": "published",
+      "metadata": {
+        "title_en": "Ember Sample Coat",
+        "title_zh": "ä½™çƒ¬æ ·å“å¤–å¥—",
+        "description_en": "Sample product for the Excel import acceptance.",
+        "description_zh": "Excel å¯¼å…¥éªŒæ”¶ç”¨æ ·å“å•†å“ã€‚"
+      },
+      "categories": [
+        {
+          "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+          "name": "Jackets",
+          "parent_category_id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+        },
+        {
+          "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+          "name": "Workwear",
+          "parent_category_id": null
+        }
+      ],
+      "skus": [
+        "MKD-B2X-EMB-L",
+        "MKD-B2X-EMB-M"
+      ],
+      "variantTitles": [
+        "Ember Sample Coat M",
+        "Ember Sample Coat L"
+      ]
+    },
+    {
+      "id": "prod_01M8P2BNYPFY4TRXZSJYRHBBPW",
+      "handle": "maikede-b2x-kite-jacket",
+      "title": "Kite Field Jacket",
+      "status": "published",
+      "metadata": {
+        "title_en": "Kite Field Jacket",
+        "title_zh": "风筝野外夹克",
+        "description_en": "Water-resistant sample field jacket for the Excel import check.",
+        "description_zh": "防泼水野外夹克样品，用于 Excel 导入验收。"
+      },
+      "categories": [
+        {
+          "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+          "name": "Jackets",
+          "parent_category_id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+        },
+        {
+          "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+          "name": "Workwear",
+          "parent_category_id": null
+        }
+      ],
+      "skus": [
+        "MKD-B2X-KJT-L",
+        "MKD-B2X-KJT-M"
+      ],
+      "variantTitles": [
+        "Kite Field Jacket L",
+        "Kite Field Jacket M"
+      ]
+    },
+    {
+      "id": "prod_01M8P2BNYPG3Q8H4RC08ZWYAZP",
+      "handle": "maikede-b2x-lantern-overshirt",
+      "title": "Lantern Overshirt",
+      "status": "published",
+      "metadata": {
+        "title_en": "Lantern Overshirt",
+        "title_zh": "灯笼衬衫",
+        "description_en": "Brushed cotton sample overshirt for the Excel import check.",
+        "description_zh": "磨毛棉质衬衫样品，用于 Excel 导入验收。"
+      },
+      "categories": [
+        {
+          "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+          "name": "Jackets",
+          "parent_category_id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+        },
+        {
+          "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+          "name": "Workwear",
+          "parent_category_id": null
+        }
+      ],
+      "skus": [
+        "MKD-B2X-OVS-L",
+        "MKD-B2X-OVS-M"
+      ],
+      "variantTitles": [
+        "Lantern Overshirt L",
+        "Lantern Overshirt M"
+      ]
+    },
+    {
+      "id": "prod_01M8P2K03N8XMBQXRFPTE1RTCE",
+      "handle": "maikede-b2x-slate-shirt",
+      "title": "Slate Sample Shirt",
+      "status": "published",
+      "metadata": {
+        "title_en": "Slate Sample Shirt",
+        "title_zh": "çŸ³æ¿æ ·å“è¡¬è¡«",
+        "description_en": "Sample product for the Excel import acceptance.",
+        "description_zh": "Excel å¯¼å…¥éªŒæ”¶ç”¨æ ·å“å•†å“ã€‚"
+      },
+      "categories": [
+        {
+          "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+          "name": "Jackets",
+          "parent_category_id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+        },
+        {
+          "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+          "name": "Workwear",
+          "parent_category_id": null
+        }
+      ],
+      "skus": [
+        "MKD-B2X-SLT-L",
+        "MKD-B2X-SLT-M"
+      ],
+      "variantTitles": [
+        "Slate Sample Shirt L",
+        "Slate Sample Shirt M"
+      ]
+    }
+  ],
+  "distinctSkus": [
+    "MKD-B2X-EMB-L",
+    "MKD-B2X-EMB-M",
+    "MKD-B2X-KJT-L",
+    "MKD-B2X-KJT-M",
+    "MKD-B2X-OVS-L",
+    "MKD-B2X-OVS-M",
+    "MKD-B2X-SLT-L",
+    "MKD-B2X-SLT-M"
+  ]
+}

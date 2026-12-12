@@ -1,0 +1,16 @@
+﻿# file: C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch\b2x2-api3.mjs
+exists: True  size: 16018
+## node --check
+exit=0
+## key lines
+60: staleProducts.push(...rows.filter((x) => String(x.handle ?? "").startsWith("b2x2-")))
+68: leftover += rows.filter((x) => String(x.handle ?? "").startsWith("b2x2-")).length
+71: log("P1 cleanup leaves no b2x2- product behind", leftover === 0, "0 products", `${leftover} products`)
+76: log("P0 pilot leftovers from the earlier attempt removed", true, "-", `${staleProducts.length} products, ${staleCats.filter((c) => String(c.name).startsWith("B2X2 ")).length} categories`)
+201: const csvCell = (v) => `"${String(v).replace(/"/g, '""')}"`
+215: const imp1 = await importCsv(pubFile, header + row(p("import-pub"), "published", JSON.stringify({})))
+218: const conf = await api(`/admin/products/import/${imp1.body.transaction_id}/confirm`, { method: "POST", body: JSON.stringify({}) })
+231: const imp2 = await importCsv("b2x2-import-draft.csv", header + row(p("import-draft"), "draft", JSON.stringify({})))
+233: await api(`/admin/products/import/${imp2.body.transaction_id}/confirm`, { method: "POST", body: JSON.stringify({}) })
+## diff vs api2 (line count)
+api2=234 api3=250

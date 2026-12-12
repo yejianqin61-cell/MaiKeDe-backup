@@ -1,0 +1,9 @@
+
+Name     Status StartType
+----     ------ ---------
+MySQL80 Running Automatic
+
+
+---BIN--- 
+---DOCKER--- 
+EXIT=1 

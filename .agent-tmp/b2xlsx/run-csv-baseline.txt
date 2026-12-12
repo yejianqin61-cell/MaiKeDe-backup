@@ -1,0 +1,30 @@
+﻿=== started 2026-11-30T19:09:42.9489870+08:00
+B2_CSV_FILE=C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\xlsx-accept-products.csv
+B2_CSV_EXPORT=C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\export-from-csv.csv
+cmd=npm exec -- medusa exec ./src/scripts/b2-csv-import-export.ts > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\run-csv-baseline.stdio.txt" 2>&1
+EXITCODE=0
+--- B2_SUMMARY / import lines ---
+[32minfo[39m:    B2 import: {"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]}
+[32minfo[39m:    B2 import: {"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]}
+[32minfo[39m:    B2 summary: {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-accept-products.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-csv.csv","handles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"],"firstRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M"],"exportedRows":4}
+B2_SUMMARY {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-accept-products.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-csv.csv","handles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"],"firstRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M"],"exportedRows":4}
+--- tail 15 ---
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+[32minfo[39m:    B2 import: {"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]}
+[32minfo[39m:    B2 import: {"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]}
+[32minfo[39m:    B2 summary: {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-accept-products.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-csv.csv","handles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"],"firstRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M"],"exportedRows":4}
+B2_SUMMARY {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-accept-products.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-csv.csv","handles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"],"firstRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M"],"exportedRows":4}
+[32minfo[39m:    Finished executing script.
+--- export file ---
+bytes=2934
+lines=6
+=== done ===

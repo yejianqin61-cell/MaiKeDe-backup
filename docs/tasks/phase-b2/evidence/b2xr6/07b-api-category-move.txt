@@ -1,0 +1,26 @@
+﻿# command: node C:\Users\USER\Desktop\MaikeDe\.b2r6-recheck\api-move.mjs (Admin API on :9100)
+# started: 2026-11-30T23:47:48.7492947+08:00
+R6M PASS M0 the rule category really carries required_certifications
+   expected: metadata has required_certifications
+   actual:   {"required_certifications":["OEKO-TEX"]}
+R6M PASS M1 moving a published product into the rule category is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-mv-mx3fzcbe-1\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X Move Rule mx3fzcbe\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ c
+R6M PASS M1 the rejected move still leaves the product in its previous category
+   expected: categories stay [B2X Move Plain mx3fzcbe]
+   actual:   before=[B2X Move Plain mx3fzcbe] after=[B2X Move Plain mx3fzcbe] status=published
+R6M PASS M2 moving a published product into the rule category is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-mv-mx3fzcbe-2\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X Move Rule mx3fzcbe\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ c
+R6M PASS M2 the rejected move still leaves the product in its previous category
+   expected: categories stay [B2X Move Plain mx3fzcbe]
+   actual:   before=[B2X Move Plain mx3fzcbe] after=[B2X Move Plain mx3fzcbe] status=published
+R6M PASS M3 moving a published product into the rule category is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-mv-mx3fzcbe-3\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X Move Rule mx3fzcbe\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ c
+R6M PASS M3 the rejected move still leaves the product in its previous category
+   expected: categories stay [B2X Move Plain mx3fzcbe]
+   actual:   before=[B2X Move Plain mx3fzcbe] after=[B2X Move Plain mx3fzcbe] status=published
+R6M_SUMMARY {"total":7,"failed":0}
+# EXIT CODE: 0
+# finished: 2026-11-30T23:47:49.9025922+08:00

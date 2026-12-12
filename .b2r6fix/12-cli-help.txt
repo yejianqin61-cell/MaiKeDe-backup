@@ -1,0 +1,35 @@
+CLI C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cli\cli.js
+Couldn't find tsconfig.json. tsconfig-paths will be skipped
+Usage: medusa <command> [options]
+
+Commands:
+  medusa new [root] [starter]          Create a new Medusa project.
+  medusa db:setup                      Create the database, run migrations and sync links
+  medusa db:create                     Create the database used by your application
+  medusa db:migrate                    Migrate the database by executing pending migrations
+  medusa db:migrate:scripts            Run all migration scripts
+  medusa db:migrate:search             Create and alter the search indexes declared under search/
+  medusa db:rollback [modules...]      Rollback last batch of executed migrations for a given module
+  medusa db:generate [modules...]      Generate migrations for a given module
+  medusa plugin:db:generate            Generate migrations for modules in a plugin
+  medusa db:sync-links                 Sync database schema with the links defined by your application and Medusa core
+  medusa plugin:build                  Build plugin source for publishing to a package registry
+  medusa plugin:develop                Start plugin development process in watch mode. Changes will be re-published to the local packages registry
+  medusa plugin:publish                Publish the plugin to the local packages registry
+  medusa plugin:add [plugin_names...]  Add the specified plugin to the project from the local packages registry
+  medusa telemetry                     Enable or disable collection of anonymous usage data.
+  medusa codemod <codemod-name>        Run automated code transformations
+  medusa develop                       Start development server. Watches file and rebuilds when something changes
+  medusa start                         Start production server.
+  medusa build                         Build your project.
+  medusa lint [paths...]               Lint your project using its ESLint configuration.
+  medusa user                          Create a user
+  medusa exec [file] [args..]          Run a function defined in a file.
+  medusa mcloud [args..]               Run mcloud CLI commands through Medusa CLI.
+
+Options:
+      --verbose                Turn on verbose output  [boolean] [default: false]
+      --no-color, --no-colors  Turn off the color in output  [boolean] [default: false]
+      --json                   Turn on the JSON logger  [boolean] [default: false]
+  -h, --help                   Show help  [boolean]
+  -v, --version                Show the version of the Medusa CLI and the Medusa package in the current project  [boolean]

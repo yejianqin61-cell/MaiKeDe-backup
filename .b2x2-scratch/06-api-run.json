@@ -1,0 +1,138 @@
+{
+  "base": "http://127.0.0.1:9300",
+  "total": 21,
+  "failed": 4,
+  "catId": {
+    "mixed": "pcat_01M8PN66N2681YJKMM5C9WK08E",
+    "strict": "pcat_01M8PN66P4052XXX4GS2QEDWYG",
+    "plain": "pcat_01M8PN66PT4H86AZE45GBKDC0V"
+  },
+  "results": [
+    {
+      "label": "H0 real Admin API sign-in",
+      "ok": true,
+      "expected": "200 + token",
+      "actual": "200 token=yes"
+    },
+    {
+      "label": "C0 three sample categories exist",
+      "ok": true,
+      "expected": "3 ids",
+      "actual": "{\"mixed\":\"pcat_01M8PN66N2681YJKMM5C9WK08E\",\"strict\":\"pcat_01M8PN66P4052XXX4GS2QEDWYG\",\"plain\":\"pcat_01M8PN66PT4H86AZE45GBKDC0V\"}"
+    },
+    {
+      "label": "C1 mixed rule stored verbatim on the category",
+      "ok": true,
+      "expected": "[{\"type\":\"OEKO-TEX\",\"require_file\":true},{\"type\":\"CE\",\"require_file\":false}]",
+      "actual": "200 {\"required_certifications\":[{\"type\":\"OEKO-TEX\",\"require_file\":true},{\"type\":\"CE\",\"require_file\":false}]}"
+    },
+    {
+      "label": "C2 strict rule stored on the category",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "label": "A1 draft product in the mixed-rule category is allowed",
+      "ok": true,
+      "expected": "200 + draft",
+      "actual": "200 draft"
+    },
+    {
+      "label": "A2 CE + number, no file, mixed rule -> published (the reported defect)",
+      "ok": true,
+      "expected": "200 + published",
+      "actual": "200 {\"product\":{\"id\":\"prod_01M8PN66SNH6X49PW09N43WAT5\",\"title\":\"B2X2 sample b2x2-ce-no-file\",\"subtitle\":null,\"status\":\"published\",\"external_id\":null,\"description\":null,\"handle\":\"b2x2-ce-no-file\",\"is_giftcard\":false,\"discountable\":true,\"thumbnai"
+    },
+    {
+      "label": "A3 stored status is published",
+      "ok": true,
+      "expected": "published",
+      "actual": "published"
+    },
+    {
+      "label": "A3b stored metadata (for the DB cross-check)",
+      "ok": true,
+      "expected": "-",
+      "actual": "{\"certification_type\":\"CE\",\"certification_number\":\"B2X2-CE-1\"}"
+    },
+    {
+      "label": "B1 OEKO-TEX + number, no file, same category -> rejected for the missing file",
+      "ok": true,
+      "expected": "400 + publication-blocked + certification_file_url",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2x2-oeko-no-file\\\" 无法上架：类目 \\\"B2X2 Mixed Rule\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件"
+    },
+    {
+      "label": "B2 rejected publish left the product as draft",
+      "ok": true,
+      "expected": "draft",
+      "actual": "draft"
+    },
+    {
+      "label": "B3 number only, no type -> rejected for the type only",
+      "ok": true,
+      "expected": "400 naming certification_type, silent about the file",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2x2-no-type\\\" 无法上架：类目 \\\"B2X2 Mixed Rule\\\" 要求认证 \\\"OEKO-TEX / CE\\\"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product"
+    },
+    {
+      "label": "C3 published product, certification_number set to empty string -> rejected",
+      "ok": true,
+      "expected": "400 + publication-blocked",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2x2-ce-no-file\\\" 无法上架：类目 \\\"B2X2 Mixed Rule\\\" 要求认证 \\\"CE\\\"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。"
+    },
+    {
+      "label": "C4 same product, certification_number null -> rejected",
+      "ok": true,
+      "expected": "400 + publication-blocked",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2x2-ce-no-file\\\" 无法上架：类目 \\\"B2X2 Mixed Rule\\\" 要求认证 \\\"CE\\\"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。"
+    },
+    {
+      "label": "C5 after both rejections the number is still B2X2-CE-1 (rollback)",
+      "ok": true,
+      "expected": "B2X2-CE-1",
+      "actual": "{\"certification_type\":\"CE\",\"certification_number\":\"B2X2-CE-1\"}"
+    },
+    {
+      "label": "D0 published product in the plain category (precondition)",
+      "ok": true,
+      "expected": "200 + published",
+      "actual": "200"
+    },
+    {
+      "label": "D1 move into the rule category -> rejected",
+      "ok": false,
+      "expected": "400 + publication-blocked",
+      "actual": "200 {\"product\":{\"id\":\"prod_01M8PN67Z0JWV5ZSN1Z20ZGT45\",\"title\":\"B2X2 sample b2x2-move-in\",\"subtitle\":null,\"status\":\"published\",\"external_id\":null,\"description\":null,\"handle\":\"b2x2-move-in\",\"is_giftcard\":false,\"discountable\":"
+    },
+    {
+      "label": "D2 after the rejection the product is still only in the plain category",
+      "ok": false,
+      "expected": "[\"B2X2 Plain\"]",
+      "actual": "[\"B2X2 Mixed Rule\"]"
+    },
+    {
+      "label": "D3 same move with a complete certificate -> accepted",
+      "ok": true,
+      "expected": "200",
+      "actual": "200 {\"product\":{\"id\":\"prod_01M8PN67Z0JWV5ZSN1Z20ZGT45\",\"title\":\"B2X2 sample b2x2-move-in\",\"subtitle\":null,\"status\":\"published\",\"external_id\":null,\"description\":null"
+    },
+    {
+      "label": "D4 moving out of the rule category is allowed",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "label": "E1 native /admin/products/import accepts the workbook",
+      "ok": false,
+      "expected": "202 + transaction_id",
+      "actual": "500 {\"type\":\"invalid_data\",\"message\":\"Validation error: Invalid input: expected string, received undefined at \\\"variants[0].title\\\"\"}"
+    },
+    {
+      "label": "E4 control: the same import route creates a draft row",
+      "ok": false,
+      "expected": "202 + created",
+      "actual": "500 {\"type\":\"invalid_data\",\"message\":\"Validation error: Invalid input: expected string, received undefined at \\\"variants[0].title\\\"\"}"
+    }
+  ]
+}

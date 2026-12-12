@@ -1,0 +1,20 @@
+At C:\Users\USER\Desktop\MaikeDe\.b2xlsx-recheck\04-collect.ps1:10 char:62
++ $marker = "## †?‘ÿ,‹¬^‘??„§ ``775c759``‹¬%‹¬sExcel ‘ræ‡-_‘""
++                                                              ~~
+Unexpected token '"
+$content = [System.IO.File]::ReadAllText($docs, [System.Text.Encoding]::UTF8)
+if ($content.Contains($marker)) {
+  $idx = $content.IndexOf($marker)
+  $content = $content.Substring(0, $idx)
+  L "truncated' in expression or statement.
+At C:\Users\USER\Desktop\MaikeDe\.b2xlsx-recheck\04-collect.ps1:45 char:20
++   "Step 0 (baseline, read-only): npm exec -- medusa exec ./.b2xlsx-re ...
++                    ~
+Missing argument in parameter list.
+At C:\Users\USER\Desktop\MaikeDe\.b2xlsx-recheck\04-collect.ps1:58 char:8
++ L "DONE"
++        ~
+The string is missing the terminator: ".
+    + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : UnexpectedToken
+ 

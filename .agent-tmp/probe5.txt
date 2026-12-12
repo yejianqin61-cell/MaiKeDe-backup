@@ -1,0 +1,75 @@
+=== PATH entries
+C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot\bin
+C:\Windows\system32
+C:\Windows
+C:\Windows\System32\Wbem
+C:\Windows\System32\WindowsPowerShell\v1.0\
+C:\Windows\System32\OpenSSH\
+C:\Program Files\Git\cmd
+C:\Program Files\nodejs\
+C:\ProgramData\chocolatey\bin
+D:\dev\flutter_windows_3.41.9-stable\flutter\bin
+C:\mingw\mingw64\bin
+C:\Program Files\GitHub CLI\
+C:\Program Files\dotnet\
+C:\Program Files\Docker\Docker\resources\bin
+C:\Program Files\WSL\
+C:\Users\USER\bin
+C:\Users\USER\.cargo\bin
+C:\Program Files\MySQL\MySQL Shell 8.0\bin\
+C:\Users\USER\AppData\Local\Programs\Python\Python311\Scripts\
+C:\Users\USER\AppData\Local\Programs\Python\Python311\
+C:\Users\USER\AppData\Local\Microsoft\WindowsApps
+C:\Users\USER\AppData\Roaming\npm
+C:\Users\USER\AppData\Local\Programs\Microsoft VS Code\bin
+C:\Users\USER\AppData\Local\GitHubDesktop\bin
+C:\Users\USER\.multica\bin
+C:\Users\USER\AppData\Local\Programs\Ollama
+C:\Users\USER\AppData\Roaming\Python\Python311\Scripts
+C:\Users\USER\.local\bin
+C:\Users\USER\.dotnet\tools
+C:\Users\USER\AppData\Local\Pandoc\
+C:\Users\USER\AppData\Local\Programs\Stretchly\bin
+C:\Users\USER\AppData\Local\Android\Sdk\platform-tools
+C:\Users\USER\AppData\Local\Android\Sdk\emulator
+C:\Users\USER\AppData\Local\Android\Sdk\cmdline-tools\latest\bin
+C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot\bin
+C:\Users\USER\.bun\bin
+C:\Users\USER\AppData\Local\Programs\Swift\Toolchains\6.4.3+Asserts\usr\bin\
+C:\Users\USER\AppData\Local\Programs\Swift\Runtimes\6.4.3\usr\bin\
+
+=== candidate commands
+deepseek => (not found)
+deepseek-harness => (not found)
+dsh => C:\Users\USER\AppData\Roaming\npm\dsh.ps1
+ds => (not found)
+codex => C:\Users\USER\AppData\Roaming\npm\codex.ps1
+claude => C:\Users\USER\AppData\Roaming\npm\claude.ps1
+
+=== npm global root
+C:\Users\USER\AppData\Roaming\npm\node_modules
+
+=== npm list -g --depth=0
+C:\Users\USER\AppData\Roaming\npm
++-- @anthropic-ai/claude-code@2.1.319
++-- @deepseek-ai/dsh@0.2.2-rc.5
++-- @jackwener/opencli@1.8.6
++-- @openai/codex@0.172.0
++-- cline@2.18.0
++-- hexo-cli@4.3.2
++-- mcporter@0.12.3
++-- pdf2md-cli@1.0.0
++-- pnpm@11.5.1
+`-- undici@8.9.0
+
+
+=== resources dir
+app-update.yml
+app.asar
+app.asar.unpacked
+default_app.asar
+elevate.exe
+icon.png
+runtime
+tray.ico
+

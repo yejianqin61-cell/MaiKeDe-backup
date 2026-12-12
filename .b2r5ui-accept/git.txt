@@ -1,0 +1,44 @@
+=== HEAD ===
+4b0f812223ad0f1526074e6eb788fe5ecefb9464
+=== LOG ===
+4b0f812 feat(phase-b2): add custom inquiry storefront and admin pages
+1bc6d0e docs(phase-b2): record R-5 recheck against the running dev backend
+02d7aa1 feat(phase-b2): add secure custom inquiry backend flow
+727e21d test(phase-b2): commit the corrected R-6 recheck harness
+aa11377 docs(phase-b2): record R-6 recheck with import metadata format evidence
+c743b22 fix(catalog): decide the certificate file by the matched certification alternative
+9768646 feat(catalog): block publishing products that miss required certifications
+42d23a4 fix(catalog): normalize CSV row endings before Medusa import
+9f02d61 test(catalog): recheck B2 Excel import on 775c759 and sign off
+775c759 feat(catalog): import B2 product workbooks from .xlsx
+90f45fd test(catalog): accept B2 Excel import as unverified with evidence
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+=== STATUS ===
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r5ui-accept/
+?? .b2r5ui-scratch/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r5-scratch/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+=== SHOW 4b0f812 STAT ===
+4b0f812 feat(phase-b2): add custom inquiry storefront and admin pages
+ docs/tasks/phase-b2/r5-inquiry-ui.md               |  24 ++
+ .../backend/src/admin/routes/inquiries/page.tsx    | 343 ++++++++++++++++++++
+ maikede-storefront/src/lib/config.ts               |   2 +-
+ .../products/components/product-inquiry/index.tsx  | 346 +++++++++++++++++++++
+ .../src/modules/products/templates/index.tsx       |   7 +
+ 5 files changed, 721 insertions(+), 1 deletion(-)
+EXIT=0 

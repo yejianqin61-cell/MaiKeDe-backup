@@ -1,0 +1,13 @@
+﻿medusajs deps:    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/admin-shared": "2.23.1",
+    "@medusajs/caching": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/draft-order": "2.23.1",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/ui": "4.3.0",
+    "@medusajs/test-utils": "2.23.1",
+root node_modules @medusajs dirs=admin-bundler,admin-sdk,admin-shared,admin-vite-plugin,analytics,analytics-local,analytics-posthog,api-key,audit,auth,auth-emailpass,auth-github,auth-google,auth-oidc,cache-inmemory,cache-redis,caching,caching-redis,cart,cli,cloud,core-flows,currency,customer,dashboard,deps,draft-order,eslint-plugin,event-bus-local,event-bus-redis,file,file-local,file-s3,framework,fulfillment,fulfillment-manual,icons,index,inventory,js-sdk,link-modules,locking,locking-postgres,locking-redis,medusa,modules-sdk,notification,notification-local,notification-sendgrid,orchestration,order,payment,payment-adyen,payment-stripe,pricing,product,promotion,query,rbac,region,sales-channel,search,search-postgres,settings,stock-location,store,tax,telemetry,test-utils,translation,types,ui,ui-preset,user,utils,workflow-engine-inmemory,workflow-engine-redis,workflows-sdk
+fulfillment pkg exists=True
+resolved fulfillment path=helpers.d.ts,helpers.d.ts.map,helpers.js,helpers.js.map,middlewares.d.ts,middlewares.d.ts.map,middlewares.js,middlewares.js.map,query-config.d.ts,query-config.d.ts.map,query-config.js,query-config.js.map,validators.d.ts,validators.d.ts.map,validators.js,validators.js.map

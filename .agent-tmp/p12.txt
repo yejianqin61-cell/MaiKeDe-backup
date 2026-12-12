@@ -1,0 +1,57 @@
+﻿=== started 2026-11-30T14:40:58.1392377+08:00
+--- docker ps -a ---
+failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is running: open //./pipe/docker_engine: The system cannot find the file specified.
+--- docker ok? ---
+dockerRC=1
+--- compose files in repo ---
+--- .agent-tmp scripts mentioning pg/docker ---
+catalog-sample.txt
+db.js
+db.txt
+dump.ps1
+dump1.txt
+dump2.ps1
+dumpA.txt
+dumpB.txt
+e2e-tree.txt
+env.bat
+env.txt
+env2.txt
+filelist.txt
+g1.bat
+g1.err.txt
+g1.ps1
+one.js
+one.log
+p10.ps1
+p10.txt
+p11.ps1
+p11.txt
+p12.ps1
+p12.txt
+p13.ps1
+p13.txt
+p14.ps1
+p14.txt
+probe.ps1
+probe2.ps1
+probe2.txt
+probe3.ps1
+probe3.txt
+probe4.ps1
+probe4.txt
+probe5.ps1
+probe5.txt
+probe6.ps1
+probe6.txt
+probe7.ps1
+probe7.txt
+probe9.txt
+read.js
+read.log
+read2.log
+run.bat
+tree.js
+tree.log
+--- postgres installation ---
+--- done ---

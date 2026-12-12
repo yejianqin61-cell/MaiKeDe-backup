@@ -1,0 +1,20 @@
+c743b22
+c743b22 fix(catalog): decide the certificate file by the matched certification alternative
+9768646 feat(catalog): block publishing products that miss required certifications
+42d23a4 fix(catalog): normalize CSV row endings before Medusa import
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+RC=0 

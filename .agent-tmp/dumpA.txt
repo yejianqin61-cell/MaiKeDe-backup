@@ -1,0 +1,675 @@
+
+
+===== FILE: docs/plan.md
+# 迈科德跨境电商平台 一期（自营上线）施工计划
+
+日期：2026-11-29　版本：V1　基线：建设方案 V1.0（`proposal/跨境零售电商平台建设方案.pdf`）
+与 ADR-0001（`docs/decisions/0001-tech-stack.md`）
+
+## 1. 需求清单
+
+- **R-1 多商家数据骨架** — 方案书 §03
+- **R-2 国际站顾客端骨架（中英双语、电脑+手机）** — 方案书 §04、§05.1
+- **R-3 商品与类目（多级类目、SKU、多图/视频、双语描述、批量导入导出）** — 方案书 §5.1
+- **R-4 评价与问答** — 方案书 §5.1
+- **R-5 定制询价** — 方案书 §5.1
+- **R-6 认证信息字段与必填认证** — 方案书 §5.1、§07
+- **R-7 订单全流程（下单/支付/发货/签收/完成、超时取消、自动拆单骨架）** — 方案书 §5.2
+- **R-8 运费与销售税模板** — 方案书 §5.2
+- **R-9 售后（退款/退货退款/换货）** — 方案书 §5.2
+- **R-10 销售报表** — 方案书 §5.2
+- **R-11 会员账号与注册资料字段** — 方案书 §5.3
+- **R-12 用户画像自动打标签** — 方案书 §5.3
+- **R-13 按画像推荐与定制化服务入口** — 方案书 §5.3
+- **R-14 站内运营位（Banner/推荐位/专题页）** — 方案书 §5.4
+- **R-15 基础优惠券** — 方案书 §5.6
+- **R-16 支付中心（PayPal、信用卡、Apple Pay，统一封装）** — 方案书 §06
+- **R-17 商家后台（一期由自营团队使用）** — 方案书 §04
+- **R-18 平台管理后台** — 方案书 §04
+- **R-19 国际站部署与安全基线（HTTPS、CDN、备份、首屏≤3秒）** — 方案书 §08
+
+## 2. 逐条方案
+
+### R-1 多商家数据骨架
+
+- **方案**：采用 Medusa（ADR-0001），商品、订单、客户等核心模型自带 seller/region 字段。
+- **涉及**：Medusa 后端核心模块。
+- **验证点**：Medusa 管理后台 API。
+- **验收**：[ ] 商品记录带商家字段　[ ] 订单记录带商家字段
+- **难点**：Medusa 原生模型里"商家"概念弱，需确认用 region 还是自定义字段承载。
+
+### R-2 国际站顾客端骨架
+
+- **方案**：基于 Medusa 官方 Next.js Storefront 模板二次开发，先接通首页、商品详情、购物
+  车、结算四个页面。
+- **涉及**：Next.js storefront。
+- **验证点**：浏览器端到端访问。
+- **验收**：[ ] 首页能看到商品　[ ] 商品详情页中英文可切换　[ ] 手机端布局不错位
+- **难点**：中英双语切换方案选型（i18n 路由 vs 语言开关）。
+
+### R-3 商品与类目
+
+- **方案**：用 Medusa 的 Product/Category/Collection 模型，扩展双语字段与认证字段。
+- **涉及**：Medusa 后端模型与管理后台表单。
+- **验证点**：管理后台商品编辑页。
+- **验收**：[ ] 多级类目可建　[ ] 一个商品可配多规格 SKU　[ ] Excel 批量导入成功
+- **难点**：批量导入导出模板需覆盖双语与认证字段，确认用 Medusa 自带导入还是自写。
+
+### R-4 评价与问答
+
+- **方案**：Medusa 无原生评价模块，需新增一个评价/问答的扩展模块。
+- **涉及**：Medusa 自定义模块、Next.js 商品详情页。
+- **验证点**：商品详情页评价区。
+- **验收**：[ ] 已购用户可提交评价　[ ] 评价带图　[ ] 差评触发预警标记
+- **难点**：评价模块是本项目里第一个完全自研的部分，优先在骨架阶段验证可行性。
+
+### R-5 定制询价
+
+- **方案**：新增询价表单与询价工单，提交后进商家后台的询价列表。
+- **涉及**：Next.js 表单、Medusa 自定义工单模块。
+- **验证点**：商家后台询价列表。
+- **验收**：[ ] 顾客提交询价成功　[ ] 商家后台能看到并回复报价
+- **难点**：询价与正式下单是两条独立路径，避免和购物车逻辑混在一起。
+
+### R-6 认证信息字段与必填认证
+
+- **方案**：商品模型加认证字段（证书编号、上传件），类目可配置"必填认证"规则，校验放
+  在上架校验里。
+- **涉及**：Medusa 商品模型与上架校验逻辑。
+- **验证点**：管理后台类目配置页、商品上架操作。
+- **验收**：[ ] 未填必填认证的商品无法上架　[ ] 已填的可以正常上架
+- **难点**：规则是按类目配置的，需要先有类目属性模板（R-3）才能接。
+
+### R-7 订单全流程
+
+- **方案**：复用 Medusa 的 Cart/Order 状态机，加超时自动取消的定时任务。
+- **涉及**：Medusa Order 模块。
+- **验证点**：`medusa` CLI 或集成测试跑一次完整下单流程。
+- **验收**：[ ] 下单到完成全流程走通　[ ] 超时未付自动取消　[ ] 签收后状态变完成
+- **难点**：自动拆单是三期多商家才需要，一期先把单商家骨架留出拆单的挂钩点，不做真拆单。
+
+### R-8 运费与销售税模板
+
+- **方案**：Medusa 自带运费模板（Shipping Option），销售税接一个美国销售税计算服务（如
+  TaxJar 之类），不自己算税表。
+- **涉及**：Medusa Fulfillment、Tax 模块。
+- **验证点**：结算页运费与税费展示。
+- **验收**：[ ] 不同地区运费不同　[ ] 结算页按收货州显示税费
+- **难点**：税费服务接入需要先确认开户主体（方案书 §11 事项1），可能要用模拟税率先跑通。
+
+### R-9 售后
+
+- **方案**：用 Medusa 的 Return/Exchange/Refund 模块，不改动其状态机。
+- **涉及**：Medusa Order 模块、商家后台售后页。
+- **验证点**：商家后台售后处理页。
+- **验收**：[ ] 可发起退款　[ ] 可发起退货退款　[ ] 部分退款金额正确
+- **难点**：换货在电商系统里常比退款复杂，若 Medusa 原生换货不够用，先降级为"退款+重新下单"。
+
+### R-10 销售报表
+
+- **方案**：从 Order 表按日/周/月聚合，先出一版管理后台报表页，不接数据仓库。
+- **涉及**：Medusa 后台 API、管理后台报表页。
+- **验证点**：管理后台报表页。
+- **验收**：[ ] 按天统计销售额和订单量正确　[ ] 退款率计算正确
+- **难点**：数据量大了之后的聚合性能，一期先不优化，留"难点"记录给后续阶段。
+
+### R-11 会员账号与注册资料字段
+
+- **方案**：Medusa Customer 模块加自定义字段（公司、行业、用途等），字段是否必填做成后
+  台可配置项。
+- **涉及**：Medusa Customer 模块、注册表单。
+- **验证点**：注册页、管理后台字段配置页。
+- **验收**：[ ] 邮箱注册成功并带自定义资料　[ ] 后台能改必填项
+- **难点**：Google/Apple 第三方登录是否在一期做，需要和甲方确认优先级。
+
+### R-12 用户画像自动打标签
+
+- **方案**：注册与下单事件触发一个打标签的规则引擎，标签存在 Customer 的自定义字段上。
+- **涉及**：Medusa 事件钩子、Customer 模块。
+- **验证点**：管理后台会员列表的标签筛选。
+- **验收**：[ ] 填了"企业采购"用途的用户自动带对应标签　[ ] 后台可按标签筛选并导出
+- **难点**：规则引擎本身是自研，一期只做注册资料触发，不做购买行为触发（留二期）。
+
+### R-13 按画像推荐与定制化服务入口
+
+- **方案**：首页按标签展示一组推荐商品位，企业客户资料页加"发起定制询价"入口（接 R-5）。
+- **涉及**：Next.js 首页、Customer 模块。
+- **验证点**：登录不同画像的账号看首页。
+- **验收**：[ ] 企业标签用户看到定制询价入口　[ ] 推荐商品位能换一批商品
+- **难点**：真正的个性化推荐算法不在一期范围，一期只做标签到商品位的规则映射。
+
+### R-14 站内运营位
+
+- **方案**：管理后台加 Banner/推荐位/专题页的配置项，带排期时间。
+- **涉及**：Medusa 自定义内容模块、Next.js 首页组件。
+- **验证点**：管理后台内容配置页。
+- **验收**：[ ] 新建一个 Banner 并设置排期　[ ] 到期后前台自动下线
+- **难点**：排期的时区统一用服务器 UTC，前台展示换算成访客本地时间。
+
+### R-15 基础优惠券
+
+- **方案**：Medusa 自带 Discount/Promotion 模块，先接满减、折扣、新人券三种。
+- **涉及**：Medusa Promotion 模块。
+- **验证点**：结算页优惠券输入框。
+- **验收**：[ ] 满减券生效　[ ] 新人券只能用一次
+- **难点**：平台券与店铺券的叠加规则，一期只有自营一个商家，先不做叠加校验。
+
+### R-16 支付中心
+
+- **方案**：用 Medusa 的 Payment Provider 接口，按 ADR-0001 先接 PayPal，信用卡与 Apple
+  Pay 等开户完成后再接，业务代码只调用"创建支付/退款/查询"三个动作。
+- **涉及**：Medusa Payment 模块。
+- **验证点**：PayPal Sandbox 支付流程。
+- **验收**：[ ] 用 PayPal Sandbox 完成一笔支付　[ ] 退款原路退回成功
+- **难点**：信用卡收单主体未定（方案书 §11 事项1），骨架阶段先只做 PayPal，接口留好扩展位。
+
+### R-17 商家后台
+
+- **方案**：用 Medusa Admin 的能力做底子，扩展商品发布、订单处理、售后、销售报表四个页
+  面给自营团队用。
+- **涉及**：Medusa Admin。
+- **验证点**：Admin 后台操作。
+- **验收**：[ ] 能发布商品　[ ] 能处理一笔订单到发货
+- **难点**：一期只有一个商家（自营），暂不做商家间的数据隔离校验。
+
+### R-18 平台管理后台
+
+- **方案**：复用同一套 Medusa Admin，按角色权限区分"商家操作"和"平台操作"两类入口。
+- **涉及**：Medusa Admin、权限模块。
+- **验证点**：不同角色登录 Admin 看到的菜单。
+- **验收**：[ ] 平台角色能看商品审核　[ ] 商家角色看不到平台配置项
+- **难点**：一期自营即平台方，角色隔离的真实压力测试要等三期开放商家才会出现。
+
+### R-19 国际站部署与安全基线
+
+- **方案**：海外云服务器部署，HTTPS，图片走 CDN，每日数据库备份。
+- **涉及**：部署配置、CDN 配置。
+- **验证点**：生产环境首屏加载时间。
+- **验收**：[ ] 全站 HTTPS　[ ] 首屏加载≤3秒　[ ] 每日备份有记录
+- **难点**：海外云服务商与域名由甲方账户开通，乙方只做配置，依赖方案书 §11 事项的确认。
+
+## 3. 阶段
+
+### Phase A — 选型骨架打通（Tracer Bullet）
+
+**覆盖**：R-1 多商家数据骨架，R-2 国际站顾客端骨架，R-16 支付中心（仅 PayPal）。
+
+**目标**：一个商品能在后台建好，前台双语展示，加入购物车，用 PayPal Sandbox 完成一笔下
+单，验证 ADR-0001 的选型可行。
+
+**任务**
+
+- 搭建 Medusa 后端骨架，接数据库，建一个带双语字段的测试商品
+- 搭建 Next.js storefront 骨架，首页与商品详情页双语渲染
+- 打通购物车到结算页的下单链路
+- 接 PayPal Sandbox，完成创建支付与查询支付两个动作
+- 搭建端到端测试骨架，覆盖"浏览→加购→下单→支付成功"这条链路
+- 跑通一次完整链路并记录验收证据
+
+**验证**：端到端测试通过，且验收证据（截图或录屏）存在。
+**不在此阶段**：信用卡、Apple Pay、多商家拆单、商品详情页之外的页面。
+
+### Phase B — 商品与内容中台
+
+**覆盖**：R-3 商品与类目，R-4 评价与问答，R-5 定制询价，R-6 认证信息字段，R-14 站内运营
+位。
+
+**目标**：商品可以按真实数据模型批量建好，带评价、问答与认证校验；首页运营位可配置；定
+制询价能从前台提交到商家后台。
+
+**实施批次 B1：商品目录竖切**
+
+- 用 Medusa 原生类目和变体，建一个带两级类目、两个 SKU、双语描述的本地样品。
+- 在商品详情页按现有语言选择展示描述，保留商品名称及现有下单行为。
+- 用浏览器和 Store API 验证类目、SKU、双语描述及加购，留下可重复运行的检查。
+
+**B1 验证**：本地样品的两个规格可选且可加购；中英描述切换；父子类目可查。
+**B1 不做**：Excel 导入、认证、评价、询价、运营位；这些属于 B2。
+
+**实施批次 B2：批量商品与内容服务**
+
+- 做 Excel 批量导入导出和属性模板，验证一批真实商品数据。
+- 加评价与问答模块，接到商品详情页。
+- 加认证字段与“必填认证”上架校验。
+- 加定制询价表单与商家后台询价列表。
+- 加运营位配置与首页 Banner 组件。
+
+**B2 验证**：真实商品批量导入成功，认证校验、评价、询价和运营位各有可见结果。
+**不在此阶段**：评价的差评预警通知、询价的自动报价。
+
+### Phase C — 交易与支付闭环
+
+**覆盖**：R-7 订单全流程，R-8 运费与销售税模板，R-9 售后，R-10 销售报表，R-16 支付中心
+（补信用卡与 Apple Pay）。
+
+**目标**：从下单到签收到售后的完整闭环跑通，真实小额支付测试通过，销售报表数字正确。
+
+**任务**
+
+- 加运费模板与美国销售税计算接入
+- 加订单超时自动取消
+- 加退款、退货退款、部分退款
+- 补信用卡与 Apple Pay 支付（视开户进度）
+- 加销售报表页（按日/周/月/站点/商品）
+- 做一次真实小额交易测试
+
+**验证**：真实小额支付成功且退款原路退回；报表数字与订单明细手工核对一致。
+**不在此阶段**：换货的完整工作流（先用退款+重新下单降级）、多商家自动拆单。
+
+### Phase D — 会员与画像
+
+**覆盖**：R-11 会员账号与注册资料字段，R-12 用户画像自动打标签，R-13 按画像推荐与定制化
+服务入口，R-15 基础优惠券。
+
+**目标**：注册资料字段后台可配置，用户自动打上标签，不同画像看到不同的首页推荐与询价入
+口，优惠券能在结算页生效。
+
+**任务**
+
+- 加注册资料字段与后台必填项配置
+- 加标签规则引擎（注册资料触发）
+- 加会员列表按标签筛选与导出
+- 加首页按标签的推荐商品位
+- 接满减、折扣、新人三种优惠券
+
+**验证**：一个填了"企业采购"用途的测试账号，自动带对应标签，首页看到定制询价入口。
+**不在此阶段**：购买行为触发的标签、会员等级与积分（二期范围）。
+
+### Phase E — 商家后台与平台管理后台
+
+**覆盖**：R-1 多商家数据骨架（收尾），R-17 商家后台，R-18 平台管理后台。
+
+**目标**：自营团队能通过商家后台完整处理商品、订单、售后；平台运营能通过管理后台做商品
+审核、会员与标签管理、内容与运营位管理、角色权限管理。
+
+**任务**
+
+- 补齐商家后台的商品发布、库存预警、店铺装修页面
+- 补齐商家后台的订单与售后处理页面
+- 做平台管理后台的商品审核流程
+- 做角色权限隔离（平台角色 / 商家角色）
+- 补齐平台管理后台的内容与运营位管理入口
+
+**验证**：一个只有"商家"角色的账号登录后台，看不到平台配置菜单。
+**不在此阶段**：商家入驻审核、保证金、佣金结算（三期范围）。
+
+### Phase F — 上线准备与加固
+
+**覆盖**：R-19 国际站部署与安全基线。
+
+**目标**：生产环境部署完成，全站 HTTPS，图片走 CDN，每日备份，首屏加载达标，验收清单通
+过。
+
+**任务**
+
+- 配置海外云生产环境与域名证书
+- 接入 CDN 并压测首屏加载时间
+- 配置每日数据库自动备份与一次恢复演练
+- 做一次全链路回归测试（含支付真实小额交易）
+- 整理操作手册与账户权限移交清单
+
+**验证**：首屏加载时间≤3秒，恢复演练成功，回归测试全部通过。
+**不在此阶段**：国内站 ICP 备案（方案书 §07，属于甲方事项）。
+
+
+===== FILE: docs/tasks/phase-a/acceptance.md
+# Phase A 验收记录（test-01 端到端 tracer）
+
+- 验收时间：2026-11-30 02:03（Asia/Singapore）
+- 验收人：maikede-test（自动化验收，真实浏览器 Playwright）
+- 结论：**4/4 用例通过**；主链路「详情页 → 加购 → 购物车 → 结算 → Manual Payment 下单 → Admin 订单详情」与 `/dk` 欧洲区 EUR 加购均实跑通过。
+- 未完成：真实 PayPal Sandbox 支付与退款（缺开发者凭证，见文末遗留项）。
+
+## 1. 环境
+
+| 组件 | 地址 | 说明 |
+| --- | --- | --- |
+| Storefront（Next.js dev） | http://localhost:8001 | 默认 8000 被另一项目（Bug Rojak，Python）占用，本次验收 storefront 跑在 8001，用例通过 `E2E_STORE_URL` 指向它 |
+| Medusa backend + Admin | http://localhost:9100（Admin：`/app`） | 验收期间为干净重启后的 dev 服务 |
+| 测试项目 | `maikede-e2e/`（独立 Playwright 工程） | 不负责启动服务，只跑真实浏览器 |
+
+Admin 登录：本次验收运行（2026-11-30 02:03）时，`maikede-backend/apps/backend/README.md` 当时记录的
+`dev-admin@maikede.local` 登录返回 **401 `Invalid email or password`**（后端 commit `922dab1` 记录了重建与验证流程），
+因此本次验收改用本机已创建并实测可登录的 `e2e-admin@maikede.local`（`POST /auth/user/emailpass` → 200）。
+Admin 密码只从环境变量 `E2E_ADMIN_PASSWORD` 读取，源码与本文档都不保存密码值。
+
+## 2. 运行命令与结果
+
+```bat
+cd C:\Users\USER\Desktop\MaikeDe\maikede-e2e
+set E2E_STORE_URL=http://localhost:8001
+set E2E_ADMIN_URL=http://localhost:9100/app
+set E2E_ADMIN_EMAIL=e2e-admin@maikede.local
+set E2E_ADMIN_PASSWORD=<本机该 Admin 账号的密码>
+npx playwright test
+```
+
+`E2E_ADMIN_PASSWORD` 缺失时主链路用例会立刻报错并说明要设哪个变量（源码无默认密码），
+不静默跳过 Admin 核对；`tests/home-i18n.spec.ts` 的两条双语用例不需要它。
+
+```
+Running 4 tests using 1 worker
+[evidence] payment methods on checkout: Manual Payment available, paypal options=1
+[evidence] placed order id=order_01M8M7MRMD6Y3CSPV1JJGWZ4J1 display_id=8
+[evidence] admin order detail display_id candidate=8
+  ok 1 主链路：加购 → 结算 → Manual Payment 下单成功 → Admin 订单详情可见 (14.1s)
+  ok 2 补缺验证：/dk 欧洲区详情页显示 EUR 价格且加购按钮可用 (2.2s)
+  ok 3 首页与详情页双语渲染 › 英文首页展示测试商品；切到中文后 UI 文案变中文；切回英文恢复 (2.2s)
+  ok 4 首页与详情页双语渲染 › 详情页中英切换：说明文案随语言变化，商品标题不变 (2.1s)
+
+  4 passed (21.6s)
+```
+
+过程记录（如实）：
+
+- 01:57 首次复跑在「登录 Admin」失败：Medusa Admin 是 Vite dev 渲染的 SPA，后端重启后依赖预构建的 chunk 失效（Vite 返回 504），页面落到 error boundary 而不是登录表单。处理方式：重启后端 dev 服务重建依赖缓存，并在 `loginToAdmin` 中加一次「登录表单没出现就刷新一次」的容错。
+- 02:00 复跑 4/4 通过（order `order_01M8M7ECA64JWWMGJZ9THTC1SR`，display_id=7）。
+- 02:03 用最终提交的代码再跑一次，仍 **4/4 通过**（21.6s），本文档记录的即这次运行；截图同为这次生成。
+- 提交前整理：把 Admin 密码改为只从环境变量读取（`tests/support/env.ts` 的 `requireAdminPassword()`），
+  源码与文档不留密码默认值；测试逻辑、断言和 4/4 结果未变，因此未重跑。
+
+## 3. 订单证据（Admin 实测）
+
+| 项 | 值 |
+| --- | --- |
+| Admin 列表里可见 | 是，`GET /admin/orders` 返回该单 |
+| 订单 id | `order_01M8M7MRMD6Y3CSPV1JJGWZ4J1` |
+| display_id | **8**（Admin 订单详情页标题 `#8`） |
+| 订单状态 | `pending` / payment_status `authorized` / fulfillment `not_fulfilled` |
+| 买家邮箱 | `buyer@example.com`（Admin 订单列表与详情页均可见，用例内断言） |
+| 商品 | `Maikede Test Product EN/ZH` × 1 |
+| 金额 | 29.99（站点区 `us`） |
+| 支付方式 | `Manual Payment`（provider_id `pp_system_default`，payment_status=authorized） |
+
+说明：按任务要求**没有伪造 PayPal 支付**。结算页已列出 PayPal（`pp_paypal_sandbox` 已挂两个区，用例日志 `paypal options=1`），但未配置真实 Sandbox 凭证时选中会返回明确的「not configured」报错，所以主链路走 Manual Payment。
+
+## 4. `/dk` 欧洲区 EUR 验证
+
+- 打开 `/dk/products/maikede-test-product`：价格显示 **€19.99**（断言同时校验 `19.99` 与 `€`），加购按钮可用。
+- 加购后 `/dk/cart` 购物车可见该商品。后端 `test-product-eur-price.ts` 补的 EUR 价格已生效。
+
+## 5. 验收截图
+
+均在 02:03 这次通过的运行中由用例直接截图（full page），位于 `docs/tasks/phase-a/evidence/`：
+
+| 文件 | 内容 |
+| --- | --- |
+| [01-home-en.png](evidence/01-home-en.png) | 英文首页，双语商品标题正常显示 |
+| [02-home-zh.png](evidence/02-home-zh.png) | 切到中文后的首页，UI 文案变中文，商品标题不变 |
+| [03-product-detail-en.png](evidence/03-product-detail-en.png) | 详情页英文（Product details） |
+| [04-product-detail-zh.png](evidence/04-product-detail-zh.png) | 详情页中文（商品详情），标题保持英文原名 |
+| [05-product-detail-us.png](evidence/05-product-detail-us.png) | 主链路起点：`/us` 详情页，加购按钮可用 |
+| [06-cart.png](evidence/06-cart.png) | 购物车页，商品可见 |
+| [07-checkout-address.png](evidence/07-checkout-address.png) | 结算页收货地址已填 |
+| [08-checkout-payment.png](evidence/08-checkout-payment.png) | 支付方式步骤，Manual Payment 选中 |
+| [09-order-confirmed.png](evidence/09-order-confirmed.png) | 下单成功页 `/order/.../confirmed` |
+| [10-admin-orders-list.png](evidence/10-admin-orders-list.png) | Medusa Admin 订单列表含该买家 |
+| [11-admin-order-detail.png](evidence/11-admin-order-detail.png) | Admin 订单详情 `#8`，买家与商品一致 |
+| [12-dk-product-eur.png](evidence/12-dk-product-eur.png) | `/dk` 详情页 €19.99 |
+| [13-dk-cart.png](evidence/13-dk-cart.png) | `/dk` 购物车含该商品 |
+
+## 6. 遗留项
+
+1. **真实 PayPal Sandbox 支付未验证**：需人工提供 Sandbox 的 `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET`（写入 `maikede-backend/apps/backend/.env`，`PAYPAL_ENVIRONMENT=sandbox`）后，用 Sandbox 买家账号跑一笔 approve → capture，并在 Admin 确认 `pp_paypal_sandbox` 支付记录与「已支付」状态。
+2. **真实退款未验证**：上述支付完成后，在 Admin 做全额退款，确认原路退回。
+3. **前端 PayPal 支付按钮分支**：02:03 验收时尚未实现。后续已补审批跳转、返回与取消处理，并通过无凭证规则测试和真实浏览器的取消/伪造返回测试；真实 Sandbox 正向审批仍待凭证验证。
+4. **PayPal webhook 关联方案未定**：后端 provider 的 webhook 目前返回 `not_supported`（PayPal 回调不带 Medusa session id），需在拿到真实凭证后决定关联方式。
+5. **Admin 订单当前为 `authorized` 而非「已支付」**：Manual Payment 只授权不扣款，真实支付成功后应能看到 captured 状态。
+6. **后端 README 的本地 Admin 账号**：本次运行（2026-11-30 02:03）观察到的仍是 `dev-admin@maikede.local` 登录 401，后续如要用 README 账号验收，需按 `922dab1` 的步骤重建后实测登录成功；本次验收使用的是 `e2e-admin@maikede.local`。
+
+
+===== FILE: docs/tasks/phase-b1/backend-01-catalog-sample.md
+# Task: 本地商品目录样品
+
+## 1. 这个任务在哪里
+
+- **Phase B1 商品目录竖切**：先证明 Medusa 原生类目和变体能承载一期商品。
+- 本任务推进 R-3 商品与类目的两级类目、两个 SKU 和双语描述数据。
+- 前提是 Phase A 的 Medusa 与销售区已就绪；前台展示和端到端验证等待本任务。
+
+## 2. 开发者需要知道的
+
+**先读**
+
+- `docs/plan.md` 的 Phase B — 本批范围和验收边界。
+- `maikede-backend/apps/backend/src/migration-scripts/test-product-en-zh.ts` — 现有幂等测试商品与双语 metadata 做法。
+- `maikede-backend/apps/backend/src/migration-scripts/initial-data-seed.ts` — 原生类目和变体 workflow 的调用方式。
+- `maikede-backend/apps/backend/README.md` — 数据库迁移及本地运行命令。
+
+**已定**
+
+- 类目和 SKU 先复用 Medusa 原生 ProductCategory、ProductVariant，不新建数据模块（ADR-0001；`docs/plan.md` R-3）。
+- 本地样品使用新 handle `maikede-catalog-sample`，不修改 Phase A 的 `maikede-test-product`，避免影响现有下单证据。
+- 样品数据是虚构测试数据：父类 `Workwear`、子类 `Jackets`，SKU `MKD-CAT-M`/`MKD-CAT-L`，两个变体均为 USD 29.99；描述分别为 `Lightweight sample jacket.` / `轻量样品外套。`。
+- 样品只用本地迁移脚本创建，脚本可重复运行；不用真实库存或生产商品。
+
+**边界与验证入口**
+
+- 在现有迁移脚本目录，用原生 workflow 建两级类目与两规格商品；描述放 `metadata.description_en` / `description_zh`，默认 `description` 用英文。
+- 用 Medusa query 或 Store API 验证关系与变体；不开发后台表单或自定义商品模型。
+
+**运行**
+
+- `cd maikede-backend/apps/backend && npx medusa db:migrate`
+- `cd maikede-backend/apps/backend && npm run test:integration:http`
+
+**未知与停止条件**
+
+- 如果迁移顺序无法确保默认区域、销售渠道和运费配置已存在，停止并报告实际缺口，不写死数据库 ID。
+- 如果原生类目或变体 workflow 不支持这里的父子/规格关系，先拿出其实际类型或运行错误，停止并交回 PM。
+
+## 3. 工作步骤
+
+1. 读第 2 部分，用一句话复述样品范围和为什么不改 Phase A 商品。
+2. 在现有迁移脚本模式下实现幂等父类、子类和样品商品创建。
+3. 为 M、L 两个变体设置不同 SKU 与各 USD 29.99 的本地测试价格。
+4. 执行迁移两次，确认不新增重复类目或商品。
+5. 查询 Store API 或 Medusa query，记录父子关系、两个 SKU 和双语 metadata 的实际值。
+6. 跑现有后端集成测试，用本机 Git 身份提交一个意图。
+
+## 4. 测试用例
+
+| 用例 | 输入 | 期望 | 验证入口 |
+| --- | --- | --- | --- |
+| 1 | 首次迁移 | `Workwear` 下有 `Jackets`，商品属于子类 | Medusa query |
+| 2 | 样品商品 | 恰有 `MKD-CAT-M`、`MKD-CAT-L` 两个 SKU | Store API |
+| 3 | 样品 metadata | 英文 `Lightweight sample jacket.`，中文 `轻量样品外套。` | Store API |
+| 4 | 再次迁移 | 同 handle 商品仍只有一条，类目不重复 | Medusa query |
+
+
+===== FILE: docs/tasks/phase-b1/frontend-01-localized-description.md
+# Task: 商品详情双语描述
+
+## 1. 这个任务在哪里
+
+- **Phase B1 商品目录竖切**：同一商品在现有语言切换器下显示对应描述。
+- 本任务推进 R-3 商品与类目的双语描述，复用 Phase A 的商品详情页。
+- 等待 `backend-01-catalog-sample.md` 提供样品；端到端验证等待本任务。
+
+## 2. 开发者需要知道的
+
+**先读**
+
+- `docs/plan.md` 的 Phase B — 双语描述在 B1 的范围。
+- `maikede-storefront/src/modules/products/templates/product-info/index.tsx` — 当前直接显示 `product.description` 的位置。
+- `maikede-storefront/src/lib/data/locale-actions.ts` — 现有语言状态来源。
+- `maikede-storefront/src/lib/i18n/dictionary.ts` — `resolveLocale` 的现有 en/zh 约定。
+- `maikede-backend/apps/backend/src/migration-scripts/test-product-en-zh.ts` — Phase A 商品标题与 metadata 的既有契约。
+
+**已定**
+
+- 继续使用现有语言选择，不加第二套路由或状态（Phase A 前端实现；ADR-0001）。
+- `metadata.description_en` / `description_zh` 是 B1 样品的描述字段；字段缺失时回退 `product.description`，不显示空白。
+- 商品名称保持既有显示行为，避免改变 Phase A 对商品标题的验收（`docs/tasks/phase-a/acceptance.md`）。
+
+**边界与验证入口**
+
+- 只改商品详情页描述选择及必要的类型边界；不改变体选择、加购、类目导航。
+- 用本地浏览器或现有 Playwright 商品详情入口验证语言切换。
+
+**运行**
+
+- `cd maikede-storefront && corepack yarn build`
+- `cd maikede-storefront && corepack yarn playwright test e2e/storefront.spec.ts`（服务就绪时）
+
+**未知与停止条件**
+
+- 如果 Store API 不返回 `metadata.description_*`，先核对现有 `listProducts` 字段选择；仍缺失则停止并报告，不复制描述到前端常量。
+- 如果更改会使 Phase A 的商品标题或结算用例失败，停止并报告差异。
+
+## 3. 工作步骤
+
+1. 读第 2 部分，用一句话复述字段和回退规则。
+2. 在现有详情页渲染处选择语言对应的描述，缺失时回退原描述。
+3. 用 B1 样品验证 en/zh 切换，两种描述与任务值逐字一致。
+4. 验证 Phase A 商品的标题和描述未退化。
+5. 跑构建及目标浏览器测试；记录项目已有的类型错误与本任务新增错误的区别。
+6. 用本机 Git 身份提交一个意图。
+
+## 4. 测试用例
+
+| 用例 | 输入 | 期望 | 验证入口 |
+| --- | --- | --- | --- |
+| 1 | 样品，英文语言 | `Lightweight sample jacket.` | 商品详情页 |
+| 2 | 同一样品，中文语言 | `轻量样品外套。` | 商品详情页 |
+| 3 | 无双语描述的 Phase A 商品 | 仍显示原 `product.description`，标题不变 | 商品详情页 |
+
+
+===== FILE: maikede-e2e/playwright.config.ts
+import { defineConfig, devices } from "@playwright/test"
+
+/**
+ * Phase A acceptance project (docs/tasks/phase-a/test-01-e2e-tracer.md).
+ *
+ * The storefront and the Medusa backend are expected to be running already:
+ *   storefront : http://localhost:8000 (override with E2E_STORE_URL)
+ *   backend    : http://localhost:9100 (Admin at /app, override with E2E_ADMIN_URL)
+ *
+ * Nothing here starts the dev servers on purpose: the tracer must run against
+ * the real, manually started local stack, and the acceptance run records which
+ * URLs it hit.
+ */
+const STORE_URL =
+  process.env.E2E_STORE_URL ??
+  process.env.PLAYWRIGHT_BASE_URL ??
+  "http://localhost:8000"
+const ADMIN_URL = process.env.E2E_ADMIN_URL ?? "http://localhost:9100/app"
+
+export default defineConfig({
+  testDir: "./tests",
+  // Turbopack compiles routes on first hit; give the first navigation room.
+  timeout: 180_000,
+  expect: { timeout: 20_000 },
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  forbidOnly: !!process.env.CI,
+  reporter: [
+    ["list"],
+    ["html", { open: "never", outputFolder: "playwright-report" }],
+  ],
+  use: {
+    baseURL: STORE_URL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    video: "off",
+    actionTimeout: 30_000,
+    navigationTimeout: 90_000,
+    locale: "en-US",
+    viewport: { width: 1440, height: 900 },
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  metadata: { storeUrl: STORE_URL, adminUrl: ADMIN_URL },
+})
+
+
+===== FILE: maikede-e2e/package.json
+{
+  "name": "maikede-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phase A end-to-end acceptance tests (Playwright) for the maikede storefront + Medusa backend",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
+
+
+===== FILE: maikede-e2e/tests/home-i18n.spec.ts
+import { test, expect } from "@playwright/test"
+
+import {
+  COUNTRY_CODE,
+  PRODUCT_HANDLE,
+  PRODUCT_TITLE,
+  switchLanguage,
+  shot,
+} from "./support/env"
+
+/**
+ * 链路 0（Phase A 验收要求）：首页双语切换正常，双语测试商品标题能正常显示。
+ * 语言切换走真实 UI：Menu → Language → Chinese / English。
+ *
+ * 注意：语言选项的显示名由 Intl.DisplayNames 按当前语言本地化，
+ * 所以在中文界面下 “English” 显示为 “英语”，英文界面下 “Chinese” 显示为 “Chinese”。
+ * 匹配时同时接受中英两种写法，断言本身不放松（仍然要求 UI 文案真的切换）。
+ */
+const OPTION_CHINESE = /^(Chinese|中文)$/
+const OPTION_ENGLISH = /^(English|英语)$/
+
+test.describe("首页与详情页双语渲染", () => {
+  test("英文首页展示测试商品；切到中文后 UI 文案变中文；切回英文恢复", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" })
+
+    await expect(page.getByTestId("nav-store-link")).toBeVisible()
+    await expect(page.getByTestId("all-products-heading")).toHaveText(
+      "All products"
+    )
+    // 首页商品卡片里的标题（testid 在卡片和详情页头部都会用，取文本匹配）
+    await expect(page.getByText(PRODUCT_TITLE).first()).toBeVisible()
+    await shot(page, "01-home-en.png")
+
+    await switchLanguage(page, OPTION_CHINESE)
+    await expect(page.getByTestId("all-products-heading")).toHaveText("全部商品")
+    // 双语商品的英文标题在中文界面下依然正常展示
+    await expect(page.getByText(PRODUCT_TITLE).first()).toBeVisible()
+    await shot(page, "02-home-zh.png")
+
+    await switchLanguage(page, OPTION_ENGLISH)
+    await expect(page.getByTestId("all-products-heading")).toHaveText(
+      "All products"
+    )
+  })
+
+  test("详情页中英切换：说明文案随语言变化，商品标题不变", async ({ page }) => {
+    await page.goto(`/${COUNTRY_CODE}/products/${PRODUCT_HANDLE}`, {
+      waitUntil: "domcontentloaded",
+    })
+    const detailTitle = page
+      .getByTestId("product-container")
+      .getByTestId("product-title")
+
+    await expect(detailTitle).toHaveText(PRODUCT_TITLE)
+    await expect(page.getByTestId("product-detail-caption")).toHaveText(
+      "Product details"
+    )
+    await expect(page.getByTestId("add-product-button")).toBeEnabled()
+    await shot(page, "03-product-detail-en.png")
+
+    await switchLanguage(page, OPTION_CHINESE)
+    await expect(page.getByTestId("product-detail-caption")).toHaveText(
+      "商品详情"
+    )
+    await expect(detailTitle).toHaveText(PRODUCT_TITLE)
+    await shot(page, "04-product-detail-zh.png")
+  })
+})

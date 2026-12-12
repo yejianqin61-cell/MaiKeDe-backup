@@ -1,0 +1,4 @@
+added trailing newline
+bytes 3922 endsWithLF true
+added trailing newline
+bytes 3922 endsWithLF true

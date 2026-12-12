@@ -1,0 +1,13 @@
+d276c97 feat(backend): integrate PayPal Sandbox payment provider and close frontend-02 gaps
+8d87aee first commit
+c19f044 test(storefront): add cart-to-checkout e2e against real backend
+79e8916 feat(backend): configure Store API sales channel and verify checkout flow
+993ad1a feat(backend): bootstrap Medusa v2 skeleton and bilingual test product
+---STATUS--- 
+?? mcp-results/
+---PORTS--- 
+  TCP    127.0.0.1:8000         0.0.0.0:0              LISTENING       31688
+---VER--- 
+v24.15.0
+11.12.1
+---DONE---

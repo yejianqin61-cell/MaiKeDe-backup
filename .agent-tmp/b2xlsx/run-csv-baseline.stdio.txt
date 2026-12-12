@@ -1,0 +1,22 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Executing script at ./src/scripts/b2-csv-import-export.ts...
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+[32minfo[39m:    B2 import: {"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]}
+[32minfo[39m:    B2 import: {"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]}
+[32minfo[39m:    B2 summary: {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-accept-products.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-csv.csv","handles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"],"firstRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M"],"exportedRows":4}
+B2_SUMMARY {"csv":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\xlsx-accept-products.csv","export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.agent-tmp\\b2xlsx\\export-from-csv.csv","handles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"],"firstRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"xlsx-accept-products.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2x-kite-jacket","maikede-b2x-lantern-overshirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2X-KJT-L","MKD-B2X-KJT-M","MKD-B2X-OVS-L","MKD-B2X-OVS-M"],"exportedRows":4}
+[32minfo[39m:    Finished executing script.

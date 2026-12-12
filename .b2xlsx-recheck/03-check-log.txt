@@ -1,0 +1,44 @@
+﻿start 2026-11-30 19:46:00 +08:00
+check exit=0
+{
+  "failures": [],
+  "notes": [
+    {
+      "handle": "maikede-b2xc-berth-shirt",
+      "priceCell": [
+        "22",
+        "22"
+      ]
+    },
+    {
+      "handle": "maikede-b2xc-gallery-coat",
+      "priceCell": [
+        "31.5",
+        "31.5"
+      ]
+    }
+  ],
+  "amounts": {
+    "r1_gallery": [
+      "31.5",
+      "31.5"
+    ],
+    "r2_gallery": [
+      "31.5",
+      "31.5"
+    ],
+    "r3_gallery": [
+      "31.5",
+      "31.5"
+    ],
+    "r7a_template": [
+      "29.99",
+      "29.99"
+    ],
+    "r7b_template": [
+      "29.99",
+      "29.99"
+    ]
+  }
+}
+DONE

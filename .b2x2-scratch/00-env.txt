@@ -1,0 +1,33 @@
+﻿== node ==
+v24.15.0
+== ports ==
+
+LocalAddress LocalPort OwningProcess
+------------ --------- -------------
+::                9100         25920
+::1               5432          6372
+::                5432         22768
+127.0.0.1         5432          6372
+
+
+== postgres process ==
+== node processes (medusa) ==
+
+ProcessId cmd                                                                                                          
+--------- ---                                                                                                          
+    11820 node  ..\..\node_modules\@medusajs\cli\cli.js develop                                                        
+    25920 "C:\Program Files\nodejs\node.exe" C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cli\c
+          li.js start --types                                                                                          
+    29112 "C:\Program Files\nodejs\node.exe" C:\Users\USER\AppData\Roaming\npm\node_modules\@openai\codex\bin\codex.js 
+          app-server -c "model_provider=\                                                                              
+     6308 "C:\Program Files\nodejs\\node.exe"  "C:\Program Files\nodejs\\node_modules\npm\bin\npx-cli.js" -y @mobilenex
+          t/mobile-mcp@latest                                                                                          
+    32180 "node"   "C:\Users\USER\AppData\Local\npm-cache\_npx\3d55143a3497ce4a\node_modules\.bin\\..\@mobilenext\mobil
+          e-mcp\lib\index.js"                                                                                          
+
+
+== http 9000 ==
+9000 health: ERR 无法连接到远程服务器
+== http 9100 ==
+9100 health: 200
+== done ==

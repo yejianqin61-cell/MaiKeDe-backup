@@ -1,0 +1,7 @@
+﻿[dns127][ERR] 1.0.0.127.in-addr.arpa : DNS name does not exist
+[dnslocalhost]  | Name                                           Type   TTL   Section    IPAddress                                 | ----                                           ----   ---   -------    ---------                                 | localhost                                      A      1200  Question   127.0.0.1                                 |  |  | 
+tcp=55435 open
+tcp=9610 fail Exception calling "Connect" with "2" argument(s): "No connection could be made because the target machine actively refused it 127.0.0.1:9610"
+tcp=1 fail Exception calling "Connect" with "2" argument(s): "No connection could be made because the target machine actively refused it 127.0.0.1:1"
+[hosts-localhost] 
+done

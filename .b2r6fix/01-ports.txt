@@ -1,0 +1,21 @@
+  TCP    0.0.0.0:9100           0.0.0.0:0              LISTENING       28836
+  TCP    127.0.0.1:51764        127.0.0.1:55435        TIME_WAIT       0
+  TCP    127.0.0.1:55435        0.0.0.0:0              LISTENING       22768
+  TCP    127.0.0.1:55435        127.0.0.1:60749        ESTABLISHED     22768
+  TCP    127.0.0.1:55435        127.0.0.1:60752        ESTABLISHED     22768
+  TCP    127.0.0.1:60749        127.0.0.1:55435        ESTABLISHED     28836
+  TCP    127.0.0.1:60750        127.0.0.1:55435        TIME_WAIT       0
+  TCP    127.0.0.1:60751        127.0.0.1:55435        TIME_WAIT       0
+  TCP    127.0.0.1:60752        127.0.0.1:55435        ESTABLISHED     28836
+  TCP    127.0.0.1:60753        127.0.0.1:55435        TIME_WAIT       0
+  TCP    127.0.0.1:61565        127.0.0.1:55435        TIME_WAIT       0
+  TCP    [::]:9100              [::]:0                 LISTENING       28836
+
+Image Name                     PID Session Name        Session#    Mem Usage
+========================= ======== ================ =========== ============
+node.exe                     29040 Console                    1     67,916 K
+node.exe                     29764 Console                    1    175,228 K
+node.exe                     28836 Console                    1    305,748 K
+node.exe                     30560 Console                    1     51,476 K
+node.exe                      7836 Console                    1     88,028 K
+node.exe                     24168 Console                    1     71,524 K

@@ -1,0 +1,12 @@
+﻿# run 2026-11-30T23:48:24.0936607+08:00
+# token acquired: True
+# rule category pcat_01M8PJ97HAQ8F0ZG2AS17PY24J metadata={"required_certifications":["OEKO-TEX"]}; plain category pcat_01M8PJ97MX39A1MTXTFQPKD4VY (no rule)
+# published row / category WITHOUT rule (control) import: {"transaction_id":"auto-01M8PJ97PAQZ4C9HM7CGQQY6CK","summary":{"toCreate":1,"toUpdate":0}}|HTTP_STATUS:202
+# published row / category WITHOUT rule (control) confirm: {}|HTTP_STATUS:202
+# published row / category WITHOUT rule (control) products after import: count=1 status=published categories=B2X Import Plain 234824
+# published row / category WITH required OEKO-TEX import: {"transaction_id":"auto-01M8PJ9KJYBJP5402YG6ST4E4G","summary":{"toCreate":1,"toUpdate":0}}|HTTP_STATUS:202
+# published row / category WITH required OEKO-TEX confirm: {}|HTTP_STATUS:202
+# published row / category WITH required OEKO-TEX products after import: count=0 status= categories=
+# latest notification: Failed to import products from file imp-rule.csv
+# cleanup done
+# done 2026-11-30T23:48:48.8063627+08:00

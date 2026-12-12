@@ -1,0 +1,2 @@
+﻿[node-version] v24.15.0
+[pg-port] True

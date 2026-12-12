@@ -1,0 +1,16 @@
+node:fs:2414
+    return binding.writeFileUtf8(
+                   ^
+
+Error: EBUSY: resource busy or locked, open 'C:\Users\USER\Desktop\MaikeDe\mcp-results\r4-pg-node.txt'
+    at Object.writeFileSync (node:fs:2414:20)
+    at C:\Users\USER\Desktop\MaikeDe\mcp-results\r4-pg-probe.js:27:6
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  errno: -4082,
+  code: 'EBUSY',
+  syscall: 'open',
+  path: 'C:\\Users\\USER\\Desktop\\MaikeDe\\mcp-results\\r4-pg-node.txt'
+}
+
+Node.js v24.15.0
+exit=1 

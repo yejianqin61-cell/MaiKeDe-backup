@@ -1,0 +1,13 @@
+=== DOCKER PS ===
+CONTAINER ID   IMAGE                                 COMMAND                  CREATED        STATUS                        PORTS                                         NAMES
+d68d8522e2eb   postgres:16-alpine                    "docker-entrypoint.s…"   36 hours ago   Exited (255) 33 hours ago     0.0.0.0:55999->5432/tcp                       maikede-tmp-pg
+8f10f90a0cc3   postgres:16                           "docker-entrypoint.s…"   36 hours ago   Exited (255) 52 seconds ago   127.0.0.1:55435->5432/tcp                     maikede-pg
+470a7666593e   postgres:16-alpine                    "docker-entrypoint.s…"   7 days ago     Exited (255) 7 days ago       127.0.0.1:55433->5432/tcp                     dilee-cutover-rehearsal
+b008628fe016   postgres:16-alpine                    "docker-entrypoint.s…"   2 weeks ago    Exited (0) 8 days ago                                                       dilee-prod-snapshot
+63e0ff2ad946   postgres:16-alpine                    "docker-entrypoint.s…"   3 weeks ago    Up 50 seconds (healthy)       127.0.0.1:55432->5432/tcp                     ring-postgres-1
+ce634e016338   postgis/postgis:16-3.4                "docker-entrypoint.s…"   5 weeks ago    Up 50 seconds (healthy)       127.0.0.1:5433->5432/tcp                      duriangis-db
+63aa61fb5020   postgres:16-alpine                    "docker-entrypoint.s…"   2 months ago   Up 50 seconds (healthy)       0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp   dilee-postgres-1
+45eff9ee0290   dilee-web:latest                      "docker-entrypoint.s…"   3 months ago   Up 50 seconds                 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp   dilee-web-test
+d42d12b05627   ghcr.io/chopratejas/headroom:latest   "headroom proxy --ho…"   5 months ago   Exited (0) 6 weeks ago                                                      docker-proxy-1
+=== PORT 55435 ===
+EXIT=1 

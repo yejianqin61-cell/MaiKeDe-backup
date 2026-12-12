@@ -1,0 +1,34 @@
+﻿=== LISTEN 9000/9001/5432 ===
+::1:5432 pid=6372
+:::5432 pid=22768
+127.0.0.1:5432 pid=6372
+
+=== NODE PROCS ===
+28004 "C:\Program Files\nodejs\node.exe" C:\Users\USER\AppData\Roaming\npm\node_modules\@openai\codex\bin\codex.js app-server -c "model_provider=\"openai\"" -c features.browser_use=false -c features.browser_use_external=false -c features.co
+28400 "C:\Program Files\nodejs\\node.exe"  "C:\Program Files\nodejs\\node_modules\npm\bin\npx-cli.js" -y @mobilenext/mobile-mcp@latest
+10128 "node"   "C:\Users\USER\AppData\Local\npm-cache\_npx\3d55143a3497ce4a\node_modules\.bin\\..\@mobilenext\mobile-mcp\lib\index.js" 
+
+=== DOCKER PS ===
+maikede-pg postgres:16 Up 4 hours 127.0.0.1:55435->5432/tcp
+ring-postgres-1 postgres:16-alpine Up 4 hours (healthy) 127.0.0.1:55432->5432/tcp
+duriangis-db postgis/postgis:16-3.4 Up 4 hours (healthy) 127.0.0.1:5433->5432/tcp
+dilee-postgres-1 postgres:16-alpine Up 4 hours (healthy) 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+dilee-web-test dilee-web:latest Up 4 hours 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp
+
+=== ENV KEY NAMES (backend) ===
+MEDUSA_ADMIN_ONBOARDING_TYPE
+STORE_CORS
+ADMIN_CORS
+AUTH_CORS
+REDIS_URL
+JWT_SECRET
+COOKIE_SECRET
+AUTH_MFA_ENCRYPTION_KEY
+DATABASE_URL
+PORT
+
+=== NODE/NPM ===
+v24.15.0
+
+11.12.1
+

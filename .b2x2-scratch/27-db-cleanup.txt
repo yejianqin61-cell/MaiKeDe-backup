@@ -1,0 +1,43 @@
+﻿node.exe : npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of np
+m. See `npm help npmrc` for supported config options.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Executing script at ./.b2x2-scratch/cleanup.ts...
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+deleted product b2x2-oeko-no-file
+deleted product b2x2-move-ce
+deleted product b2x2-no-type
+deleted product b2x2-move-no-cert
+deleted product b2x2-import-draft
+deleted product b2x2-no-type
+deleted product b2x2-move-ce
+deleted product b2x2-ce-no-file
+deleted product b2x2-move-in
+deleted product b2x2-move-no-cert
+deleted product b2x2-move-oeko-no-file
+deleted product b2x2-oeko-no-file
+deleted product b2x2-ce-no-file
+deleted product b2x2-move-oeko-no-file
+deleted category B2X2 Plain (pcat_01M8PN66PT4H86AZE45GBKDC0V)
+deleted category B2X2 Mixed Rule (pcat_01M8PNEASMQ856T140C98N44QG)
+deleted category B2X2 Mixed Rule (pcat_01M8PN66N2681YJKMM5C9WK08E)
+deleted category B2X2 Strict Rule (pcat_01M8PNEATKE325ZWF3MFY8WFWE)
+deleted category B2X2 Strict Rule (pcat_01M8PN66P4052XXX4GS2QEDWYG)
+deleted category B2X2 Plain (pcat_01M8PPNZBQQFEF7V9W10MYA1KX)
+deleted category B2X2 Mixed Rule (pcat_01M8PPNZAN86F4T55Q3QRAX6Z0)
+deleted category B2X2 Plain (pcat_01M8PNEAVCCSA4PXR7T70V9XA1)
+deleted category B2X2 Strict Rule (pcat_01M8PPNZB7X61YGP25S97GWQ91)
+remaining b2x2 products=0 categories=0
+[32minfo[39m:    Finished executing script.

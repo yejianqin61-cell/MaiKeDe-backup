@@ -1,0 +1,25 @@
+patch exit=0
+{
+  "bytes": 16182,
+  "changed": [
+    "| `fixtures/b2xc-own.xlsx` |",
+    "| `fixtures/b2xc-reordered.xlsx` |",
+    "| `fixtures/b2xc-multiline.xlsx` |",
+    "| `fixtures/b2xc-no-handle.xlsx` |",
+    "| `fixtures/b2xc-crlf.csv` |",
+    "temp dir bullet"
+  ]
+}
+
+add exit=0
+amend exit=0
+9f02d612bcbeca2d5a1fe378384cba29aff01edc test(catalog): recheck B2 Excel import on 775c759 and sign off
+101	1	docs/tasks/phase-b2/excel-import-acceptance.md
+== status ==
+?? .agent-tmp/
+?? .b2xlsx-recheck/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+DONE

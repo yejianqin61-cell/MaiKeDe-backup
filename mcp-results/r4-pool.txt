@@ -1,0 +1,6 @@
+﻿file=C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\.env
+  DATABASE_URL=postgres://***@127.0.0.1:55435/medusa_maikede
+[ports] 5432/tcp -> 127.0.0.1:55435 | 
+[inspect] [{127.0.0.1 55435}]
+[container-env] POSTGRES_PASSWORD=medusa | PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/16/bin | POSTGRES_USER=medusa | POSTGRES_DB=medusa_maikede | PGDATA=/var/lib/postgresql/data | 
+done

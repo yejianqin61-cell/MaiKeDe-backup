@@ -1,0 +1,30 @@
+=== process 31608 commandline
+
+=== deepseek harness dir listing (cmd dir)
+7zip-installer-COPYING.txt
+7zip-installer-LICENSE.txt
+chrome_100_percent.pak
+chrome_200_percent.pak
+d3dcompiler_47.dll
+DeepSeek Harness.exe
+dxcompiler.dll
+dxil.dll
+ffmpeg.dll
+icudtl.dat
+LICENSE.electron.txt
+LICENSES.chromium.html
+locales
+resources
+resources.pak
+snapshot_blob.bin
+Uninstall DeepSeek Harness.exe
+v8_context_snapshot.bin
+version
+vk_swiftshader.dll
+vk_swiftshader_icd.json
+vulkan-1.dll
+
+
+=== process 6172 (9100) commandline
+
+=== storefront dir head

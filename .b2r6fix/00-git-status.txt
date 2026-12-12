@@ -1,0 +1,22 @@
+## main...origin/main [ahead 18]
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+9768646 feat(catalog): block publishing products that miss required certifications
+42d23a4 fix(catalog): normalize CSV row endings before Medusa import
+9f02d61 test(catalog): recheck B2 Excel import on 775c759 and sign off
+775c759 feat(catalog): import B2 product workbooks from .xlsx
+90f45fd test(catalog): accept B2 Excel import as unverified with evidence
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+---DIFF---  
+v24.15.0

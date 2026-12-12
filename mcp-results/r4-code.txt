@@ -1,0 +1,51 @@
+﻿=== src tree of backend (dirs under src) ===
+src\admin
+src\api
+src\jobs
+src\lib
+src\links
+src\migration-scripts
+src\modules
+src\scripts
+src\search
+src\subscribers
+src\workflows
+src\admin\i18n
+src\admin\routes
+src\admin\routes\inquiries
+src\api\admin
+src\api\store
+src\api\admin\custom
+src\api\admin\inquiries
+src\api\admin\inquiries\[id]
+src\api\admin\inquiries\[id]\quote
+src\api\store\custom
+src\api\store\inquiries
+src\api\store\inquiries\[id]
+src\lib\__tests__
+src\modules\inquiry
+src\modules\paypal
+src\modules\inquiry\migrations
+src\modules\inquiry\models
+src\modules\paypal\__tests__
+src\scripts\lib
+src\search\helpers
+src\workflows\hooks
+
+=== files matching review/question/qa ===
+
+=== storefront dirs ===
+backend
+=== migration files touching review/question ===
+src\modules\README.md
+src\modules\inquiry\index.ts
+src\modules\inquiry\service.ts
+src\modules\inquiry\migrations\.snapshot-inquiry.json
+src\modules\inquiry\migrations\Migration20261130173257.ts
+src\modules\inquiry\models\inquiry.ts
+src\modules\paypal\index.ts
+src\modules\paypal\paypal-client.ts
+src\modules\paypal\service.ts
+src\modules\paypal\types.ts
+src\modules\paypal\__tests__\paypal-payment-provider.unit.spec.ts
+

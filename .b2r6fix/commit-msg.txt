@@ -1,0 +1,22 @@
+fix(catalog): decide the certificate file by the matched certification alternative
+
+A category listing [{type:"OEKO-TEX", require_file:true}, {type:"CE",
+require_file:false}] blocked a CE certificate with its number but no file,
+because the file requirement was OR-ed over the whole alternative group. The
+file is now demanded only by the alternative the product actually holds; before
+any alternative matches the gate reports the missing type (not the file), the
+number stays required regardless, and the error hint only names
+certification_file_url when it is really missing.
+
+Recheck evidence at HEAD 9768646 also showed a category move into a restricted
+category leaving the link behind, an unanswered question about clearing the
+certificate number, and an untested native import route; all three are now
+verified against the real Admin API with direct database reads:
+- category link rolls back on a rejected move (two consecutive runs)
+- blanking or nulling certification_number is rejected and the stored number
+  survives; omitting the key merges (the earlier "no error" was such an update)
+- POST /admin/products/import of a published row is blocked by the gate and
+  writes nothing, while draft and plain-category rows import normally
+
+Verified: lint 0, unit tests 55 passed (4 new), gate check 17/17, Admin API run
+23/23. Record: docs/tasks/phase-b2/r6-mixed-alternatives-fix.md.

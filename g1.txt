@@ -1,0 +1,33 @@
+﻿=== GIT LOG ===
+9a125d9 feat(storefront): show localized catalog descriptions
+bd85489 feat(catalog): seed bilingual two-variant sample
+a541566 docs(phase-b): define catalog tracer batch
+89d7cd2 feat(checkout): handle PayPal approval return without credentials
+5e38d8c docs(phase-a): brief PayPal redirect checkout work
+dbbe21c test(e2e): add Phase A end-to-end tracer and acceptance record
+922dab1 docs(backend): document reproducible local admin create, verify and reset steps
+4ab776a fix(storefront): fall back to default locales when /store/locales returns an empty list
+d276c97 feat(backend): integrate PayPal Sandbox payment provider and close frontend-02 gaps
+8d87aee first commit
+c19f044 test(storefront): add cart-to-checkout e2e against real backend
+79e8916 feat(backend): configure Store API sales channel and verify checkout flow
+993ad1a feat(backend): bootstrap Medusa v2 skeleton and bilingual test product
+ed104f8 feat(storefront): bootstrap bilingual home and product pages
+8287de2 chore: init repo, record proposal, ADR-0001 tech stack, and phase A plan/tasks
+=== GIT STATUS ===
+?? .agent-tmp/
+?? g1.txt
+?? mcp-results/
+=== E2E TREE ===
+maikede-e2e\playwright-report\index.html
+maikede-e2e\test-results\.last-run.json
+maikede-e2e\tests\support\env.ts
+maikede-e2e\tests\checkout-admin.spec.ts
+maikede-e2e\tests\home-i18n.spec.ts
+maikede-e2e\.gitignore
+maikede-e2e\package-lock.json
+maikede-e2e\package.json
+maikede-e2e\playwright.config.ts
+maikede-e2e\README.md
+maikede-e2e\tsconfig.json
+EXIT=0

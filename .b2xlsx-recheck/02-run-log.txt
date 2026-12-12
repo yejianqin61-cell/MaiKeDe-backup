@@ -1,0 +1,107 @@
+﻿start 2026-11-30 19:42:27 +08:00
+== S0 baseline dump ==
+S0 exit=0
+S0 totals products=17 variants=45
+S0 parent=pcat_01M8N8BQ1M1XGRSC5D03D368VP child=pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT childParent=pcat_01M8N8BQ1M1XGRSC5D03D368VP
+== build own fixtures ==
+build exit=0
+{
+  "templateColumns": 27,
+  "results": [
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-own.xlsx",
+      "bytes": 9824,
+      "magic": "504b0304"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-reordered.xlsx",
+      "bytes": 5452,
+      "magic": "504b0304"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-multiline.xlsx",
+      "bytes": 6896,
+      "magic": "504b0304"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-crlf-lf.csv",
+      "bytes": 1379,
+      "magic": "text"
+    },
+    {
+      "file": "C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\fixtures\\b2xc-no-handle.xlsx",
+      "bytes": 1970,
+      "magic": "504b0304"
+    }
+  ]
+}
+== R1 import own .xlsx from scratch ==
+R1 exit=0
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-own.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-own.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-own.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]}
+  B2_SUMMARY {"source":{"file":"b2xc-own.xlsx","kind":"xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r1-export.csv","handles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"],"firstRun":{"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":2,"created":2,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2XC-BTH-L","MKD-B2XC-BTH-M","MKD-B2XC-GAL-L","MKD-B2XC-GAL-M"],"exportedRows":4}
+R1 db exit=0
+== R2 same .xlsx new process (expect 0 created) ==
+R2 exit=0
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-own.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-own.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-own.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]}
+  B2_SUMMARY {"source":{"file":"b2xc-own.xlsx","kind":"xlsx","sheet":"xl/worksheets/sheet1.xml","rows":4,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r2-export.csv","handles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"],"firstRun":{"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]},"secondRun":{"source":"b2xc-own.xlsx","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2XC-BTH-L","MKD-B2XC-BTH-M","MKD-B2XC-GAL-L","MKD-B2XC-GAL-M"],"exportedRows":4}
+R2 db exit=0
+== R3 exported CSV fed back as input (expect 0 created) ==
+R3 exit=0
+  [32minfo[39m:    B2 import: {"source":"r1-export.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]}
+  [32minfo[39m:    B2 import: {"source":"r1-export.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]}
+  B2_SUMMARY {"source":{"file":"r1-export.csv","kind":"csv","sheet":null,"rows":0,"columns":[]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r3-export.csv","handles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"],"firstRun":{"source":"r1-export.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]},"secondRun":{"source":"r1-export.csv","parsedProducts":2,"toCreate":0,"created":0,"skippedExisting":2,"skippedHandles":["maikede-b2xc-gallery-coat","maikede-b2xc-berth-shirt"]},"databaseProducts":2,"databaseSkus":["MKD-B2XC-BTH-L","MKD-B2XC-BTH-M","MKD-B2XC-GAL-L","MKD-B2XC-GAL-M"],"exportedRows":4}
+== R4 reordered-columns workbook with title row (expect created 2 / 4 SKU) ==
+R4 exit=0
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-reordered.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Variant SKU","Product Metadata","Product Handle","Variant Price USD","Product Title","Product Category 2","Product Category 1","Variant Option 1 Value","Variant Option 1 Name","Variant Title","Product Status","Product Subtitle"]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-reordered.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Variant SKU","Product Metadata","Product Handle","Variant Price USD","Product Title","Product Category 2","Product Category 1","Variant Option 1 Value","Variant Option 1 Name","Variant Title","Product Status","Product Subtitle"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-reordered.xlsx","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-reordered.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Variant SKU","Product Metadata","Product Handle","Variant Price USD","Product Title","Product Category 2","Product Category 1","Variant Option 1 Value","Variant Option 1 Name","Variant Title","Product Status","Product Subtitle"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-reordered.xlsx","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["maikede-b2xc-dock-vest"]}
+  B2_SUMMARY {"source":{"file":"b2xc-reordered.xlsx","kind":"xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Variant SKU","Product Metadata","Product Handle","Variant Price USD","Product Title","Product Category 2","Product Category 1","Variant Option 1 Value","Variant Option 1 Name","Variant Title","Product Status","Product Subtitle"]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r4-export.csv","handles":["maikede-b2xc-dock-vest"],"firstRun":{"source":"b2xc-reordered.xlsx","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"b2xc-reordered.xlsx","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["maikede-b2xc-dock-vest"]},"databaseProducts":1,"databaseSkus":["MKD-B2XC-DCK-L","MKD-B2XC-DCK-M"],"exportedRows":2}
+R4 db exit=0
+== R5 plain CSV with CRLF + BOM (currency root-cause probe) ==
+R5 input bytes=1385 first4=efbbbf50 crlf_count=3
+R5 exit=0
+  [32minfo[39m:    B2 import: {"source":"b2xc-crlf.csv","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-crlf.csv","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["maikede-b2xc-crlf-coat"]}
+  B2_SUMMARY {"source":{"file":"b2xc-crlf.csv","kind":"csv","sheet":null,"rows":0,"columns":[]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r5-export.csv","handles":["maikede-b2xc-crlf-coat"],"firstRun":{"source":"b2xc-crlf.csv","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"b2xc-crlf.csv","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["maikede-b2xc-crlf-coat"]},"databaseProducts":1,"databaseSkus":["MKD-B2XC-CRL-L","MKD-B2XC-CRL-M"],"exportedRows":2}
+R5 db exit=0
+== R6 workbook without Product Handle header (expect non-zero) ==
+R6 exit=1
+  [31merror[39m:   Error running script: b2xc-no-handle.xlsx: no worksheet has a "Product Handle" header row
+  Error: b2xc-no-handle.xlsx: no worksheet has a "Product Handle" header row
+== R7a attribute template, shipped bytes as-is (handles renamed) ==
+R7a template bytes=1457 crlf=0 lf=3
+R7a exit=0
+  [32minfo[39m:    B2 import: {"source":"b2-attribute-template-a.csv","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]}
+  [32minfo[39m:    B2 import: {"source":"b2-attribute-template-a.csv","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["b2-template-recheck-a"]}
+  B2_SUMMARY {"source":{"file":"b2-attribute-template-a.csv","kind":"csv","sheet":null,"rows":0,"columns":[]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r7a-export.csv","handles":["b2-template-recheck-a"],"firstRun":{"source":"b2-attribute-template-a.csv","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"b2-attribute-template-a.csv","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["b2-template-recheck-a"]},"databaseProducts":1,"databaseSkus":["TPL-RCKA-L","TPL-RCKA-M"],"exportedRows":2}
+R7a db exit=0
+== R7b same template normalised to LF (control) ==
+R7b exit=0
+  [32minfo[39m:    B2 import: {"source":"b2-attribute-template-b.csv","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]}
+  [32minfo[39m:    B2 import: {"source":"b2-attribute-template-b.csv","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["b2-template-recheck-b"]}
+  B2_SUMMARY {"source":{"file":"b2-attribute-template-b.csv","kind":"csv","sheet":null,"rows":0,"columns":[]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r7b-export.csv","handles":["b2-template-recheck-b"],"firstRun":{"source":"b2-attribute-template-b.csv","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"b2-attribute-template-b.csv","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["b2-template-recheck-b"]},"databaseProducts":1,"databaseSkus":["TPL-RCKB-L","TPL-RCKB-M"],"exportedRows":2}
+R7b db exit=0
+== R8 multi-line cell inside a quoted field (documented limitation probe) ==
+R8 exit=0
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-multiline.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-multiline.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-multiline.xlsx","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]}
+  [32minfo[39m:    B2 xlsx decoded: {"file":"b2xc-multiline.xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]}
+  [32minfo[39m:    B2 import: {"source":"b2xc-multiline.xlsx","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["maikede-b2xc-lantern-pant"]}
+  B2_SUMMARY {"source":{"file":"b2xc-multiline.xlsx","kind":"xlsx","sheet":"xl/worksheets/sheet1.xml","rows":2,"columns":["Product Handle","Product Title","Product Subtitle","Product Description","Product Status","Product Thumbnail","Product Weight","Product Length","Product Width","Product Height","Product HS Code","Product Origin Country","Product Material","Product Discountable","Product Metadata","Product Category 1","Product Category 2","Product Tag 1","Variant Title","Variant SKU","Variant Barcode","Variant Manage Inventory","Variant Allow Backorder","Variant Weight","Variant Option 1 Name","Variant Option 1 Value","Variant Price USD"]},"export":"C:\\Users\\USER\\Desktop\\MaikeDe\\.b2xlsx-recheck\\r8-export.csv","handles":["maikede-b2xc-lantern-pant"],"firstRun":{"source":"b2xc-multiline.xlsx","parsedProducts":1,"toCreate":1,"created":1,"skippedExisting":0,"skippedHandles":[]},"secondRun":{"source":"b2xc-multiline.xlsx","parsedProducts":1,"toCreate":0,"created":0,"skippedExisting":1,"skippedHandles":["maikede-b2xc-lantern-pant"]},"databaseProducts":1,"databaseSkus":["MKD-B2XC-LNT-L","MKD-B2XC-LNT-M"],"exportedRows":2}
+== final dump ==
+final db exit=0
+== cleanup temp backend script ==
+probe removed=True
+end 2026-11-30 19:44:43 +08:00
+DONE

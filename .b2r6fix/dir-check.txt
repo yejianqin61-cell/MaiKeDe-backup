@@ -1,0 +1,23 @@
+ Volume in drive C has no label.
+ Volume Serial Number is 880E-D18B
+
+ Directory of C:\Users\USER\Desktop\MaikeDe\.b2r6fix
+
+2026/12/01  00:00               233 10-probe-before.txt
+
+ Directory of C:\Users\USER\Desktop\MaikeDe\.b2r6fix
+
+               1 File(s)            233 bytes
+               0 Dir(s)  54,170,132,480 bytes free
+---  
+ Volume in drive C has no label.
+ Volume Serial Number is 880E-D18B
+
+ Directory of C:\Users\USER\Desktop\MaikeDe\.b2r6fix
+
+2026/12/01  00:00               233 10-probe-before.txt
+
+ Directory of C:\Users\USER\Desktop\MaikeDe\.b2r6fix
+
+               1 File(s)            233 bytes
+               0 Dir(s)  54,170,128,384 bytes free

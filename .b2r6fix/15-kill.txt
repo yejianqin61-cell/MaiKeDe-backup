@@ -1,0 +1,1 @@
+SUCCESS: The process with PID 28800 has been terminated.

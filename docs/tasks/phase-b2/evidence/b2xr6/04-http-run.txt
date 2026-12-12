@@ -1,0 +1,53 @@
+﻿# command: node C:\Users\USER\Desktop\MaikeDe\.b2r6-recheck\http-check.mjs (PORT 9100)
+# git HEAD: 9768646
+# started: 2026-11-30T23:23:39.0105190+08:00
+R6H PASS H0 admin sign-in through the auth API works
+   expected: 200 + token
+   actual:   200 token=yes
+channel=sc_01M8KSDE69NPVDAS80EX784DRZ profile=sp_01M8KSDE0GVWVCG3RVEHH6AHTC
+R6H PASS H1 admin can create the sample category
+   expected: 200
+   actual:   200 id=pcat_01M8PGVXEVDGNAVKK6DJRAYJHW
+R6H PASS H2 required_certifications can be set through the admin API
+   expected: 200 + metadata stored
+   actual:   200 metadata={"required_certifications":["OEKO-TEX"]}
+R6H PASS H3 POST /admin/products as published without certificate is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-http-published-blocked\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X HTTP Recheck\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / cert
+R6H PASS H3b the rejected create wrote nothing
+   expected: 0 products with the handle
+   actual:   0 products
+R6H PASS H4 POST /admin/products as draft is allowed
+   expected: 200 + status=draft
+   actual:   200 status=draft
+R6H PASS H5 publishing it through POST /admin/products/:id is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-http-published-blocked\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X HTTP Recheck\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / cert
+R6H PASS H5b the product is still a draft after the rejection
+   expected: status=draft
+   actual:   status=draft
+R6H PASS H6 publish with type + number succeeds
+   expected: 200 + status=published
+   actual:   200 status=published metadata={"certification_type":"OEKO-TEX","certification_number":"B2XR6-HTTP-1"}
+R6H PASS H7 POST /admin/products/batch publication is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-http-batch\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X HTTP Recheck\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_typ
+R6H PASS H7b batch rejection leaves status draft
+   expected: status=draft
+   actual:   status=draft
+R6H PASS H8 precondition: published product in a category without rules
+   expected: 200 + published
+   actual:   200 status=published
+R6H PASS H9 moving it into the rule category is rejected
+   expected: 400 + [publication-blocked]
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2xr6-http-move\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X HTTP Recheck\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_type / certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type
+R6H PASS H9b the rejected move left the product in its old category
+   expected: categories=["B2X HTTP Plain"]
+   actual:   categories=["B2X HTTP Plain"]
+R6H FAIL H10 the native import route accepts the workbook
+   expected: 202 + transaction_id
+   actual:   500 {"type":"invalid_data","message":"Validation error: Invalid input: expected string, received undefined at \"variants[0].title\""}
+cleanup: 0 sample products
+R6H_SUMMARY {"total":15,"failed":1}
+# EXIT CODE: 1
+# finished: 2026-11-30T23:23:40.6233496+08:00

@@ -1,0 +1,5 @@
+route /admin/fulfillment-sets => ERR ?????????: (404) ????
+route /admin/stock-locations => 200
+route /admin/products?limit=1 => 200
+route /admin/orders => 200
+route /admin/shipping-options => 200

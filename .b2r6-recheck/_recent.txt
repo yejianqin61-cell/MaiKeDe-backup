@@ -1,0 +1,65 @@
+﻿
+LastWriteTime       FullName                                                                                           
+-------------       --------                                                                                           
+2026/12/1 0:22:52   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\certification-publish-gate.md                    
+2026/12/1 0:22:36   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\r6-mixed-alternatives-fix.md                     
+2026/12/1 0:21:51   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\01-probe-after.json             
+2026/12/1 0:21:51   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\00-probe-before.json            
+2026/12/1 0:21:07   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\06-server-log-import-block.txt  
+2026/12/1 0:21:07   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\05-regression-check.txt         
+2026/12/1 0:20:11   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\07-leftovers.json               
+2026/12/1 0:19:49   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\scripts\r6fix-leftovers.mjs     
+2026/12/1 0:17:17   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\02-admin-api-run.txt            
+2026/12/1 0:17:17   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\02-admin-api-run.json           
+2026/12/1 0:16:01   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\scripts\r6fix-api.mjs           
+2026/12/1 0:08:59   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\01-probe-after.txt              
+2026/12/1 0:08:08   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\03-server.log                     
+2026/12/1 0:08:00   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\04-unit-tests.txt               
+2026/12/1 0:07:52   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\03-lint.txt                     
+2026/12/1 0:06:36   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\03b-lint-spec-note.txt          
+2026/12/1 0:05:15   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\00-probe-before.txt             
+2026/12/1 0:01:35   C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r6fix\scripts\r6fix-probe.ts          
+2026/11/30 23:54:19 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\09-admin-save.txt                 
+2026/11/30 23:54:19 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\09-admin-save.json                
+2026/11/30 23:52:08 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\09b-admin-save-body.txt           
+2026/11/30 23:49:54 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\08-import-metadata.txt            
+2026/11/30 23:49:54 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\08-import-metadata.json           
+2026/11/30 23:48:48 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\07-api-import-move.txt            
+2026/11/30 23:48:24 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\fixture-import-published-plain-...
+2026/11/30 23:48:24 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\fixture-import-published-rule-c...
+2026/11/30 23:47:49 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\07b-api-category-move.txt         
+2026/11/30 23:47:49 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\07b-api-category-move.json        
+2026/11/30 23:44:36 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\06-import-transaction.txt         
+2026/11/30 23:44:36 C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2xr6\06-import-transaction.json        
+
+
+
+LastWriteTime     Name                 Directory                                  
+-------------     ----                 ---------                                  
+2026/12/1 0:58:27 _recent.txt          C:\Users\USER\Desktop\MaikeDe\.b2r6-recheck
+2026/12/1 0:58:12 _status.txt          C:\Users\USER\Desktop\MaikeDe\.b2r6-recheck
+2026/12/1 0:44:10 15-create-debug.txt  C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:44:10 03-server-stdout.log C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:44:10 create-debug.mjs     C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:43:56 15-create-debug.ps1  C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:43:46 12-run-api2.txt      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:43:46 14-db-after.txt      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:43:45 14-db-after.json     C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:43:38 13-api2-run.json     C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:43:08 12-run-api2.ps1      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:42:56 11-csv-hdr2.txt      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:42:55 b2x2-api2.mjs        C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:41:35 11-csv-hdr2.ps1      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:40:41 10-csv-hdr.txt       C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:40:33 10-csv-hdr.ps1       C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:40:15 09-csv-template.txt  C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:40:05 09-csv-template.ps1  C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:39:19 04-run-api.txt       C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:39:19 07-db-after.txt      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:39:19 07-db-after.json     C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:39:12 06-api-run.json      C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:39:10 05-db-before.txt     C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:39:10 05-db-before.json    C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+2026/12/1 0:37:33 03-devserver.txt     C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch
+
+

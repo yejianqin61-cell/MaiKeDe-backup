@@ -1,0 +1,5 @@
+﻿# node admin-save-debug.mjs
+create with product-page fields: 400 {"type":"invalid_data","message":"Product options are not provided for: [B2X UI debug mx3g4w9c]."}
+create with plain fields: 400 {"type":"invalid_data","message":"Product options are not provided for: [B2X UI debug2 mx3g4w9c]."}
+cleanup done
+# exit: 0

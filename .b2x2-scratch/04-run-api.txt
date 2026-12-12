@@ -1,0 +1,91 @@
+﻿
+# independent recheck run, HEAD c743b22, server http://127.0.0.1:9300
+# started: 2026-12-01T00:38:55.5647374+08:00
+## create the sample admin user (idempotent)
+node.exe : npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of np
+m. See `npm help npmrc` for supported config options.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    User created successfully.
+# user exit code: 0
+## DB probe before
+# db probe before exit code: 0
+## Admin API checks
+PASS H0 real Admin API sign-in
+   expected: 200 + token
+   actual:   200 token=yes
+channel=sc_01M8KSDE69NPVDAS80EX784DRZ profile=sp_01M8KSDE0GVWVCG3RVEHH6AHTC
+PASS C0 three sample categories exist
+   expected: 3 ids
+   actual:   {"mixed":"pcat_01M8PN66N2681YJKMM5C9WK08E","strict":"pcat_01M8PN66P4052XXX4GS2QEDWYG","plain":"pcat_01M8PN66PT4H86AZE45GBKDC0V"}
+PASS C1 mixed rule stored verbatim on the category
+   expected: [{"type":"OEKO-TEX","require_file":true},{"type":"CE","require_file":false}]
+   actual:   200 {"required_certifications":[{"type":"OEKO-TEX","require_file":true},{"type":"CE","require_file":false}]}
+PASS C2 strict rule stored on the category
+   expected: 200
+   actual:   200
+PASS A1 draft product in the mixed-rule category is allowed
+   expected: 200 + draft
+   actual:   200 draft
+PASS A2 CE + number, no file, mixed rule -> published (the reported defect)
+   expected: 200 + published
+   actual:   200 {"product":{"id":"prod_01M8PN66SNH6X49PW09N43WAT5","title":"B2X2 sample b2x2-ce-no-file","subtitle":null,"status":"published","external_id":null,"description":null,"handle":"b2x2-ce-no-file","is_giftcard":false,"discountable":true,"thumbnai
+PASS A3 stored status is published
+   expected: published
+   actual:   published
+PASS B1 OEKO-TEX + number, no file, same category -> rejected for the missing file
+   expected: 400 + publication-blocked + certification_file_url
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2x2-oeko-no-file\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X2 Mixed Rule\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX\"∩╝îτ╝║σ░æ certification_file_urlπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / certification_number / certification_file_url∩╝êΦ»ÑΦ«ñΦ»üΦªüµ▒éΦ»üΣ╣ªΘÖäΣ╗╢
+PASS B2 rejected publish left the product as draft
+   expected: draft
+   actual:   draft
+PASS B3 number only, no type -> rejected for the type only
+   expected: 400 naming certification_type, silent about the file
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2x2-no-type\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X2 Mixed Rule\" Φªüµ▒éΦ«ñΦ»ü \"OEKO-TEX / CE\"∩╝îτ╝║σ░æ certification_typeπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / certification_number σÉÄΘçìΦ»òπÇé / Publication blocked for product
+PASS C3 published product, certification_number set to empty string -> rejected
+   expected: 400 + publication-blocked
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2x2-ce-no-file\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X2 Mixed Rule\" Φªüµ▒éΦ«ñΦ»ü \"CE\"∩╝îτ╝║σ░æ certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / certification_number σÉÄΘçìΦ»òπÇé
+PASS C4 same product, certification_number null -> rejected
+   expected: 400 + publication-blocked
+   actual:   400 {"type":"invalid_data","message":"[publication-blocked] σòåσôü \"b2x2-ce-no-file\" µùáµ│òΣ╕èµ₧╢∩╝Üτ▒╗τ¢« \"B2X2 Mixed Rule\" Φªüµ▒éΦ«ñΦ»ü \"CE\"∩╝îτ╝║σ░æ certification_numberπÇéΦ»╖σ£¿σòåσôüσàâµò░µì«ΘçîΦíÑΘ╜É certification_type / certification_number σÉÄΘçìΦ»òπÇé
+PASS C5 after both rejections the number is still B2X2-CE-1 (rollback)
+   expected: B2X2-CE-1
+   actual:   {"certification_type":"CE","certification_number":"B2X2-CE-1"}
+PASS D0 published product in the plain category (precondition)
+   expected: 200 + published
+   actual:   200
+FAIL D1 move into the rule category -> rejected
+   expected: 400 + publication-blocked
+   actual:   200 {"product":{"id":"prod_01M8PN67Z0JWV5ZSN1Z20ZGT45","title":"B2X2 sample b2x2-move-in","subtitle":null,"status":"published","external_id":null,"description":null,"handle":"b2x2-move-in","is_giftcard":false,"discountable":
+FAIL D2 after the rejection the product is still only in the plain category
+   expected: ["B2X2 Plain"]
+   actual:   ["B2X2 Mixed Rule"]
+PASS D3 same move with a complete certificate -> accepted
+   expected: 200
+   actual:   200 {"product":{"id":"prod_01M8PN67Z0JWV5ZSN1Z20ZGT45","title":"B2X2 sample b2x2-move-in","subtitle":null,"status":"published","external_id":null,"description":null
+PASS D4 moving out of the rule category is allowed
+   expected: 200
+   actual:   200
+FAIL E1 native /admin/products/import accepts the workbook
+   expected: 202 + transaction_id
+   actual:   500 {"type":"invalid_data","message":"Validation error: Invalid input: expected string, received undefined at \"variants[0].title\""}
+FAIL E4 control: the same import route creates a draft row
+   expected: 202 + created
+   actual:   500 {"type":"invalid_data","message":"Validation error: Invalid input: expected string, received undefined at \"variants[0].title\""}
+SUMMARY {"total":21,"failed":4,"catId":{"mixed":"pcat_01M8PN66N2681YJKMM5C9WK08E","strict":"pcat_01M8PN66P4052XXX4GS2QEDWYG","plain":"pcat_01M8PN66PT4H86AZE45GBKDC0V"}}
+# api exit code: 1
+## DB probe after
+# db probe after exit code: 0
+# finished: 2026-12-01T00:39:19.9401357+08:00

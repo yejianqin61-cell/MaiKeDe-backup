@@ -1,0 +1,5 @@
+original bytes: 14346
+return-block matches: 1
+doc-anchor matches: 1
+helper-anchor matches: 1
+patched bytes: 15960

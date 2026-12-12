@@ -1,0 +1,48 @@
+{
+  "total": 7,
+  "failed": 0,
+  "results": [
+    {
+      "label": "M0 the rule category really carries required_certifications",
+      "ok": true,
+      "expected": "metadata has required_certifications",
+      "actual": "{\"required_certifications\":[\"OEKO-TEX\"]}"
+    },
+    {
+      "label": "M1 moving a published product into the rule category is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-mv-mx3fzcbe-1\\\" 无法上架：类目 \\\"B2X Move Rule mx3fzcbe\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 c"
+    },
+    {
+      "label": "M1 the rejected move still leaves the product in its previous category",
+      "ok": true,
+      "expected": "categories stay [B2X Move Plain mx3fzcbe]",
+      "actual": "before=[B2X Move Plain mx3fzcbe] after=[B2X Move Plain mx3fzcbe] status=published"
+    },
+    {
+      "label": "M2 moving a published product into the rule category is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-mv-mx3fzcbe-2\\\" 无法上架：类目 \\\"B2X Move Rule mx3fzcbe\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 c"
+    },
+    {
+      "label": "M2 the rejected move still leaves the product in its previous category",
+      "ok": true,
+      "expected": "categories stay [B2X Move Plain mx3fzcbe]",
+      "actual": "before=[B2X Move Plain mx3fzcbe] after=[B2X Move Plain mx3fzcbe] status=published"
+    },
+    {
+      "label": "M3 moving a published product into the rule category is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-mv-mx3fzcbe-3\\\" 无法上架：类目 \\\"B2X Move Rule mx3fzcbe\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 c"
+    },
+    {
+      "label": "M3 the rejected move still leaves the product in its previous category",
+      "ok": true,
+      "expected": "categories stay [B2X Move Plain mx3fzcbe]",
+      "actual": "before=[B2X Move Plain mx3fzcbe] after=[B2X Move Plain mx3fzcbe] status=published"
+    }
+  ]
+}

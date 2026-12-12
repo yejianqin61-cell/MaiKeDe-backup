@@ -1,0 +1,75 @@
+=== status === 
+ M docs/tasks/phase-b2/evidence/b2r4/r4-contract.json
+ M maikede-backend/apps/backend/src/api/store/products/[id]/reviews/images/route.ts
+ M maikede-backend/apps/backend/src/api/store/questions/route.ts
+ M maikede-backend/apps/backend/src/lib/review-store.ts
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r5ui-accept/
+?? .b2r5ui-scratch/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? _beh.cmd
+?? _beh.txt
+?? _beh2.cmd
+?? _beh2.txt
+?? _done.txt
+?? _gitst.cmd
+?? _in.txt
+?? _lint.txt
+?? _live.txt
+?? _liveprobe.cmd
+?? _mig.cmd
+?? _mig.txt
+?? _np.cmd
+?? _np.txt
+?? _npout.txt
+?? _out.txt
+?? _pk.cmd
+?? _pk.txt
+?? _port.txt
+?? _probe.cmd
+?? _probeout.txt
+?? _prod.cmd
+?? _prod.json
+?? _r4check.cmd
+?? _r4check.txt
+?? _serrtail.txt
+?? _serve9100.cmd
+?? _tail.ps1
+?? _tsc.txt
+?? _tsc_r4.txt
+?? _unit.txt
+?? docs/tasks/phase-b2/evidence/b2r4/r4-backend-probe.mjs
+?? docs/tasks/phase-b2/evidence/b2r4/r4-git-status.txt
+?? docs/tasks/phase-b2/evidence/b2r4/r4-input-behaviour.test.mjs
+?? docs/tasks/phase-b2/evidence/b2r4/r4-live-output.txt
+?? docs/tasks/phase-b2/evidence/b2r4/r4-live-probe.mjs
+?? docs/tasks/phase-b2/evidence/b2r4/r4-live-probe.ps1
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r5-scratch/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? maikede-backend/apps/backend/src/scripts/check-r4-review-behaviour.ts
+?? maikede-backend/apps/backend/src/scripts/print-local-pk.ts
+?? mcp-results/
+=== src/workflows/review-images.ts === 
+The system cannot find the file specified.
+=== diff stat === 
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2r4/r4-contract.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'maikede-backend/apps/backend/src/api/store/products/[id]/reviews/images/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'maikede-backend/apps/backend/src/api/store/questions/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'maikede-backend/apps/backend/src/lib/review-store.ts', LF will be replaced by CRLF the next time Git touches it
+ docs/tasks/phase-b2/evidence/b2r4/r4-contract.json | 24 ++++++--
+ .../store/products/[id]/reviews/images/route.ts    | 11 +++-
+ .../apps/backend/src/api/store/questions/route.ts  | 14 +----
+ .../apps/backend/src/lib/review-store.ts           | 69 +++++++++++++++-------
+ 4 files changed, 78 insertions(+), 40 deletions(-)

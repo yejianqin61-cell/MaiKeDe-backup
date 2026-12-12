@@ -1,0 +1,869 @@
+
+
+===== FILE: maikede-backend/apps/backend/README.md
+<p align="center">
+  <a href="https://www.medusajs.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://user-images.githubusercontent.com/59018053/229103275-b5e482bb-4601-46e6-8142-244f531cebdb.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://user-images.githubusercontent.com/59018053/229103726-e5b529a3-9b3f-4970-8a1f-c6af37f087bf.svg">
+    <img alt="Medusa logo" src="https://user-images.githubusercontent.com/59018053/229103726-e5b529a3-9b3f-4970-8a1f-c6af37f087bf.svg">
+    </picture>
+  </a>
+</p>
+<h1 align="center">
+  Medusa
+</h1>
+
+<h4 align="center">
+  <a href="https://docs.medusajs.com">Documentation</a> |
+  <a href="https://www.medusajs.com">Website</a>
+</h4>
+
+<p align="center">
+  Building blocks for digital commerce
+</p>
+<p align="center">
+  <a href="https://github.com/medusajs/medusa/blob/master/CONTRIBUTING.md">
+    <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat" alt="PRs welcome!" />
+  </a>
+    <a href="https://www.producthunt.com/posts/medusa"><img src="https://img.shields.io/badge/Product%20Hunt-%231%20Product%20of%20the%20Day-%23DA552E" alt="Product Hunt"></a>
+  <a href="https://discord.gg/xpCwq3Kfn8">
+    <img src="https://img.shields.io/badge/chat-on%20discord-7289DA.svg" alt="Discord Chat" />
+  </a>
+  <a href="https://twitter.com/intent/follow?screen_name=medusajs">
+    <img src="https://img.shields.io/twitter/follow/medusajs.svg?label=Follow @medusajs" alt="Follow @medusajs" />
+  </a>
+</p>
+
+## Store API configuration (Phase A)
+
+The storefront talks to this backend's Store API (`/store/*`) using a publishable API key, which is linked to a sales channel. Local dev values, seeded by `src/migration-scripts/initial-data-seed.ts` and `src/migration-scripts/us-region-store-api.ts`:
+
+| Setting | Value |
+| --- | --- |
+| Sales channel | `Default Sales Channel` |
+| Publishable API key | `Default Publishable API Key` — send as the `x-publishable-api-key` header on every Store API request |
+| Regions | `Europe` (eur) and `United States` (usd) — pass the right `region_id` to `POST /store/carts` |
+
+The seeded bilingual test product `maikede-test-product` (variant `MKD-TEST-001`) is priced in
+**both** `usd` (19.99) and `eur` (19.99) — the EUR price is added by
+`src/migration-scripts/test-product-eur-price.ts`, an idempotent script that runs with
+`npx medusa db:migrate` — so both the default `Europe` region and the `United States` region
+can add it to a cart and check out (frontend-02 feedback gap).
+
+Look up the current key's token and region IDs (they are generated per-database, so don't hardcode them in frontend code):
+
+```bash
+curl -s http://localhost:9100/admin/api-keys?type=publishable -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -s http://localhost:9100/admin/regions -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+Store API checkout flow, exercised end-to-end in `integration-tests/http/store-cart-checkout.spec.ts` and manually via curl:
+
+1. `POST /store/carts` with `region_id` → cart
+2. `POST /store/carts/:id/line-items` with `variant_id` + `quantity`
+3. `POST /store/carts/:id` with `email` + `shipping_address`
+4. `GET /store/shipping-options?cart_id=:id`, then `POST /store/carts/:id/shipping-methods` with `option_id`
+5. `POST /store/payment-collections` with `cart_id`, then `POST /store/payment-collections/:id/payment-sessions` with `provider_id: "pp_system_default"` (or `provider_id: "pp_paypal_sandbox"` once PayPal Sandbox credentials are configured — see below)
+6. `POST /store/carts/:id/complete` → order
+
+Every request above needs the `x-publishable-api-key` header.
+
+## Local development
+
+Prerequisites: Node >= 22.23.4 and the local Postgres referenced by `DATABASE_URL` in `.env`
+(see `.env.template`). `PORT=9100` in `.env` is what the storefront expects.
+
+```bash
+# from maikede-backend/ (npm workspaces install everything at once)
+npm install
+
+# start the backend (Medusa dev server) on http://localhost:9100
+cd apps/backend
+npm run dev
+# health check
+curl -s http://localhost:9100/health
+```
+
+`npx medusa db:migrate` applies core migrations and then runs every script in
+`src/migration-scripts/` (all of them are idempotent, so re-running is a no-op). That is where
+the sales channel, publishable key, regions, shipping options, inventory and the test product
+fixtures come from.
+
+Tests:
+
+```bash
+cd apps/backend
+npm run test:unit                # PayPal provider unit tests (mocked HTTP, no credentials needed)
+npm run test:integration:http    # Store API cart → payment session → order integration test
+```
+
+## Admin dashboard (local dev login)
+
+The Medusa Admin is served by the same backend at http://localhost:9100/app, and the admin
+user lives in **the database that backend connects to** — `DATABASE_URL` in
+`apps/backend/.env` (local dev: `postgres://…@127.0.0.1:55435/medusa_maikede`). A user
+created against a different database, or before the dev database was recreated, is simply
+not in this one.
+
+### 1. Create the local dev admin
+
+```bash
+cd apps/backend          # the CLI reads apps/backend/.env, so run it from this folder
+npx medusa user -e dev-admin@maikede.local -p MaikedeDev2026!
+```
+
+A first run prints `User created successfully.` These credentials are **local development
+only** — never reuse them anywhere real.
+
+The command only creates. Running it again for an existing email fails with
+`User with email: dev-admin@maikede.local, already exists.` and does **not** change the
+password of that account.
+
+### 2. Verify the account before you rely on it
+
+Sign-in is an ordinary API call, so it can be checked without opening the dashboard:
+
+```bash
+curl -s -X POST http://localhost:9100/auth/user/emailpass \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"dev-admin@maikede.local","password":"MaikedeDev2026!"}'
+```
+
+- HTTP 200 and `{"token":"…"}` → this database has the account with exactly this password.
+  Confirm it is a usable admin user:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:9100/admin/users/me \
+  -H "Authorization: Bearer <token from the previous call>"      # expect: 200
+```
+
+- HTTP 401 `{"type":"unauthorized","message":"Invalid email or password"}` → either no user
+  with that email in this database, or a different password. Do not document, hand out or
+  sign in with the account until this call returns a token; use step 3.
+
+Only after step 2 passes, open http://localhost:9100/app and sign in with
+`dev-admin@maikede.local` / `MaikedeDev2026!` (Admin → Orders, Settings → Users).
+
+### 3. Reset a password you no longer know (local dev only)
+
+`npx medusa user` cannot change an existing password. To get back to a known one, remove the
+dev user and re-run step 1. The user row, its `emailpass` credential and the auth identity
+are three linked rows; delete them together against the same `DATABASE_URL` (`psql` is not
+installed on this machine by default — use any Postgres client such as pgAdmin, DBeaver or
+TablePlus pointed at `127.0.0.1:55435`, or a one-off `node` script with the repo's `pg`):
+
+```sql
+BEGIN;
+CREATE TEMP TABLE _reset_target ON COMMIT DROP AS
+  SELECT u.id AS user_id, p.auth_identity_id AS auth_id
+  FROM "user" u
+  LEFT JOIN provider_identity p ON p.entity_id = u.email
+  WHERE u.email = 'dev-admin@maikede.local';
+DELETE FROM user_rbac_role    WHERE user_id          IN (SELECT user_id FROM _reset_target);
+DELETE FROM "user"            WHERE id               IN (SELECT user_id FROM _reset_target);
+DELETE FROM provider_identity WHERE auth_identity_id IN (SELECT auth_id FROM _reset_target);
+DELETE FROM auth_identity     WHERE id               IN (SELECT auth_id FROM _reset_target);
+COMMIT;
+```
+
+Then repeat step 1 (`User created successfully.`) and step 2 (expect a token). If you already
+have a working admin, the same reset can be done from the dashboard instead — Settings →
+Users → open the user → delete — and then step 1 again.
+
+**Checked on this machine, 2026-11-30** (Medusa 2.23.1, database `medusa_maikede` on
+`127.0.0.1:55435`): step 1 printed `User created successfully.`; step 2 returned HTTP 200
+with a token and `/admin/users/me` returned 200; the step 3 SQL removed the `user`,
+`provider_identity` and `auth_identity` rows of a scratch account and its sign-in then
+returned 401; the same delete on `dev-admin@maikede.local` followed by step 1 re-created the
+account and step 2 then returned 200. Before that reset, `dev-admin@maikede.local` did
+**not** sign in (401 `Invalid email or password`) although a row for it existed — it had been
+created earlier with a different password, which is exactly the state step 2 catches.
+
+## PayPal Sandbox payment provider (backend-03)
+
+**Registered provider id: `pp_paypal_sandbox`** (Medusa builds it as `pp_{identifier}_{id}` —
+identifier `paypal`, config id `sandbox`). Storefronts request it exactly like
+`pp_system_default`: `POST /store/payment-collections/:id/payment-sessions` with
+`provider_id: "pp_paypal_sandbox"`.
+
+**Selection (checked 2026-11-29):** Medusa v2 ships no official PayPal plugin —
+`@medusajs/payment-paypal` does not exist on npm and the v1 `medusa-payment-paypal` only
+supports Medusa v1. Community candidates found on npm: `@alphabite/medusa-paypal` 0.2.6 (0.x,
+~3.7k downloads/month, several diverging forks fixing shipping-address problems),
+`@easypayment/medusa-payment-paypal` 1.3.13 (commercial bundle that also ships card fields —
+outside the Phase A boundary of "PayPal only, no credit cards") and
+`@rsc-labs/medusa-paypal-payment` 0.0.2 (very early, stale). None is pinned and reviewed
+against Medusa 2.23.1's `AbstractPaymentProvider`, so per the task spec we implemented a
+**thin in-repo provider** at `src/modules/paypal/` on the PayPal REST Orders v2 API:
+**zero new dependencies** (Node's built-in `fetch`), full first-party mock unit tests, and no
+third-party payment code in the checkout path. Per proposal §06 no card number or PayPal
+account password is ever stored — the payment session `data` only carries PayPal order /
+capture ids and public status fields.
+
+**Getting Sandbox credentials:** log in at
+https://developer.paypal.com/dashboard/applications/sandbox → *Create App* (App Type:
+Merchant) → copy the **Client ID** and **Secret**. Then put them in `apps/backend/.env`
+(never commit them; `.env.template` only lists the variable names):
+
+| Variable | Meaning |
+| --- | --- |
+| `PAYPAL_CLIENT_ID` | Sandbox app client id |
+| `PAYPAL_CLIENT_SECRET` | Sandbox app secret |
+| `PAYPAL_ENVIRONMENT` | `sandbox` (default) or `live` |
+| `PAYPAL_RETURN_URL` / `PAYPAL_CANCEL_URL` | required for the storefront redirect flow; for local US checkout use `http://localhost:8001/us/checkout?paypal=return` and `http://localhost:8001/us/checkout?paypal=cancel` |
+
+**Safe degradation:** without credentials the backend boots normally, `pp_system_default`
+checkout and all existing tests keep passing, and only sessions created against
+`pp_paypal_sandbox` fail fast with a clear "not configured" error.
+`src/migration-scripts/paypal-region-enable.ts` links `pp_paypal_sandbox` to every region as
+part of `npx medusa db:migrate` (idempotent), so once credentials are set the provider is
+immediately selectable at checkout; until then asking for it returns an `invalid_data` error
+naming the missing `PAYPAL_CLIENT_ID`/`PAYPAL_CLIENT_SECRET`.
+
+**Flow (redirect approval):** `initiatePayment` creates a PayPal order (intent `CAPTURE`) and
+returns `{ id, status, approve_url, amount, currency_code, environment }` in the session data;
+the storefront sends the buyer to `approve_url`; on cart completion `authorizePayment`
+re-checks the order, captures it when `APPROVED`, and reports
+`authorized` / `pending` / `canceled` / `error`; `capturePayment` is a safe no-op after
+authorize; `refundPayment` refunds against the stored capture id (原路返回);
+`cancelPayment` only voids un-captured orders.
+The storefront checks that PayPal's returned `token` matches the active cart's
+PayPal order id before calling cart completion. The backend still determines
+whether PayPal approved the payment; the return URL alone proves nothing.
+
+**Pending until real Sandbox credentials arrive (Phase A close-out checklist):**
+1. Put real Sandbox Client ID/Secret in `.env`, restart, and confirm `pp_paypal_sandbox`
+   appears in the store payment providers list.
+2. Complete one checkout in the storefront with a Sandbox buyer account (approve on PayPal,
+   place order) and confirm the order shows a captured payment in Admin.
+3. Refund that order from Admin and confirm the payment shows as refunded and the money
+   arrives back on the Sandbox buyer account.
+4. Decide webhook wiring for `CHECKOUT.ORDER.APPROVED` / `PAYMENT.CAPTURE.*`:
+   `getWebhookActionAndData` currently answers `not_supported` because PayPal webhooks do not
+   carry the Medusa payment session id — correlation needs a `custom_id` ↔ session pass.
+
+## Compatibility
+
+This starter is compatible with versions >= 2 of `@medusajs/medusa`. 
+
+## Getting Started
+
+Visit the [Quickstart Guide](https://docs.medusajs.com/learn/installation) to set up a server.
+
+Visit the [Docs](https://docs.medusajs.com/learn/installation#get-started) to learn more about our system requirements.
+
+## What is Medusa
+
+Medusa is a set of commerce modules and tools that allow you to build rich, reliable, and performant commerce applications without reinventing core commerce logic. The modules can be customized and extended to build advanced ecommerce stores, marketplaces, or any product that needs foundational commerce primitives. All modules are open-source and freely available on npm.
+
+Learn more about [Medusa’s architecture](https://docs.medusajs.com/learn/introduction/architecture) and [commerce modules](https://docs.medusajs.com/learn/fundamentals/modules/commerce-modules) in the Docs.
+
+## Community & Contributions
+
+The community and core team are available in [GitHub Discussions](https://github.com/medusajs/medusa/discussions), where you can get help from the team and other developers. Join our [Discord server](https://discord.com/invite/xpCwq3Kfn8) to chat with other community members.
+
+## Other channels
+
+- [GitHub Issues](https://github.com/medusajs/medusa/issues)
+- [Twitter](https://twitter.com/medusajs)
+- [LinkedIn](https://www.linkedin.com/company/medusajs)
+- [Medusa Blog](https://medusajs.com/blog/)
+
+
+===== FILE: maikede-backend/apps/backend/package.json
+{
+  "name": "@dtc/backend",
+  "version": "0.0.1",
+  "description": "A starter for Medusa projects.",
+  "author": "Medusa (https://medusajs.com)",
+  "license": "MIT",
+  "keywords": [
+    "sqlite",
+    "postgres",
+    "typescript",
+    "ecommerce",
+    "headless",
+    "medusa"
+  ],
+  "scripts": {
+    "build": "medusa build",
+    "start": "medusa start",
+    "dev": "medusa develop",
+    "lint": "medusa lint",
+    "test:integration:http": "node ./scripts/run-jest-tests.js integration:http",
+    "test:integration:modules": "node ./scripts/run-jest-tests.js integration:modules",
+    "test:unit": "node ./scripts/run-jest-tests.js unit"
+  },
+  "dependencies": {
+    "@medusajs/admin-sdk": "2.23.1",
+    "@medusajs/admin-shared": "2.23.1",
+    "@medusajs/caching": "2.23.1",
+    "@medusajs/cli": "2.23.1",
+    "@medusajs/dashboard": "2.23.1",
+    "@medusajs/draft-order": "2.23.1",
+    "@medusajs/framework": "2.23.1",
+    "@medusajs/medusa": "2.23.1",
+    "@medusajs/ui": "4.3.0",
+    "@tanstack/react-query": "5.107.1",
+    "react-i18next": "18.0.1",
+    "react-router-dom": "7.18.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@medusajs/test-utils": "2.23.1",
+    "@swc/core": "^1.7.28",
+    "@swc/jest": "^0.2.36",
+    "@types/jest": "^29.5.13",
+    "@types/node": "^20.12.11",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "jest": "^29.7.0",
+    "prop-types": "^15.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "yalc": "^1.0.0-pre.53"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "packageManager": "npm@11.12.1"
+}
+
+
+===== FILE: maikede-storefront/src/modules/products/components/product-actions/index.tsx
+"use client"
+
+import { addToCart } from "@lib/data/cart"
+import { useIntersection } from "@lib/hooks/use-in-view"
+import { HttpTypes } from "@medusajs/types"
+import { Button } from "@medusajs/ui"
+import Divider from "@modules/common/components/divider"
+import OptionSelect from "@modules/products/components/product-actions/option-select"
+import { isEqual } from "lodash"
+import { useParams, usePathname, useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
+import ProductPrice from "../product-price"
+import MobileActions from "./mobile-actions"
+import { useRouter } from "next/navigation"
+
+type ProductActionsProps = {
+  product: HttpTypes.StoreProduct
+  region: HttpTypes.StoreRegion
+  disabled?: boolean
+}
+
+const optionsAsKeymap = (
+  variantOptions: HttpTypes.StoreProductVariant["options"]
+) => {
+  return variantOptions?.reduce((acc: Record<string, string>, varopt: any) => {
+    acc[varopt.option_id] = varopt.value
+    return acc
+  }, {})
+}
+
+export default function ProductActions({
+  product,
+  disabled,
+}: ProductActionsProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const [options, setOptions] = useState<Record<string, string | undefined>>({})
+  const [isAdding, setIsAdding] = useState(false)
+  const countryCode = useParams().countryCode as string
+
+  // If there is only 1 variant, preselect the options
+  useEffect(() => {
+    if (product.variants?.length === 1) {
+      const variantOptions = optionsAsKeymap(product.variants[0].options)
+      setOptions(variantOptions ?? {})
+    }
+  }, [product.variants])
+
+  const selectedVariant = useMemo(() => {
+    if (!product.variants || product.variants.length === 0) {
+      return
+    }
+
+    return product.variants.find((v) => {
+      const variantOptions = optionsAsKeymap(v.options)
+      return isEqual(variantOptions, options)
+    })
+  }, [product.variants, options])
+
+  // update the options when a variant is selected
+  const setOptionValue = (optionId: string, value: string) => {
+    setOptions((prev) => ({
+      ...prev,
+      [optionId]: value,
+    }))
+  }
+
+  //check if the selected options produce a valid variant
+  const isValidVariant = useMemo(() => {
+    return product.variants?.some((v) => {
+      const variantOptions = optionsAsKeymap(v.options)
+      return isEqual(variantOptions, options)
+    })
+  }, [product.variants, options])
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString())
+    const value = isValidVariant ? selectedVariant?.id : null
+
+    if (params.get("v_id") === value) {
+      return
+    }
+
+    if (value) {
+      params.set("v_id", value)
+    } else {
+      params.delete("v_id")
+    }
+
+    router.replace(pathname + "?" + params.toString())
+  }, [selectedVariant, isValidVariant])
+
+  // check if the selected variant is in stock
+  const inStock = useMemo(() => {
+    // If we don't manage inventory, we can always add to cart
+    if (selectedVariant && !selectedVariant.manage_inventory) {
+      return true
+    }
+
+    // If we allow back orders on the variant, we can add to cart
+    if (selectedVariant?.allow_backorder) {
+      return true
+    }
+
+    // If there is inventory available, we can add to cart
+    if (
+      selectedVariant?.manage_inventory &&
+      (selectedVariant?.inventory_quantity || 0) > 0
+    ) {
+      return true
+    }
+
+    // Otherwise, we can't add to cart
+    return false
+  }, [selectedVariant])
+
+  const actionsRef = useRef<HTMLDivElement>(null)
+
+  const inView = useIntersection(actionsRef, "0px")
+
+  // add the selected variant to the cart
+  const handleAddToCart = async () => {
+    if (!selectedVariant?.id) return null
+
+    setIsAdding(true)
+
+    await addToCart({
+      variantId: selectedVariant.id,
+      quantity: 1,
+      countryCode,
+    })
+
+    setIsAdding(false)
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-y-2" ref={actionsRef}>
+        <div>
+          {(product.variants?.length ?? 0) > 1 && (
+            <div className="flex flex-col gap-y-4">
+              {(product.options || []).map((option) => {
+                return (
+                  <div key={option.id}>
+                    <OptionSelect
+                      option={option}
+                      current={options[option.id]}
+                      updateOption={setOptionValue}
+                      title={option.title ?? ""}
+                      data-testid="product-options"
+                      disabled={!!disabled || isAdding}
+                    />
+                  </div>
+                )
+              })}
+              <Divider />
+            </div>
+          )}
+        </div>
+
+        <ProductPrice product={product} variant={selectedVariant} />
+
+        <Button
+          onClick={handleAddToCart}
+          disabled={
+            !inStock ||
+            !selectedVariant ||
+            !!disabled ||
+            isAdding ||
+            !isValidVariant
+          }
+          variant="primary"
+          className="w-full h-10"
+          isLoading={isAdding}
+          data-testid="add-product-button"
+        >
+          {!selectedVariant && !options
+            ? "Select variant"
+            : !inStock || !isValidVariant
+            ? "Out of stock"
+            : "Add to cart"}
+        </Button>
+        <MobileActions
+          product={product}
+          variant={selectedVariant}
+          options={options}
+          updateOptions={setOptionValue}
+          inStock={inStock}
+          handleAddToCart={handleAddToCart}
+          isAdding={isAdding}
+          show={!inView}
+          optionsDisabled={!!disabled || isAdding}
+        />
+      </div>
+    </>
+  )
+}
+
+
+===== FILE: maikede-storefront/src/modules/products/templates/product-info/index.tsx
+import { HttpTypes } from "@medusajs/types"
+import { Heading, Text } from "@medusajs/ui"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { getLocale } from "@lib/data/locale-actions"
+import { dictionary, resolveLocale } from "@lib/i18n/dictionary"
+
+type ProductInfoProps = {
+  product: HttpTypes.StoreProduct
+}
+
+const ProductInfo = async ({ product }: ProductInfoProps) => {
+  const locale = resolveLocale(await getLocale())
+  const t = dictionary[locale]
+  const localizedDescription = product.metadata?.[`description_${locale}`]
+
+  return (
+    <div id="product-info">
+      <div className="flex flex-col gap-y-4 lg:max-w-[500px] mx-auto">
+        {product.collection && (
+          <LocalizedClientLink
+            href={`/collections/${product.collection.handle}`}
+            className="text-medium text-ui-fg-muted hover:text-ui-fg-subtle"
+          >
+            {product.collection.title}
+          </LocalizedClientLink>
+        )}
+        <Text
+          className="text-small-regular text-ui-fg-muted uppercase"
+          data-testid="product-detail-caption"
+        >
+          {t.productDetailCaption}
+        </Text>
+        <Heading
+          level="h2"
+          className="text-3xl leading-10 text-ui-fg-base"
+          data-testid="product-title"
+        >
+          {product.title}
+        </Heading>
+
+        <Text
+          className="text-medium text-ui-fg-subtle whitespace-pre-line"
+          data-testid="product-description"
+        >
+          {typeof localizedDescription === "string" && localizedDescription.trim()
+            ? localizedDescription
+            : product.description}
+        </Text>
+      </div>
+    </div>
+  )
+}
+
+export default ProductInfo
+
+
+===== FILE: maikede-e2e/tests/checkout-admin.spec.ts
+import { test, expect, type Page } from "@playwright/test"
+
+import {
+  ADMIN_EMAIL,
+  ADMIN_URL,
+  BUYER_EMAIL,
+  COUNTRY_CODE,
+  PRODUCT_HANDLE,
+  PRODUCT_TITLE,
+  requireAdminPassword,
+  shot,
+} from "./support/env"
+
+/**
+ * Phase A tracer (docs/tasks/phase-a/test-01-e2e-tracer.md):
+ * 详情页加购 → 购物车 → 结算填地址/选配送 → Manual Payment 下单 → 成功页
+ * → Medusa Admin 订单详情核对。
+ *
+ * PayPal Sandbox 还没有真实凭证：本次 tracer 用 Manual Payment 走通下单，
+ * 不伪造 PayPal 支付成功（见 acceptance.md 遗留项）。
+ *
+ * Admin 密码只从环境变量 E2E_ADMIN_PASSWORD 读取（源码无默认值），缺失时用例立即报错。
+ */
+test.describe.configure({ mode: "serial" })
+
+const detailTitle = (page: Page) =>
+  page.getByTestId("product-container").getByTestId("product-title")
+
+const addToCart = async (page: Page) => {
+  const addButton = page.getByTestId("add-product-button")
+  await expect(addButton).toBeEnabled()
+  await addButton.click()
+  // 加购是 server action：按钮重新可用 = 请求已返回
+  await expect(addButton).toBeEnabled({ timeout: 30_000 })
+}
+
+const fillAddress = async (page: Page) => {
+  await page.getByTestId("shipping-first-name-input").fill("Test")
+  await page.getByTestId("shipping-last-name-input").fill("Buyer")
+  await page.getByTestId("shipping-address-input").fill("1 Test Street")
+  await page.getByTestId("shipping-postal-code-input").fill("10001")
+  await page.getByTestId("shipping-city-input").fill("New York")
+  await expect(page.getByTestId("shipping-country-select")).toBeVisible()
+  await page.getByTestId("shipping-email-input").fill(BUYER_EMAIL)
+  await page.getByTestId("shipping-phone-input").fill("12345678")
+}
+
+const loginToAdmin = async (page: Page, password: string) => {
+  const emailInput = page.locator('input[name="email"]')
+  await page.goto(`${ADMIN_URL}/login`, { waitUntil: "domcontentloaded" })
+  // Medusa Admin 是 Vite 开发服务器渲染的 SPA：后端重启/依赖预构建之后，
+  // 首次加载的页面可能引用已失效的 deps chunk（Vite 返回 504），SPA 落到
+  // error boundary 而不是登录表单。这种情况刷新一次就能拿到新的模块图。
+  const rendered = await emailInput
+    .first()
+    .isVisible({ timeout: 45_000 })
+    .catch(() => false)
+  if (!rendered) {
+    await page.reload({ waitUntil: "domcontentloaded" })
+  }
+  await emailInput.fill(ADMIN_EMAIL)
+  await page.locator('input[name="password"]').fill(password)
+  await page.locator('button[type="submit"]').click()
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 60_000 })
+  await expect(page.locator('input[name="email"]')).toHaveCount(0)
+}
+
+test("主链路：加购 → 结算 → Manual Payment 下单成功 → Admin 订单详情可见", async ({
+  page,
+}) => {
+  // 先取密码：未提供环境变量时立刻报错，不白跑一遍结算
+  const adminPassword = requireAdminPassword()
+
+  // 1. 商品详情页
+  await page.goto(`/${COUNTRY_CODE}/products/${PRODUCT_HANDLE}`, {
+    waitUntil: "domcontentloaded",
+  })
+  await expect(detailTitle(page)).toHaveText(PRODUCT_TITLE)
+  await expect(page.getByTestId("add-product-button")).toBeEnabled()
+  await shot(page, "05-product-detail-us.png")
+
+  // 2. 加购
+  await addToCart(page)
+
+  // 3. 购物车页能看到商品
+  await page.goto(`/${COUNTRY_CODE}/cart`, { waitUntil: "domcontentloaded" })
+  const cartRow = page.getByTestId("product-row").first()
+  await expect(cartRow).toContainText(PRODUCT_TITLE)
+  await expect(page.getByTestId("checkout-button")).toBeVisible()
+  await shot(page, "06-cart.png")
+
+  // 4. 结算页：收货地址
+  await page.getByTestId("checkout-button").click()
+  await expect(page).toHaveURL(/\/checkout/)
+  await fillAddress(page)
+  await shot(page, "07-checkout-address.png")
+  await page.getByTestId("submit-address-button").click()
+
+  // 5. 配送方式
+  await page.getByTestId("delivery-option-radio").first().click()
+  await page.getByTestId("submit-delivery-option-button").click()
+
+  // 6. 支付方式：确认 Manual Payment 可选并选中（PayPal 未配凭证，不选）
+  const manualOption = page.getByRole("radio", { name: /Manual Payment/i })
+  await expect(manualOption).toBeVisible()
+  const paypalOptionCount = await page
+    .getByRole("radio", { name: /paypal/i })
+    .count()
+  console.log(
+    `[evidence] payment methods on checkout: Manual Payment available, paypal options=${paypalOptionCount}`
+  )
+  await manualOption.click()
+  await shot(page, "08-checkout-payment.png")
+  await page.getByTestId("submit-payment-button").click()
+
+  // 7. 复核并下单
+  await expect(page.getByTestId("submit-order-button")).toBeVisible()
+  await page.getByTestId("submit-order-button").click()
+  await expect(page).toHaveURL(/\/order\/.+\/confirmed/, { timeout: 60_000 })
+  await expect(page.getByTestId("order-complete-container")).toBeVisible()
+  await shot(page, "09-order-confirmed.png")
+
+  const segments = new URL(page.url()).pathname.split("/").filter(Boolean)
+  // /{countryCode}/order/{order_id}/confirmed
+  const orderId = segments[2]
+  expect(orderId).toMatch(/^order_/)
+  const orderDisplayId = await page
+    .getByTestId("order-id")
+    .first()
+    .textContent()
+    .catch(() => null)
+  console.log(
+    `[evidence] placed order id=${orderId} display_id=${orderDisplayId}`
+  )
+
+  // 8. Medusa Admin：订单列表 + 订单详情
+  await loginToAdmin(page, adminPassword)
+  await page.goto(`${ADMIN_URL}/orders`, { waitUntil: "domcontentloaded" })
+  await expect(page.getByText(BUYER_EMAIL).first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await shot(page, "10-admin-orders-list.png")
+
+  await page.goto(`${ADMIN_URL}/orders/${orderId}`, {
+    waitUntil: "domcontentloaded",
+  })
+  await expect(page.getByText(BUYER_EMAIL).first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(page.getByText(PRODUCT_TITLE).first()).toBeVisible()
+  const adminOrderText = await page.locator("body").innerText()
+  await shot(page, "11-admin-order-detail.png")
+
+  // 记录 Admin 页面里看到的订单号（形如 #1），便于验收记录引用
+  const displayIdMatch = adminOrderText.match(/#\s?(\d{1,6})/)
+  console.log(
+    `[evidence] admin order detail display_id candidate=${
+      displayIdMatch?.[1] ?? "n/a"
+    }`
+  )
+})
+
+test("补缺验证：/dk 欧洲区详情页显示 EUR 价格且加购按钮可用", async ({
+  page,
+}) => {
+  await page.goto(`/dk/products/${PRODUCT_HANDLE}`, {
+    waitUntil: "domcontentloaded",
+  })
+
+  await expect(detailTitle(page)).toHaveText(PRODUCT_TITLE)
+  const price = page.getByTestId("product-price").first()
+  await expect(price).toBeVisible()
+  await expect(price).toContainText("19.99")
+  await expect(price).toContainText("€")
+  await shot(page, "12-dk-product-eur.png")
+
+  // 加购后购物车里应有该商品（EUR 区真的能下单的前提）
+  await addToCart(page)
+  await page.goto(`/dk/cart`, { waitUntil: "domcontentloaded" })
+  await expect(page.getByTestId("product-row").first()).toContainText(
+    PRODUCT_TITLE
+  )
+  await shot(page, "13-dk-cart.png")
+})
+
+
+===== FILE: maikede-e2e/README.md
+# maikede-e2e
+
+Phase A 端到端验收项目（独立 Playwright 工程，`docs/tasks/phase-a/test-01-e2e-tracer.md`）。
+跑真实浏览器，覆盖 `maikede-storefront` + `maikede-backend` 的本地开发环境。
+验收结果记录在 [`../docs/tasks/phase-a/acceptance.md`](../docs/tasks/phase-a/acceptance.md)。
+
+## 前置条件
+
+两个服务都已在本地跑起来（本项目不负责启动它们）：
+
+| 服务 | 地址 | 启动方式 |
+| --- | --- | --- |
+| Storefront | http://localhost:8000（可用 `E2E_STORE_URL` 覆盖） | `cd maikede-storefront`，本机 yarn 不在 PATH，用 `node .yarn/releases/yarn-4.12.0.cjs dev` |
+| Medusa backend + Admin | http://localhost:9100（Admin：http://localhost:9100/app） | `cd maikede-backend/apps/backend && npm run dev` |
+
+本机 8000 端口常被另一个项目（Bug Rojak，Python/uvicorn）占用，这时 storefront 会落在 8001：
+
+```bat
+set E2E_STORE_URL=http://localhost:8001
+npx playwright test
+```
+
+### Admin 账号与密码
+
+Admin 账号的创建 / 验证 / 重置流程见 `maikede-backend/apps/backend/README.md`（`npx medusa user`）。
+默认登录邮箱是 `e2e-admin@maikede.local`（可用 `E2E_ADMIN_EMAIL` 覆盖）：2026-11-30 02:03 验收运行时，
+后端 README 当时记录的 `dev-admin@maikede.local` 登录返回 401，所以用的是本机另建并实测可登录的账号。
+
+**密码不由仓库提供**：`E2E_ADMIN_PASSWORD` 必须由运行者在环境变量里给出，源码里没有默认值，
+缺失时主链路用例会直接抛错并说明要设哪个变量（不会静默跳过 Admin 核对，也不会用空密码去试）。
+本机自己的密码可以放在 `maikede-e2e/.env.local` 之类被 `.gitignore` 忽略的文件里自行取用，**不要提交**。
+
+```bat
+:: cmd
+set E2E_ADMIN_EMAIL=e2e-admin@maikede.local
+set E2E_ADMIN_PASSWORD=<本机该 Admin 账号的密码>
+npx playwright test
+```
+
+```powershell
+# PowerShell
+$env:E2E_ADMIN_EMAIL="e2e-admin@maikede.local"
+$env:E2E_ADMIN_PASSWORD="<本机该 Admin 账号的密码>"
+npx playwright test
+```
+
+如果还没有可用的本地 Admin 账号，先在 `maikede-backend/apps/backend` 用
+`npx medusa user -e e2e-admin@maikede.local -p <自定密码>` 创建（该命令只创建、不改已有账号的密码），
+再用同一密码设置 `E2E_ADMIN_PASSWORD`。
+
+## 运行
+
+```bash
+cd maikede-e2e
+npm install            # 首次
+npx playwright test    # 跑全部 4 条用例
+npx playwright test tests/home-i18n.spec.ts   # 只跑双语渲染（不需要 Admin 密码）
+npx playwright show-report
+```
+
+## 环境变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `E2E_STORE_URL` / `PLAYWRIGHT_BASE_URL` | `http://localhost:8000` | storefront 地址 |
+| `E2E_ADMIN_URL` | `http://localhost:9100/app` | Medusa Admin 地址 |
+| `E2E_ADMIN_EMAIL` | `e2e-admin@maikede.local` | Admin 登录邮箱 |
+| `E2E_ADMIN_PASSWORD` | **无默认值（必填）** | Admin 登录密码，只从环境变量读取；缺失时主链路用例报错退出 |
+| `E2E_COUNTRY_CODE` | `us` | 主链路的站点区（EUR 区另有单独用例） |
+| `E2E_EVIDENCE_DIR` | `../docs/tasks/phase-a/evidence` | 验收截图输出目录 |
+
+## 用例（4 条）
+
+| 文件 | 覆盖 |
+| --- | --- |
+| `tests/home-i18n.spec.ts` | ① 首页英文渲染 + 语言切换（Menu → Language → Chinese）文案变中文并切回；② 详情页中英切换，双语商品标题 `Maikede Test Product EN/ZH` 正常展示 |
+| `tests/checkout-admin.spec.ts` | ③ 主链路：详情页加购 → 购物车 → 结算填地址/选配送 → `Manual Payment` 下单 → `/order/.../confirmed` 成功页 → 登录 Medusa Admin 核对订单列表与订单详情（买家邮箱、商品）；④ `/dk` 欧洲区 EUR 价格 + 加购可用 |
+| `tests/support/env.ts` | 地址、Admin 邮箱与密码读取（`requireAdminPassword()`）、截图与语言切换的工具函数 |
+
+截图直接写入 `docs/tasks/phase-a/evidence/`，文件名按链路顺序编号，方便和 `acceptance.md` 对照。
+
+## 已知边界（Phase A）
+
+- PayPal Sandbox 尚无真实凭证：后端已注册 `pp_paypal_sandbox` 并挂到两个区，结算页会列出它，选中会返回明确的 “not configured” 报错。因此 tracer 用 `Manual Payment` 走通下单，**不伪造 PayPal 支付成功**；真实 PayPal 支付与退款在凭证到位后补跑。
+- Medusa Admin 是 Vite 开发服务器渲染的 SPA。后端刚重启时首次加载可能引用失效的 deps chunk（Vite 504），`loginToAdmin` 会在登录表单未出现时刷新一次页面再继续。
+- 只覆盖这一条 tracer 链路，不做其它页面的测试覆盖。

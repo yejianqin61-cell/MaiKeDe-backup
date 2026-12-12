@@ -1,0 +1,17 @@
+﻿=== started 2026-11-30T14:51:59.4048199+08:00
+cmd=npx playwright test order-regression > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\playwright-b1b.log" 2>&1
+EXITCODE=0
+--- log ---
+
+Running 1 test using 1 worker
+
+[evidence] Phase A regression placed order id=order_01M8NKKJ3NSKZFS6Q0EJWDAV5S for MKD-CAT-M
+  ok 1 [chromium] â€º tests\order-regression.spec.ts:21:1 â€º Phase A å›žå½’ï¼šæ ·å“åŠ è´­ â†’ ç»“ç®— â†’ Manual Payment ä¸‹å•æˆåŠŸï¼ˆä¸å« Admin æ ¸å¯¹ï¼‰ (18.3s)
+
+  1 passed (19.4s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m
+--- done ---

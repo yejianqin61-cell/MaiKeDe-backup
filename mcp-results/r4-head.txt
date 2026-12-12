@@ -1,0 +1,12 @@
+﻿9438c99 ∩╗┐test(phase-b2): record R-4 acceptance run with evidence, all items untested
+bdee22a docs: record R-5 continuous browser acceptance
+9438c99 ∩╗┐test(phase-b2): record R-4 acceptance run with evidence, all items untested
+ .../phase-b2/evidence/b2r4/check-r4-reviews.mjs    | 314 +++++++++++++++++++++
+ docs/tasks/phase-b2/evidence/b2r4/r4-contract.json |  15 +
+ .../evidence/b2r4/r4-contract.template.json        |  54 ++++
+ .../phase-b2/evidence/b2r4/r4-discover-output.txt  |   7 +
+ .../phase-b2/evidence/b2r4/r4-reachable-output.txt |   4 +
+ docs/tasks/phase-b2/evidence/b2r4/r4-reachable.mjs |  24 ++
+ docs/tasks/phase-b2/evidence/b2r4/run-discover.txt |   6 +
+ docs/tasks/phase-b2/r4-reviews-acceptance-plan.md  |  74 +++++
+ 8 files changed, 498 insertions(+)

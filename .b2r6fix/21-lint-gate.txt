@@ -1,0 +1,3 @@
+[32minfo[39m:    Linting project...
+[32minfo[39m:    No lint issues found.
+LINT_GATE_EXIT=0

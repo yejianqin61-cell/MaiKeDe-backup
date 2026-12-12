@@ -1,0 +1,41 @@
+﻿
+== files mentioning 'Variant Title' ==
+
+Path                                                                                                                   
+----                                                                                                                   
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\inventory\helpers\normalize-for-ex
+port.js                                                                                                                
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\generate-product-csv
+.js                                                                                                                    
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\dashboard\dist\app.js                             
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\dashboard\src\routes\products\product-import\helpe
+rs\import-template.ts                                                                                                  
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\types\dist\order\mutations.d.ts                   
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\utils\dist\product\csv-normalizer.js              
+
+
+FILE: C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\inventory\helpers\normalize-for-export.js line 46
+            "Variant Id": variant?.id ?? "",
+            "Variant Title": variant?.title ?? "",
+            "Variant Barcode": variant?.barcode ?? "",
+            "Variant Ean": variant?.ean ?? "",
+            "Variant Upc": variant?.upc ?? "",
+            ...locationColumns,
+        }));
+    });
+};
+exports.normalizeForExport = normalizeForExport;
+const normalizeQuantity = (value) => {
+    return value == null ? "" : new utils_1.BigNumber(value).numeric;
+};
+const prefixFields = (obj, prefix) => {
+    const res = {};
+    Object.keys(obj).forEach((key) => {
+        res[beautifyKey(`${prefix}_${key}`)] = obj[key];
+    });
+    return res;
+};
+const beautifyKey = (key) => {
+    return key.split("_").map(utils_1.upperCaseFirst).join(" ");
+};
+//# sourceMappingURL=normalize-for-export.js.map

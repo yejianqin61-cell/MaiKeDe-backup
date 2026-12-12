@@ -1,0 +1,18 @@
+{
+  "total": 2,
+  "failed": 1,
+  "results": [
+    {
+      "label": "I1 the import accepts a file whose Product Metadata cell holds the certificate",
+      "ok": true,
+      "expected": "202",
+      "actual": "202 {\"transaction_id\":\"auto-01M8PJBM174MHWAZ2J7KDRTRYS\",\"summary\":{\"toCreate\":1,\"toUpdate\":0}}"
+    },
+    {
+      "label": "I2 a published row carrying certification metadata is imported",
+      "ok": false,
+      "expected": "1 product created",
+      "actual": "0 products"
+    }
+  ]
+}

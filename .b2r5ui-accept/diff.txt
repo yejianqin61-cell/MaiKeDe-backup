@@ -1,0 +1,61 @@
+=== TEMPLATE DIFF ===
+commit 4b0f812223ad0f1526074e6eb788fe5ecefb9464
+Author: Ye Jianqin <yejianqin61@gmail.com>
+Date:   Tue Dec 1 09:55:48 2026 +0800
+
+    feat(phase-b2): add custom inquiry storefront and admin pages
+
+diff --git a/maikede-storefront/src/modules/products/templates/index.tsx b/maikede-storefront/src/modules/products/templates/index.tsx
+index dd07163..79628e6 100644
+--- a/maikede-storefront/src/modules/products/templates/index.tsx
++++ b/maikede-storefront/src/modules/products/templates/index.tsx
+@@ -4,6 +4,7 @@ import ImageGallery from "@modules/products/components/image-gallery"
+ import ProductActions from "@modules/products/components/product-actions"
+ import ProductOnboardingCta from "@modules/products/components/product-onboarding-cta"
+ import ProductTabs from "@modules/products/components/product-tabs"
++import ProductInquiry from "@modules/products/components/product-inquiry"
+ import RelatedProducts from "@modules/products/components/related-products"
+ import ProductInfo from "@modules/products/templates/product-info"
+ import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
+@@ -57,6 +58,12 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
+           </Suspense>
+         </div>
+       </div>
++      <div
++        className="content-container py-16 small:py-24"
++        data-testid="product-inquiry-section"
++      >
++        <ProductInquiry product={product} />
++      </div>
+       <div
+         className="content-container my-16 small:my-32"
+         data-testid="related-products-container"
+=== CONFIG DIFF ===
+commit 4b0f812223ad0f1526074e6eb788fe5ecefb9464
+Author: Ye Jianqin <yejianqin61@gmail.com>
+Date:   Tue Dec 1 09:55:48 2026 +0800
+
+    feat(phase-b2): add custom inquiry storefront and admin pages
+
+diff --git a/maikede-storefront/src/lib/config.ts b/maikede-storefront/src/lib/config.ts
+index 53ed273..0d330a6 100644
+--- a/maikede-storefront/src/lib/config.ts
++++ b/maikede-storefront/src/lib/config.ts
+@@ -10,7 +10,7 @@ if (process.env.MEDUSA_BACKEND_URL) {
+ 
+ export const sdk = new Medusa({
+   baseUrl: MEDUSA_BACKEND_URL,
+-  debug: process.env.NODE_ENV === "development",
++  debug: false,
+   publishableKey: process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY,
+ })
+ 
+=== STORE ROUTE LIST ===
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\store\inquiries\route.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\store\inquiries\[id]
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\store\inquiries\[id]\route.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\admin\inquiries\route.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\admin\inquiries\[id]
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\admin\inquiries\[id]\quote
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\api\admin\inquiries\[id]\quote\route.ts
+EXIT=0 

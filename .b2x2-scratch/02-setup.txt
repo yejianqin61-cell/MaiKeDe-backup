@@ -1,0 +1,53 @@
+﻿
+== package.json scripts ==
+{
+ "build": "medusa build",
+ "start": "medusa start",
+ "dev": "medusa develop",
+ "lint": "medusa lint",
+ "test:integration:http": "node ./scripts/run-jest-tests.js integration:http",
+ "test:integration:modules": "node ./scripts/run-jest-tests.js integration:modules",
+ "test:unit": "node ./scripts/run-jest-tests.js unit"
+}
+== packageManager (root) ==
+npm@11.12.1
+== .env keys (names only) ==
+MEDUSA_ADMIN_ONBOARDING_TYPE
+STORE_CORS
+ADMIN_CORS
+AUTH_CORS
+REDIS_URL
+JWT_SECRET
+COOKIE_SECRET
+AUTH_MFA_ENCRYPTION_KEY
+DATABASE_URL
+PORT
+== PORT in .env ==
+PORT=<set>
+== build output present ==
+no
+== develop help ==
+node.exe : npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of np
+m. See `npm help npmrc` for supported config options.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+medusa develop
+
+Start development server. Watches file and rebuilds when something changes
+
+Options:
+      --verbose                Turn on verbose output  [boolean] [default: false]
+      --no-color, --no-colors  Turn off the color in output  [boolean] [default: false]
+      --json                   Turn on the JSON logger  [boolean] [default: false]
+      --types                  Generate automated types for modules inside the .medusa directory  [boolean] [default: true]
+  -H, --host  [string]
+  -p, --port                   Set port. Defaults to 9100 (set by env.PORT) (otherwise defaults 9000)  [string] [default: "9100"]
+      --lint                   Run the Medusa linter before starting the dev server. Enabled by default when @medusajs/eslint-plugin is installed. Use --no-lint to skip linting.  [boolean] [default: true]
+      --fix                    Auto-fix lint issues where possible before starting the dev server.  [boolean] [default: false]
+  -h, --help                   Show help  [boolean]
+  -v, --version                Show the version of the Medusa CLI and the Medusa package in the current project  [boolean]
+EXIT=0

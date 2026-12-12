@@ -1,0 +1,154 @@
+{
+  "at": "2026-11-30T11:44:10.765Z",
+  "totals": {
+    "products": 22,
+    "variants": 55
+  },
+  "categories": [
+    {
+      "id": "pcat_01M8KSDEXT31XC8ADPRTAGTBP8",
+      "name": "Shirts",
+      "parent_category_id": null,
+      "parent_name": null
+    },
+    {
+      "id": "pcat_01M8KSDEXV0FB9RETZYR104645",
+      "name": "Pants",
+      "parent_category_id": null,
+      "parent_name": null
+    },
+    {
+      "id": "pcat_01M8KSDEXVGBXWQWGN0KCJNFPQ",
+      "name": "Sweatshirts",
+      "parent_category_id": null,
+      "parent_name": null
+    },
+    {
+      "id": "pcat_01M8KSDEXVTYEMT434BQZ208C4",
+      "name": "Merch",
+      "parent_category_id": null,
+      "parent_name": null
+    },
+    {
+      "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+      "name": "Workwear",
+      "parent_category_id": null,
+      "parent_name": null
+    },
+    {
+      "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+      "name": "Jackets",
+      "parent_category_id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+      "parent_name": "Workwear"
+    }
+  ],
+  "products": [
+    {
+      "handle": "b2-template-recheck-a",
+      "title": "Template Sample Jacket",
+      "status": "published",
+      "metadata": {
+        "title_en": "Template Sample Jacket",
+        "title_zh": "模板样品",
+        "description_en": "English sample description.",
+        "description_zh": "模板样例说明。",
+        "certification_type": "",
+        "certification_number": "",
+        "certification_valid_until": ""
+      },
+      "categories": [
+        {
+          "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+          "name": "Jackets",
+          "parent": "pcat_01M8N8BQ1M1XGRSC5D03D368VP"
+        },
+        {
+          "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+          "name": "Workwear",
+          "parent": null
+        }
+      ],
+      "variants": [
+        {
+          "sku": "TPL-RCKA-M",
+          "title": "Template Sample Jacket M",
+          "prices": [
+            {
+              "amount": 29.99,
+              "currency_code": "usd",
+              "code_hex": "757364"
+            }
+          ]
+        },
+        {
+          "sku": "TPL-RCKA-L",
+          "title": "Template Sample Jacket L",
+          "prices": [
+            {
+              "amount": 29.99,
+              "currency_code": "usd",
+              "code_hex": "757364"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalSkus": [
+    "SHIRT-S-BLACK",
+    "SHIRT-M-BLACK",
+    "SHIRT-M-WHITE",
+    "SHIRT-S-WHITE",
+    "SWEATPANTS-S",
+    "SWEATSHIRT-S",
+    "SWEATSHIRT-XL",
+    "SHIRT-XL-WHITE",
+    "SHIRT-L-WHITE",
+    "SHIRT-L-BLACK",
+    "SWEATSHIRT-L",
+    "SWEATSHIRT-M",
+    "SHIRT-XL-BLACK",
+    "SHORTS-S",
+    "SWEATPANTS-L",
+    "SWEATPANTS-XL",
+    "SHORTS-M",
+    "SWEATPANTS-M",
+    "SHORTS-XL",
+    "SHORTS-L",
+    "MKD-TEST-001",
+    "MKD-CAT-L",
+    "MKD-CAT-M",
+    "MKD-B2-JKT-M",
+    "MKD-B2-OVS-L",
+    "MKD-B2-JKT-L",
+    "MKD-B2-OVS-M",
+    "MKD-B2-V-OVS-L",
+    "MKD-B2-V-JKT-M",
+    "MKD-B2-V-JKT-L",
+    "MKD-B2-V-OVS-M",
+    "MKD-B2X-OVS-L",
+    "MKD-B2X-KJT-L",
+    "MKD-B2X-KJT-M",
+    "MKD-B2X-OVS-M",
+    "MKD-B2X-EMB-M",
+    "MKD-B2X-EMB-L",
+    "MKD-B2X-SLT-L",
+    "MKD-B2X-SLT-M",
+    "MKD-B2XE-ORB-M",
+    "MKD-B2XE-ORB-L",
+    "MKD-B2XE-DRF-M",
+    "MKD-B2XE-DRF-L",
+    "TPL-SAMPLE-M",
+    "TPL-SAMPLE-L",
+    "MKD-B2XC-GAL-M",
+    "MKD-B2XC-BTH-M",
+    "MKD-B2XC-BTH-L",
+    "MKD-B2XC-GAL-L",
+    "MKD-B2XC-DCK-M",
+    "MKD-B2XC-DCK-L",
+    "MKD-B2XC-CRL-M",
+    "MKD-B2XC-CRL-L",
+    "TPL-RCKA-M",
+    "TPL-RCKA-L"
+  ]
+}

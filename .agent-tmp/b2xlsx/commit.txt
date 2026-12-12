@@ -1,0 +1,109 @@
+﻿=== started 2026-11-30T19:18:53.7825905+08:00
+wrote 00-file-map.txt
+--- git add ---
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/00-file-map.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/02-csv-independent-runs.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/02b-exit-codes.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/03-xlsx-direct-run.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/04-native-parser-probe.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/05-roundtrip-check.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/06-db-final.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/06b-db-final.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/tools/check-b2x-db.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/tools/check-roundtrip.cjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/evidence/b2x/tools/parse-probe.cjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/tasks/phase-b2/excel-import-acceptance.md', LF will be replaced by CRLF the next time Git touches it
+--- staged ---
+A  docs/tasks/phase-b2/evidence/b2x/00-file-map.txt
+A  docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt
+A  docs/tasks/phase-b2/evidence/b2x/02-csv-independent-runs.txt
+A  docs/tasks/phase-b2/evidence/b2x/02b-exit-codes.txt
+A  docs/tasks/phase-b2/evidence/b2x/03-xlsx-direct-run.txt
+A  docs/tasks/phase-b2/evidence/b2x/04-native-parser-probe.txt
+A  docs/tasks/phase-b2/evidence/b2x/05-roundtrip-check.txt
+A  docs/tasks/phase-b2/evidence/b2x/05b-export-from-csv.csv
+A  docs/tasks/phase-b2/evidence/b2x/06-db-final.txt
+A  docs/tasks/phase-b2/evidence/b2x/06b-db-final.json
+A  docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.converted.csv
+A  docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.xlsx
+A  docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-kite-lantern.csv
+A  docs/tasks/phase-b2/evidence/b2x/tools/check-b2x-db.ts
+A  docs/tasks/phase-b2/evidence/b2x/tools/check-roundtrip.cjs
+A  docs/tasks/phase-b2/evidence/b2x/tools/parse-probe.cjs
+A  docs/tasks/phase-b2/excel-import-acceptance.md
+?? .agent-tmp/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+--- staged stat ---
+ docs/tasks/phase-b2/evidence/b2x/00-file-map.txt   |  16 +++
+ docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt |  44 ++++++
+ .../evidence/b2x/02-csv-independent-runs.txt       |  32 +++++
+ .../tasks/phase-b2/evidence/b2x/02b-exit-codes.txt |   8 ++
+ .../phase-b2/evidence/b2x/03-xlsx-direct-run.txt   |  22 +++
+ .../evidence/b2x/04-native-parser-probe.txt        |  16 +++
+ .../phase-b2/evidence/b2x/05-roundtrip-check.txt   |  57 ++++++++
+ .../phase-b2/evidence/b2x/05b-export-from-csv.csv  |   5 +
+ docs/tasks/phase-b2/evidence/b2x/06-db-final.txt   |  18 +++
+ docs/tasks/phase-b2/evidence/b2x/06b-db-final.json | 148 +++++++++++++++++++++
+ .../evidence/b2x/fixtures/b2x-fresh.converted.csv  |   5 +
+ .../phase-b2/evidence/b2x/fixtures/b2x-fresh.xlsx  | Bin 0 -> 5527 bytes
+ .../evidence/b2x/fixtures/b2x-kite-lantern.csv     |   5 +
+ .../phase-b2/evidence/b2x/tools/check-b2x-db.ts    |  94 +++++++++++++
+ .../evidence/b2x/tools/check-roundtrip.cjs         |  91 +++++++++++++
+ .../phase-b2/evidence/b2x/tools/parse-probe.cjs    |  44 ++++++
+ docs/tasks/phase-b2/excel-import-acceptance.md     |  84 ++++++++++++
+ 17 files changed, 689 insertions(+)
+--- commit ---
+Author identity unknown
+System.Management.Automation.RemoteException
+*** Please tell me who you are.
+System.Management.Automation.RemoteException
+Run
+System.Management.Automation.RemoteException
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+System.Management.Automation.RemoteException
+to set your account's default identity.
+Omit --global to set the identity only in this repository.
+System.Management.Automation.RemoteException
+fatal: unable to auto-detect email address (got 'USER@DESKTOP-PE2317T.(none)')
+commitRC=128
+--- log ---
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+294c1b8 test(catalog): document native CSV metadata roundtrip gap
+3fb461f docs(phase-b): summarize catalog tracer outcome
+--- show stat ---
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+ .../phase-b2/artifacts/b2-products-export.csv      |   5 +
+ docs/tasks/phase-b2/csv-import-export-check.md     |  25 ++
+ .../tasks/phase-b2/fixtures/b2-products-import.csv |   5 +
+ docs/tasks/phase-b2/native-csv-gap.md              |   2 +
+ .../backend/src/scripts/b2-csv-import-export.ts    | 341 +++++++++++++++++++++
+ 5 files changed, 378 insertions(+)
+--- status after ---
+A  docs/tasks/phase-b2/evidence/b2x/00-file-map.txt
+A  docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt
+A  docs/tasks/phase-b2/evidence/b2x/02-csv-independent-runs.txt
+A  docs/tasks/phase-b2/evidence/b2x/02b-exit-codes.txt
+A  docs/tasks/phase-b2/evidence/b2x/03-xlsx-direct-run.txt
+A  docs/tasks/phase-b2/evidence/b2x/04-native-parser-probe.txt
+A  docs/tasks/phase-b2/evidence/b2x/05-roundtrip-check.txt
+A  docs/tasks/phase-b2/evidence/b2x/05b-export-from-csv.csv
+A  docs/tasks/phase-b2/evidence/b2x/06-db-final.txt
+A  docs/tasks/phase-b2/evidence/b2x/06b-db-final.json
+A  docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.converted.csv
+A  docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.xlsx
+A  docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-kite-lantern.csv
+A  docs/tasks/phase-b2/evidence/b2x/tools/check-b2x-db.ts
+A  docs/tasks/phase-b2/evidence/b2x/tools/check-roundtrip.cjs
+A  docs/tasks/phase-b2/evidence/b2x/tools/parse-probe.cjs
+A  docs/tasks/phase-b2/excel-import-acceptance.md
+?? .agent-tmp/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+=== done ===

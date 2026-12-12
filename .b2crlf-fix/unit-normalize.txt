@@ -1,0 +1,49 @@
+{
+  "cases": 7,
+  "failures": 0,
+  "results": [
+    {
+      "name": "crlf",
+      "ok": true,
+      "got_hex": "612c620a632c640a",
+      "want_hex": "612c620a632c640a"
+    },
+    {
+      "name": "lone-cr",
+      "ok": true,
+      "got_hex": "612c620a632c640a",
+      "want_hex": "612c620a632c640a"
+    },
+    {
+      "name": "already-lf",
+      "ok": true,
+      "got_hex": "612c620a632c640a",
+      "want_hex": "612c620a632c640a"
+    },
+    {
+      "name": "quoted-multiline",
+      "ok": true,
+      "got_hex": "68312c68320a226c696e65310d0a6c696e6532222c780a",
+      "want_hex": "68312c68320a226c696e65310d0a6c696e6532222c780a"
+    },
+    {
+      "name": "quoted-lone-cr",
+      "ok": true,
+      "got_hex": "680a22610d62222c630a",
+      "want_hex": "680a22610d62222c630a"
+    },
+    {
+      "name": "escaped-quote",
+      "ok": true,
+      "got_hex": "22612222620d0a63222c640a",
+      "want_hex": "22612222620d0a63222c640a"
+    },
+    {
+      "name": "trailing-cell-crlf",
+      "ok": true,
+      "got_hex": "782c32370a",
+      "want_hex": "782c32370a"
+    }
+  ]
+}
+exit=0 

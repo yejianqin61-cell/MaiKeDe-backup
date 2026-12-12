@@ -1,0 +1,9 @@
+﻿# started: 2026-12-01T01:14:03.2779042+08:00
+listener pid=32488 cmd="C:\Program Files\nodejs\node.exe" C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cli\cli.js start --port 9300 --no-types
+stopped 32488
+## ports after
+8000 closed
+8001 closed
+9100 LISTEN pid=25920 node
+9300 closed
+# finished: 2026-12-01T01:14:07.0665132+08:00

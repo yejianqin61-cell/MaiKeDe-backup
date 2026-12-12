@@ -1,0 +1,5 @@
+﻿host=127.0.0.1 pw=medusa :: ok-medusa
+host=localhost pw=medusa :: ok-medusa
+host=127.0.0.1 pw=wrongpw :: ok-medusa
+host=localhost pw=wrongpw :: ok-medusa
+done

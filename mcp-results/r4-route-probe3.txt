@@ -1,0 +1,5 @@
+/store/inquiries OPTIONS 400 allow=
+/store/reset-password OPTIONS 400 allow=
+/store/internal/route-matrix-xyz OPTIONS 400 allow=
+/store/carts OPTIONS 400 allow=
+unregistered POST 400 {"type":"not_allowed","message":"Publishable API key required in the request header: x-publishable-api-key. You can mana

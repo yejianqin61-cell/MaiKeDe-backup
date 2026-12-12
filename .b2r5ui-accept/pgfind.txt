@@ -1,0 +1,13 @@
+---SEARCH--- 
+---SCRATCH DIRS--- 
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\.b2r5-scratch
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@dtc\backend\.b2r5-scratch
+cleanup-users.ts
+db-check.cjs
+dev-admin-check.mjs
+dev-admin-check.txt
+fix-newline.mjs
+fix-newline.txt
+r5-cleanup.mjs
+r5-cleanup.txt
+EXIT=0 

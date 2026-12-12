@@ -1,0 +1,29 @@
+﻿=== started 2026-11-30T19:10:43.8958562+08:00
+--- build fresh xlsx ---
+saved C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\xlsx-fresh-products.xlsx 5527
+pythonRC=0
+--- call backend script with .xlsx as B2_CSV_FILE ---
+B2_CSV_FILE=C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\xlsx-fresh-products.xlsx
+cmd=npm exec -- medusa exec ./src/scripts/b2-csv-import-export.ts > "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\run-xlsx-import.stdio.txt" 2>&1
+EXITCODE=1
+--- log lines of interest ---
+[31merror[39m:   Error running script: Product handle is required when importing products
+  name: 'Error',
+  stack: 'Error: Product handle is required when importing products\n' +
+  __isMedusaError: true,
+  type: 'invalid_data',
+--- tail 12 ---
+    '    at async Object.invoke (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\workflows-sdk\\src\\utils\\composer\\helpers\\create-step-handler.ts:91:52)\n' +
+    '    at async DistributedTransaction.handler (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\workflow\\workflow-manager.ts:214:16)\n' +
+    '    at async stepHandler (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1195:14)\n' +
+    '    at async Promise.allSettled (index 0)\n' +
+    '    at async promiseAll (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\utils\\src\\common\\promise-all.ts:27:18)\n' +
+    '    at async TransactionOrchestrator.executeNext (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1039:7)\n' +
+    'â®‘ sat C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\apps\\backend\\src\\scripts\\b2-csv-import-export.ts: [b2-parse-product-csv -> parse-product-csv (invoke)]',
+  __isMedusaError: true,
+  type: 'invalid_data',
+  code: undefined,
+  date: 2026-11-30T11:10:52.446Z
+}
+--- did DB get the new handles? (direct query via next script) ---
+=== done ===

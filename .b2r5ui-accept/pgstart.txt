@@ -1,0 +1,11 @@
+maikede-pg
+START_EXIT=0
+CONTAINER ID   IMAGE         COMMAND                  CREATED        STATUS         PORTS                       NAMES
+8f10f90a0cc3   postgres:16   "docker-entrypoint.s…"   36 hours ago   Up 8 seconds   127.0.0.1:55435->5432/tcp   maikede-pg
+
+LocalPort OwningProcess
+--------- -------------
+    55435         33644
+
+
+EXIT=0 

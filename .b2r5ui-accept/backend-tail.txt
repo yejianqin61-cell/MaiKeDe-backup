@@ -1,0 +1,30 @@
+﻿npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @dtc/backend@0.0.1 dev
+> medusa develop
+
+info:    redisUrl not found. A fake redis instance will be used.
+info:    Linting project...
+info:    [Watcher] Using standard dev server (restart on file change)
+info:    [Watcher] Watching filesystem to reload dev server on file change
+info:    redisUrl not found. A fake redis instance will be used.
+- Creating server
+info:    redisUrl not found. A fake redis instance will be used.
+info:    Skipping instrumentation registration. No register function found.
+info:    redisUrl not found. A fake redis instance will be used.
+info:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+info:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+info:    Locking module: Using "in-memory" as default.
+warn:    Local Event Bus installed. This is not recommended for production.
+info:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+info:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+info:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+info:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\jobs. skipped.
+info:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\jobs. skipped.
+info:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\jobs. skipped.
+âˆš Server is ready on port: 9100 â€“ 18743ms
+info:    Admin URL â†’ http://localhost:9100/app
+http:    GET /store/products?limit=50&fields=id,handle,title,status â† - (200) - 56.943 ms
+http:    GET /store/regions â† - (200) - 39.345 ms
+http:    GET /store/customers/me?fields=%2Aorders â† - (401) - 14.984 ms
+

@@ -1,0 +1,86 @@
+{
+ "tag": "fix3",
+ "swept": {
+  "products": [],
+  "categories": []
+ },
+ "before": {
+  "products": 39,
+  "variants": 81,
+  "categories": 18
+ },
+ "beforeCleanup": {
+  "products": 48,
+  "variants": 90,
+  "categories": 21
+ },
+ "after": {
+  "products": 39,
+  "variants": 81,
+  "categories": 18
+ },
+ "leftovers": {
+  "products": [
+   "b2r6fix-imp-plain-fix3",
+   "b2r6fix-imp-draft-fix3",
+   "b2r6fix-alt-ce-fix2",
+   "b2r6fix-strict-ce-fix2",
+   "b2r6fix-cert-fix2",
+   "b2r6fix-alt-notype-fix3",
+   "b2r6fix-strict-ce-fix3",
+   "b2r6fix-move-fix3",
+   "b2r6fix-alt-oeko-nofile-fix2",
+   "b2r6fix-imp-draft-fix2",
+   "b2r6fix-cert-fix3",
+   "b2r6fix-move-draft-fix3",
+   "b2r6fix-alt-ce-fix1",
+   "b2r6fix-alt-oeko-nofile-fix1",
+   "b2r6fix-alt-notype-fix1",
+   "b2r6fix-strict-ce-fix1",
+   "b2r6fix-cert-fix1",
+   "b2r6fix-move-fix1",
+   "b2r6fix-alt-ce-fix3",
+   "b2r6fix-alt-notype-fix2",
+   "b2r6fix-move-fix2",
+   "b2r6fix-alt-oeko-nofile-fix3",
+   "b2r6fix-move-draft-fix2",
+   "b2r6fix-imp-plain-fix2"
+  ],
+  "categories": [
+   "B2R6FIX Alt fix3",
+   "B2R6FIX Strict fix3",
+   "B2R6FIX Plain fix1",
+   "B2R6FIX Alt fix1",
+   "B2R6FIX Strict fix1",
+   "B2R6FIX Plain fix3",
+   "B2R6FIX Plain fix2",
+   "B2R6FIX Alt fix2",
+   "B2R6FIX Strict fix2"
+  ]
+ },
+ "total": 23,
+ "failed": 0
+}
+---LOG--- 
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-alt-oeko-nofile-fix1" 无法上架：类目 "B2R6FIX Alt fix1" 要求认证 "OEKO-TEX"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件）后重试。 / Publication blocked for product "b2r6fix-alt-oeko-nofile-fix1": category "B2R6FIX Alt fix1" requires certification "OEKO-TEX"; missing certification_file_url.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-alt-notype-fix1" 无法上架：类目 "B2R6FIX Alt fix1" 要求认证 "OEKO-TEX / CE"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-alt-notype-fix1": category "B2R6FIX Alt fix1" requires certification "OEKO-TEX / CE"; missing certification_type.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-strict-ce-fix1" 无法上架：类目 "B2R6FIX Strict fix1" 要求认证 "OEKO-TEX"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-strict-ce-fix1": category "B2R6FIX Strict fix1" requires certification "OEKO-TEX"; missing certification_type.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-cert-fix1" 无法上架：类目 "B2R6FIX Strict fix1" 要求认证 "OEKO-TEX"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-cert-fix1": category "B2R6FIX Strict fix1" requires certification "OEKO-TEX"; missing certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-cert-fix1" 无法上架：类目 "B2R6FIX Strict fix1" 要求认证 "OEKO-TEX"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-cert-fix1": category "B2R6FIX Strict fix1" requires certification "OEKO-TEX"; missing certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-move-fix1" 无法上架：类目 "B2R6FIX Strict fix1" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-move-fix1": category "B2R6FIX Strict fix1" requires certification "OEKO-TEX"; missing certification_type / certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-alt-oeko-nofile-fix2" 无法上架：类目 "B2R6FIX Alt fix2" 要求认证 "OEKO-TEX"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件）后重试。 / Publication blocked for product "b2r6fix-alt-oeko-nofile-fix2": category "B2R6FIX Alt fix2" requires certification "OEKO-TEX"; missing certification_file_url.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-alt-notype-fix2" 无法上架：类目 "B2R6FIX Alt fix2" 要求认证 "OEKO-TEX / CE"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-alt-notype-fix2": category "B2R6FIX Alt fix2" requires certification "OEKO-TEX / CE"; missing certification_type.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-strict-ce-fix2" 无法上架：类目 "B2R6FIX Strict fix2" 要求认证 "OEKO-TEX"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-strict-ce-fix2": category "B2R6FIX Strict fix2" requires certification "OEKO-TEX"; missing certification_type.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-cert-fix2" 无法上架：类目 "B2R6FIX Strict fix2" 要求认证 "OEKO-TEX"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-cert-fix2": category "B2R6FIX Strict fix2" requires certification "OEKO-TEX"; missing certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-cert-fix2" 无法上架：类目 "B2R6FIX Strict fix2" 要求认证 "OEKO-TEX"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-cert-fix2": category "B2R6FIX Strict fix2" requires certification "OEKO-TEX"; missing certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-move-fix2" 无法上架：类目 "B2R6FIX Strict fix2" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-move-fix2": category "B2R6FIX Strict fix2" requires certification "OEKO-TEX"; missing certification_type / certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-move-fix2" 无法上架：类目 "B2R6FIX Strict fix2" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-move-fix2": category "B2R6FIX Strict fix2" requires certification "OEKO-TEX"; missing certification_type / certification_number.
+[31merror[39m:   import-products:batch-products-as-step:invoke - [{"action":"create-products-as-step","handlerType":"invoke","error":{"message":"[publication-blocked] 商品 \"b2r6fix-imp-pub-fix2\" 无法上架：类目 \"B2R6FIX Strict fix2\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"b2r6fix-imp-pub-fix2\": category \"B2R6FIX Strict fix2\" requires certification \"OEKO-TEX\"; missing certification_type / certification_number.","name":"Error","stack":"Error: [publication-blocked] 商品 \"b2r6fix-imp-pub-fix2\" 无法上架：类目 \"B2R6FIX Strict fix2\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"b2r6fix-imp-pub-fix2\": category \"B2R6FIX Strict fix2\" requires certification \"OEKO-TEX\"; missing certification_type / certification_number.\n    at enforceCertificationGate (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\apps\\backend\\src\\workflows\\hooks\\product-certification-gate.ts:106:11)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Object.<anonymous> (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\apps\\backend\\src\\workflows\\hooks\\product-certification-gate.ts:115:5)\n    at async Object.invoke (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\workflows-sdk\\src\\utils\\composer\\helpers\\create-step-handler.ts:91:52)\n    at async DistributedTransaction.handler (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\workflow\\workflow-manager.ts:214:16)\n    at async stepHandler (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1195:14)\n    at async Promise.allSettled (index 0)\n    at async promiseAll (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\utils\\src\\common\\promise-all.ts:27:18)\n    at async TransactionOrchestrator.executeNext (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1039:7)\n    at async executeNext (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1440:14)\n⮑ sat C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\core-flows\\dist\\product\\workflows\\create-products.js: [create-products -> productsCreated (invoke)]\n⮑ sat C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\core-flows\\dist\\product\\workflows\\batch-products.js: [batch-products -> create-products-as-step (invoke)]","__isMedusaError":true,"type":"invalid_data","date":"2026-11-30T16:13:00.923Z"}}]
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-alt-oeko-nofile-fix3" 无法上架：类目 "B2R6FIX Alt fix3" 要求认证 "OEKO-TEX"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件）后重试。 / Publication blocked for product "b2r6fix-alt-oeko-nofile-fix3": category "B2R6FIX Alt fix3" requires certification "OEKO-TEX"; missing certification_file_url.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-alt-notype-fix3" 无法上架：类目 "B2R6FIX Alt fix3" 要求认证 "OEKO-TEX / CE"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-alt-notype-fix3": category "B2R6FIX Alt fix3" requires certification "OEKO-TEX / CE"; missing certification_type.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-strict-ce-fix3" 无法上架：类目 "B2R6FIX Strict fix3" 要求认证 "OEKO-TEX"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-strict-ce-fix3": category "B2R6FIX Strict fix3" requires certification "OEKO-TEX"; missing certification_type.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-cert-fix3" 无法上架：类目 "B2R6FIX Strict fix3" 要求认证 "OEKO-TEX"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-cert-fix3": category "B2R6FIX Strict fix3" requires certification "OEKO-TEX"; missing certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-cert-fix3" 无法上架：类目 "B2R6FIX Strict fix3" 要求认证 "OEKO-TEX"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-cert-fix3": category "B2R6FIX Strict fix3" requires certification "OEKO-TEX"; missing certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-move-fix3" 无法上架：类目 "B2R6FIX Strict fix3" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-move-fix3": category "B2R6FIX Strict fix3" requires certification "OEKO-TEX"; missing certification_type / certification_number.
+[32minfo[39m:    [publication-blocked] 商品 "b2r6fix-move-fix3" 无法上架：类目 "B2R6FIX Strict fix3" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "b2r6fix-move-fix3": category "B2R6FIX Strict fix3" requires certification "OEKO-TEX"; missing certification_type / certification_number.
+[31merror[39m:   import-products:batch-products-as-step:invoke - [{"action":"create-products-as-step","handlerType":"invoke","error":{"message":"[publication-blocked] 商品 \"b2r6fix-imp-pub-fix3\" 无法上架：类目 \"B2R6FIX Strict fix3\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"b2r6fix-imp-pub-fix3\": category \"B2R6FIX Strict fix3\" requires certification \"OEKO-TEX\"; missing certification_type / certification_number.","name":"Error","stack":"Error: [publication-blocked] 商品 \"b2r6fix-imp-pub-fix3\" 无法上架：类目 \"B2R6FIX Strict fix3\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"b2r6fix-imp-pub-fix3\": category \"B2R6FIX Strict fix3\" requires certification \"OEKO-TEX\"; missing certification_type / certification_number.\n    at enforceCertificationGate (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\apps\\backend\\src\\workflows\\hooks\\product-certification-gate.ts:106:11)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async Object.<anonymous> (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\apps\\backend\\src\\workflows\\hooks\\product-certification-gate.ts:115:5)\n    at async Object.invoke (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\workflows-sdk\\src\\utils\\composer\\helpers\\create-step-handler.ts:91:52)\n    at async DistributedTransaction.handler (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\workflow\\workflow-manager.ts:214:16)\n    at async stepHandler (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1195:14)\n    at async Promise.allSettled (index 0)\n    at async promiseAll (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\utils\\src\\common\\promise-all.ts:27:18)\n    at async TransactionOrchestrator.executeNext (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1039:7)\n    at async executeNext (C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\orchestration\\src\\transaction\\transaction-orchestrator.ts:1440:14)\n⮑ sat C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\core-flows\\dist\\product\\workflows\\create-products.js: [create-products -> productsCreated (invoke)]\n⮑ sat C:\\Users\\USER\\Desktop\\MaikeDe\\maikede-backend\\node_modules\\@medusajs\\core-flows\\dist\\product\\workflows\\batch-products.js: [batch-products -> create-products-as-step (invoke)]","__isMedusaError":true,"type":"invalid_data","date":"2026-11-30T16:16:51.397Z"}}]

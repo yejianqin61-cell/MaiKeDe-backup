@@ -1,0 +1,74 @@
+﻿=== started 2026-11-30T19:19:40.2600973+08:00
+--- commit (repo identity, one-shot, no config change) ---
+[main df7b5fd] ∩╗┐test(catalog): accept B2 Excel import as unverified with evidence
+ 17 files changed, 689 insertions(+)
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/00-file-map.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/02-csv-independent-runs.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/02b-exit-codes.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/03-xlsx-direct-run.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/04-native-parser-probe.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/05-roundtrip-check.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/05b-export-from-csv.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/06-db-final.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/06b-db-final.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.converted.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.xlsx
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-kite-lantern.csv
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/tools/check-b2x-db.ts
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/tools/check-roundtrip.cjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2x/tools/parse-probe.cjs
+ create mode 100644 docs/tasks/phase-b2/excel-import-acceptance.md
+commitRC=0
+--- log ---
+df7b5fd ∩╗┐test(catalog): accept B2 Excel import as unverified with evidence
+87c1bfc feat(catalog): verify B2 CSV import and metadata export
+294c1b8 test(catalog): document native CSV metadata roundtrip gap
+--- show stat HEAD ---
+df7b5fd6bdde845eeb8f239877bd58e581bfb135
+Ye Jianqin <yejianqin61@gmail.com>
+∩╗┐test(catalog): accept B2 Excel import as unverified with evidence
+
+ docs/tasks/phase-b2/evidence/b2x/00-file-map.txt   |  16 +++
+ docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt |  44 ++++++
+ .../evidence/b2x/02-csv-independent-runs.txt       |  32 +++++
+ .../tasks/phase-b2/evidence/b2x/02b-exit-codes.txt |   8 ++
+ .../phase-b2/evidence/b2x/03-xlsx-direct-run.txt   |  22 +++
+ .../evidence/b2x/04-native-parser-probe.txt        |  16 +++
+ .../phase-b2/evidence/b2x/05-roundtrip-check.txt   |  57 ++++++++
+ .../phase-b2/evidence/b2x/05b-export-from-csv.csv  |   5 +
+ docs/tasks/phase-b2/evidence/b2x/06-db-final.txt   |  18 +++
+ docs/tasks/phase-b2/evidence/b2x/06b-db-final.json | 148 +++++++++++++++++++++
+ .../evidence/b2x/fixtures/b2x-fresh.converted.csv  |   5 +
+ .../phase-b2/evidence/b2x/fixtures/b2x-fresh.xlsx  | Bin 0 -> 5527 bytes
+ .../evidence/b2x/fixtures/b2x-kite-lantern.csv     |   5 +
+ .../phase-b2/evidence/b2x/tools/check-b2x-db.ts    |  94 +++++++++++++
+ .../evidence/b2x/tools/check-roundtrip.cjs         |  91 +++++++++++++
+ .../phase-b2/evidence/b2x/tools/parse-probe.cjs    |  44 ++++++
+ docs/tasks/phase-b2/excel-import-acceptance.md     |  84 ++++++++++++
+ 17 files changed, 689 insertions(+)
+--- status ---
+?? .agent-tmp/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+--- doc present in HEAD ---
+docs/tasks/phase-b2/evidence/b2x/00-file-map.txt
+docs/tasks/phase-b2/evidence/b2x/01-repo-state.txt
+docs/tasks/phase-b2/evidence/b2x/02-csv-independent-runs.txt
+docs/tasks/phase-b2/evidence/b2x/02b-exit-codes.txt
+docs/tasks/phase-b2/evidence/b2x/03-xlsx-direct-run.txt
+docs/tasks/phase-b2/evidence/b2x/04-native-parser-probe.txt
+docs/tasks/phase-b2/evidence/b2x/05-roundtrip-check.txt
+docs/tasks/phase-b2/evidence/b2x/05b-export-from-csv.csv
+docs/tasks/phase-b2/evidence/b2x/06-db-final.txt
+docs/tasks/phase-b2/evidence/b2x/06b-db-final.json
+docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.converted.csv
+docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-fresh.xlsx
+docs/tasks/phase-b2/evidence/b2x/fixtures/b2x-kite-lantern.csv
+docs/tasks/phase-b2/evidence/b2x/tools/check-b2x-db.ts
+docs/tasks/phase-b2/evidence/b2x/tools/check-roundtrip.cjs
+docs/tasks/phase-b2/evidence/b2x/tools/parse-probe.cjs
+docs/tasks/phase-b2/excel-import-acceptance.md
+=== done ===

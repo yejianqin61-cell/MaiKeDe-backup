@@ -1,0 +1,12 @@
+﻿POST-ERR=The remote server returned an error: (404) Not Found.
+detail=
+
+
+
+Error
+
+
+Cannot POST /admin/fulfillment-sets
+
+
+

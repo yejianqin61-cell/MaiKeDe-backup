@@ -1,0 +1,5 @@
+﻿stopped-node=35256
+stopped-node=32836
+dev-pid=34196
+health-after=4
+health=True

@@ -1,0 +1,102 @@
+﻿ *   native parser sees exactly the columns it already understands.
+ *   serializer, with the hard-coded `delete res["Product Metadata"]` restored
+ * channels and shipping profile when the file omits those columns, and skipping
+  columns: string[]
+        columns: [],
+        columns: decoded.columns,
+      columns: decoded.columns,
+    const metadata = metadataByHandle.get(row["Product Handle"] as string)
+    row["Product Metadata"] = JSON.stringify(metadata)
+    const cell = row["Product Metadata"]
+      columns: firstSource.columns,
+=== head 80 lines ===
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import path from "node:path"
+import type { MedusaContainer } from "@medusajs/framework"
+import type { CreateProductWorkflowInputDTO } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import {
+  createWorkflow,
+  WorkflowResponse,
+} from "@medusajs/framework/workflows-sdk"
+import {
+  batchProductsWorkflow,
+  parseProductCsvStep,
+} from "@medusajs/medusa/core-flows"
+import { xlsxToCsv } from "./lib/xlsx-to-csv"
+
+/**
+ * Phase B2 / R-3 batch product import and export.
+ *
+ * Thin adapter around the native Medusa 2.23.1 CSV pipeline:
+ * - input: `.csv` line endings are normalized; `.xlsx` is decoded to the same template CSV
+ *   first (`./lib/xlsx-to-csv`, Node built-ins only, no new dependency), so the
+ *   native parser sees exactly the columns it already understands.
+ * - import: native `parseProductCsvStep` (csv2json -> normalizeV1Products ->
+ *   normalizeForImport) wrapped in a workflow, then native
+ *   `batchProductsWorkflow` to create the products.
+ * - export: native `normalizeForExport` plus the native `convertJsonToCsv`
+ *   serializer, with the hard-coded `delete res["Product Metadata"]` restored
+ *   as a JSON cell so bilingual descriptions survive a round trip.
+ *
+ * The only adapter-side behaviours are: decoding `.xlsx`, resolving
+ * `{{category:Name}}` tokens in the file to real category ids, defaulting sales
+ * channels and shipping profile when the file omits those columns, and skipping
+ * handles that already exist so a repeated run never creates a second product.
+ * Assertions are derived from the input file, so any well-formed sample works.
+ *
+ * Line endings: the native `csv2json` splits on LF only, so a CRLF CSV used to
+ * keep a trailing `\r` in the last cell of every line (the template's last
+ * column is `Variant Price USD`, which silently stored `usd\r`). `readSource`
+ * therefore normalizes CRLF/CR to LF for non-`.xlsx` input, while leaving
+ * breaks inside quoted fields alone so multi-line descriptions keep their bytes.
+ *
+ * Run from `maikede-backend/apps/backend`:
+ *   npx medusa exec ./src/scripts/b2-csv-import-export.ts
+ * Env: B2_CSV_FILE (input .csv or .xlsx), B2_CSV_EXPORT (export .csv),
+ * B2_XLSX_DECODED (optional: save the decoded CSV for evidence).
+ * Existing handles are skipped. This fixture check does not update products.
+ */
+
+const REPO_ROOT = path.resolve(__dirname, "../../../../..")
+const DEFAULT_CSV = path.join(
+  REPO_ROOT,
+  "docs/tasks/phase-b2/fixtures/b2-products-import.csv"
+)
+const DEFAULT_EXPORT = path.join(
+  REPO_ROOT,
+  "docs/tasks/phase-b2/artifacts/b2-products-export.csv"
+)
+
+// Deep paths: @medusajs/core-flows only exports its index, and the export
+// helpers are not re-exported publicly.
+const coreFlowsDist = path.dirname(require.resolve("@medusajs/core-flows"))
+const { normalizeForExport } = require(path.join(
+  coreFlowsDist,
+  "product/helpers/normalize-for-export"
+))
+const { convertJsonToCsv } = require(path.join(
+  coreFlowsDist,
+  "product/utils/jsontocsv"
+))
+const { convertCsvToJson } = require(path.join(
+  coreFlowsDist,
+  "product/utils/csvtojson"
+))
+
+const parseCsvWorkflow = createWorkflow(
+  "b2-parse-product-csv",
+  (input: { fileContent: string }) => {
+    const products = parseProductCsvStep(input.fileContent)
+    return new WorkflowResponse(products)
+  }
+)
+
+const EXPORT_PRODUCT_FIELDS = [
+  "id",
+  "handle",
+  "title",
+  "description",
+  "status",
+  "thumbnail",

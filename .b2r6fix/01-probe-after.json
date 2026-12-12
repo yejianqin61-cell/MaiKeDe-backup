@@ -1,0 +1,47 @@
+{
+  "ranAt": "2026-11-30T16:08:59.587Z",
+  "total": 4,
+  "mismatched": 0,
+  "rows": [
+    {
+      "label": "P-A CE + number, no file, mixed rule",
+      "expected": "allowed: the CE alternative does not require a file",
+      "ok": true,
+      "missing_fields": [],
+      "message": ""
+    },
+    {
+      "label": "P-B OEKO-TEX + number, no file, mixed rule",
+      "expected": "blocked on certification_file_url",
+      "ok": false,
+      "missing_fields": [
+        [
+          "certification_file_url"
+        ]
+      ],
+      "message": "[publication-blocked] 商品 \"probe\" 无法上架：类目 \"Outerwear\" 要求认证 \"OEKO-TEX\"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件）后重试。 / Publication blocked for product \"probe\": category \"Outerwear\" requires certification \"OEKO-TEX\"; missing certification_file_url."
+    },
+    {
+      "label": "P-C CE + number, no file, rule requires OEKO-TEX(file) only",
+      "expected": "blocked on certification_type",
+      "ok": false,
+      "missing_fields": [
+        [
+          "certification_type"
+        ]
+      ],
+      "message": "[publication-blocked] 商品 \"probe\" 无法上架：类目 \"Strict\" 要求认证 \"OEKO-TEX\"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"probe\": category \"Strict\" requires certification \"OEKO-TEX\"; missing certification_type."
+    },
+    {
+      "label": "P-D no type at all, mixed rule",
+      "expected": "blocked on certification_type; the file is not part of the report",
+      "ok": false,
+      "missing_fields": [
+        [
+          "certification_type"
+        ]
+      ],
+      "message": "[publication-blocked] 商品 \"probe\" 无法上架：类目 \"Outerwear\" 要求认证 \"OEKO-TEX / CE\"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product \"probe\": category \"Outerwear\" requires certification \"OEKO-TEX / CE\"; missing certification_type."
+    }
+  ]
+}

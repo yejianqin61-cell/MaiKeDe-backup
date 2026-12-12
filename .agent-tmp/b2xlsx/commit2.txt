@@ -1,0 +1,11 @@
+﻿=== started 2026-11-30T19:19:14.0991775+08:00
+--- previous identities ---
+Ye Jianqin <yejianqin61@gmail.com> | Ye Jianqin <yejianqin61@gmail.com>
+Ye Jianqin <yejianqin61@gmail.com> | Ye Jianqin <yejianqin61@gmail.com>
+Ye Jianqin <yejianqin61@gmail.com> | Ye Jianqin <yejianqin61@gmail.com>
+Ye Jianqin <yejianqin61@gmail.com> | Ye Jianqin <yejianqin61@gmail.com>
+Ye Jianqin <yejianqin61@gmail.com> | Ye Jianqin <yejianqin61@gmail.com>
+--- local config before ---
+fatal: $HOME not set
+fatal: $HOME not set
+=== done ===

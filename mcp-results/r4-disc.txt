@@ -1,0 +1,7 @@
+warning: R4_PUBLISHABLE_KEY is empty; store routes will answer 400 publishable-key errors
+router list: none tried=[{"path":"/admin/fulfillment-sets","status":401},{"path":"/admin/stock-locations","status":401},{"path":"/admin/modules","status":401},{"path":"/admin/registrations","status":401}] keyProbe={"status":400,"type":"not_allowed"} routes=0
+R-4 keyword candidates (0): none
+store/products reachability: HTTP 400 (400 = key required, i.e. route is mounted)
+scaffold written: C:\Users\USER\Desktop\MaikeDe\docs\tasks\phase-b2\evidence\b2r4\r4-contract.template.json
+UNTESTED R-4 路由已注册（discover）: no review/question route registered on this build
+RESULT pass=0 fail=0 untested=1

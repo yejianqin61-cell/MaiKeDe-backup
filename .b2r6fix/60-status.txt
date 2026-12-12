@@ -1,0 +1,27 @@
+ M docs/tasks/phase-b2/certification-publish-gate.md
+ M maikede-backend/apps/backend/src/lib/__tests__/certification-gate.unit.spec.ts
+ M maikede-backend/apps/backend/src/lib/certification-gate.ts
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2r6fix/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? docs/tasks/phase-b2/r6-mixed-alternatives-fix.md
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+---  
+warning: in the working copy of 'docs/tasks/phase-b2/certification-publish-gate.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'maikede-backend/apps/backend/src/lib/__tests__/certification-gate.unit.spec.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'maikede-backend/apps/backend/src/lib/certification-gate.ts', LF will be replaced by CRLF the next time Git touches it
+ docs/tasks/phase-b2/certification-publish-gate.md  | 33 +++++---
+ .../lib/__tests__/certification-gate.unit.spec.ts  | 95 ++++++++++++++++++++++
+ .../apps/backend/src/lib/certification-gate.ts     | 32 ++++++--
+ 3 files changed, 138 insertions(+), 22 deletions(-)

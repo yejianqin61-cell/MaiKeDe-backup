@@ -1,0 +1,13 @@
+﻿=== started 2026-11-30T14:43:11.2788096+08:00
+--- docker start maikede-pg ---
+maikede-pg
+rc=0
+--- ps ---
+maikede-pg | Up 6 seconds | 127.0.0.1:55435->5432/tcp
+ring-postgres-1 | Up About a minute (healthy) | 127.0.0.1:55432->5432/tcp
+duriangis-db | Up About a minute (healthy) | 127.0.0.1:5433->5432/tcp
+dilee-postgres-1 | Up About a minute (healthy) | 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+dilee-web-test | Up About a minute | 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp
+--- pg 55435 ---
+pg55435=True
+--- done ---

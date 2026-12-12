@@ -1,0 +1,32 @@
+﻿=== files matching import in product workflows ===
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-for-import.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-for-import.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-for-import.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-for-import.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-v1-import.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-v1-import.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-v1-import.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\helpers\normalize-v1-import.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-import-chunks.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-import-chunks.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-import-chunks.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-import-chunks.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-product-options-for-import.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-product-options-for-import.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-product-options-for-import.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\process-product-options-for-import.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\wait-confirmation-product-import.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\wait-confirmation-product-import.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\wait-confirmation-product-import.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\steps\wait-confirmation-product-import.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products-as-chunks.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products-as-chunks.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products-as-chunks.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products-as-chunks.js.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products.d.ts
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products.d.ts.map
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\import-products.js.map
+
+=== search for 'importProductsWorkflow' exports ===
+

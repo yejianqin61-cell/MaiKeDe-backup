@@ -1,0 +1,144 @@
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Executing script at ./src/scripts/check-b2-certification-gate.ts...
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+R6 sample category "B2 Certification Samples > Outerwear" (pcat_01M8PM2JZFN5YS336ZB1FZ4SAQ / pcat_01M8PM2K00SVYP5SGHCY130Y9D); created in this run: true
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+R6 PASS A draft product in a certification-requiring category can be created
+   expected: status=draft
+   actual:   status=draft
+R6 PASS B publish without certification is rejected
+   expected: MedusaError invalid_data containing [publication-blocked]
+   actual:   invalid_data: [publication-blocked] 商品 "maikede-b2r6-a-draft" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for 
+R6 PASS B2 the rejected publish leaves the product in draft
+   expected: status=draft
+   actual:   status=draft
+R6 PASS B3 the error is understandable in the admin: path, certification and missing fields
+   expected: message contains "B2 Certification Samples > Outerwear", OEKO-TEX, certification_number and the English line
+   actual:   [publication-blocked] 商品 "maikede-b2r6-a-draft" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "maikede-b2r6-a-draft": category "B2 Certification Samples > Outerwear" 
+[32minfo[39m:    Processing product.updated which has 1 subscribers
+R6 PASS C a certificate number without the certification type is still rejected
+   expected: MedusaError invalid_data containing [publication-blocked]
+   actual:   invalid_data: [publication-blocked] 商品 "maikede-b2r6-a-draft" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "maikede-b2r6-a
+R6 PASS C2 the rejection names certification_type
+   expected: message mentions certification_type
+   actual:   [publication-blocked] 商品 "maikede-b2r6-a-draft" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_type。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for product "maikede-b2r6-a
+[32minfo[39m:    Processing product.updated which has 1 subscribers
+R6 PASS D a fully certified product publishes (matching ignores case and separators)
+   expected: status=published
+   actual:   status=published
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+R6 PASS E1 a rule configured on the parent category blocks the child product
+   expected: MedusaError invalid_data containing [publication-blocked]
+   actual:   invalid_data: [publication-blocked] 商品 "maikede-b2r6-e-parent-rule" 无法上架：类目 "B2 Certification Samples" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for produc
+R6 PASS E2 the message names the category that carries the rule
+   expected: message names "B2 Certification Samples" and OEKO-TEX
+   actual:   [publication-blocked] 商品 "maikede-b2r6-e-parent-rule" 无法上架：类目 "B2 Certification Samples" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for produc
+[32minfo[39m:    Processing product.updated which has 1 subscribers
+R6 PASS E3 the same product publishes once the parent rule is satisfied
+   expected: status=published
+   actual:   status=published
+R6 PASS F creating an already-published product is rejected by the same rule
+   expected: MedusaError invalid_data containing [publication-blocked]
+   actual:   invalid_data: [publication-blocked] 商品 "maikede-b2r6-f-create" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for
+R6 PASS F2 the rejected create writes no product row
+   expected: no product with the handle
+   actual:   no product with the handle
+R6 PASS F3 the create rejection carries the same explainable message
+   expected: [publication-blocked] in the error
+   actual:   [publication-blocked] 商品 "maikede-b2r6-f-create" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / certification_number 后重试。 / Publication blocked for
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+[32minfo[39m:    Processing product.updated which has 1 subscribers
+R6 PASS G control: with no rule configured the same product publishes
+   expected: status=published, no error
+   actual:   status=published, error=none
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product-variant.created which has 1 subscribers
+[32minfo[39m:    Processing product.created which has 1 subscribers
+R6 PASS H a rule that also requires the certificate file blocks the upload-less product
+   expected: MedusaError invalid_data containing [publication-blocked]
+   actual:   invalid_data: [publication-blocked] 商品 "maikede-b2r6-h-needs-file" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件）后重试。 / Pub
+R6 PASS H2 the rejection names certification_file_url
+   expected: message mentions certification_file_url
+   actual:   [publication-blocked] 商品 "maikede-b2r6-h-needs-file" 无法上架：类目 "B2 Certification Samples > Outerwear" 要求认证 "OEKO-TEX"，缺少 certification_file_url。请在商品元数据里补齐 certification_type / certification_number / certification_file_url（该认证要求证书附件）后重试。 / Pub
+[32minfo[39m:    Processing product.updated which has 1 subscribers
+R6 PASS H3 with the file URL added the product publishes
+   expected: status=published
+   actual:   status=published
+[32minfo[39m:    Processing product-option.deleted which has 1 subscribers
+[32minfo[39m:    Processing product-option.deleted which has 1 subscribers
+[32minfo[39m:    Processing product-option.deleted which has 1 subscribers
+[32minfo[39m:    Processing product-option.deleted which has 1 subscribers
+[32minfo[39m:    Processing product.deleted which has 1 subscribers
+[32minfo[39m:    Processing product.deleted which has 1 subscribers
+[32minfo[39m:    Processing product.deleted which has 1 subscribers
+[32minfo[39m:    Processing product.deleted which has 1 subscribers
+[31merror[39m:   An error occurred while processing product-option.deleted:
+[31merror[39m:   Cannot read properties of undefined (reading 'product_id')
+TypeError: Cannot read properties of undefined (reading 'product_id')
+    at flatMap (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:106:23)
+    at Array.flatMap (<anonymous>)
+    at relatedProductIds (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:36:6)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Object.graphConsumer [as consume] (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\utils\src\search\definition-helpers.ts:323:25)
+    at async ingestEvent (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\utils\ingestion.ts:54:23)
+    at async SearchModuleService.ingest (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\services\search-module-service.ts:415:12)
+    at async searchIngestionHandler (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\subscribers\search-ingestion.ts:17:10)
+    at async subscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\framework\src\subscribers\subscriber-loader.ts:183:16)
+    at async EventEmitter.wrappedSubscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\event-bus-local\src\services\event-bus-local.ts:209:9)
+[31merror[39m:   An error occurred while processing product-option.deleted:
+[31merror[39m:   Cannot read properties of undefined (reading 'product_id')
+TypeError: Cannot read properties of undefined (reading 'product_id')
+    at flatMap (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:106:23)
+    at Array.flatMap (<anonymous>)
+    at relatedProductIds (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:36:6)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Object.graphConsumer [as consume] (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\utils\src\search\definition-helpers.ts:323:25)
+    at async ingestEvent (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\utils\ingestion.ts:54:23)
+    at async SearchModuleService.ingest (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\services\search-module-service.ts:415:12)
+    at async searchIngestionHandler (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\subscribers\search-ingestion.ts:17:10)
+    at async subscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\framework\src\subscribers\subscriber-loader.ts:183:16)
+    at async EventEmitter.wrappedSubscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\event-bus-local\src\services\event-bus-local.ts:209:9)
+[31merror[39m:   An error occurred while processing product-option.deleted:
+[31merror[39m:   Cannot read properties of undefined (reading 'product_id')
+TypeError: Cannot read properties of undefined (reading 'product_id')
+    at flatMap (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:106:23)
+    at Array.flatMap (<anonymous>)
+    at relatedProductIds (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:36:6)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Object.graphConsumer [as consume] (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\utils\src\search\definition-helpers.ts:323:25)
+    at async ingestEvent (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\utils\ingestion.ts:54:23)
+    at async SearchModuleService.ingest (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\services\search-module-service.ts:415:12)
+    at async searchIngestionHandler (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\subscribers\search-ingestion.ts:17:10)
+    at async subscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\framework\src\subscribers\subscriber-loader.ts:183:16)
+    at async EventEmitter.wrappedSubscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\event-bus-local\src\services\event-bus-local.ts:209:9)
+[31merror[39m:   An error occurred while processing product-option.deleted:
+[31merror[39m:   Cannot read properties of undefined (reading 'product_id')
+TypeError: Cannot read properties of undefined (reading 'product_id')
+    at flatMap (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:106:23)
+    at Array.flatMap (<anonymous>)
+    at relatedProductIds (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\search\helpers\resolve-product-ids.ts:36:6)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Object.graphConsumer [as consume] (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\utils\src\search\definition-helpers.ts:323:25)
+    at async ingestEvent (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\utils\ingestion.ts:54:23)
+    at async SearchModuleService.ingest (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\search\src\services\search-module-service.ts:415:12)
+    at async searchIngestionHandler (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\subscribers\search-ingestion.ts:17:10)
+    at async subscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\framework\src\subscribers\subscriber-loader.ts:183:16)
+    at async EventEmitter.wrappedSubscriber (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\event-bus-local\src\services\event-bus-local.ts:209:9)
+R6 cleanup: removed 4 sample products and the sample category tree
+R6_SUMMARY {"total":17,"passed":17,"failed":0,"failures":[]}
+[32minfo[39m:    R6 summary: {"total":17,"passed":17,"failed":0,"failures":[]}
+[32minfo[39m:    Finished executing script.
+REGRESSION_EXIT=0

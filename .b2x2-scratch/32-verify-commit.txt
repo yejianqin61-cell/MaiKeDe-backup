@@ -1,0 +1,39 @@
+﻿HEAD: e8771df
+## files in commit
+e8771df Ye Jianqin <yejianqin61@gmail.com>
+docs(phase-b2): record R-6 recheck with import metadata format evidence
+
+ docs/tasks/phase-b2/certification-publish-gate.md  |   4 +-
+ docs/tasks/phase-b2/evidence/b2r6r/00-ports.txt    |  10 +
+ .../evidence/b2r6r/01-test-harness-check.txt       |  16 +
+ .../evidence/b2r6r/02-admin-api-recheck.json       | 180 +++++++++++
+ .../evidence/b2r6r/02-admin-api-recheck.txt        |  86 ++++++
+ .../tasks/phase-b2/evidence/b2r6r/03-db-after.json | 311 +++++++++++++++++++
+ docs/tasks/phase-b2/evidence/b2r6r/03-db-after.txt | 330 +++++++++++++++++++++
+ .../evidence/b2r6r/04-cleanup-and-ports.txt        |   8 +
+ .../phase-b2/evidence/b2r6r/04-db-cleanup-log.txt  |  43 +++
+ .../evidence/b2r6r/scripts/b2x2-api2-run.json      | 154 ++++++++++
+ .../evidence/b2r6r/scripts/b2x2-api2-run.txt       |  77 +++++
+ .../phase-b2/evidence/b2r6r/scripts/b2x2-api2.mjs  | 242 +++++++++++++++
+ .../phase-b2/evidence/b2r6r/scripts/cleanup.ts     |  25 ++
+ .../phase-b2/evidence/b2r6r/scripts/db-probe.ts    |  54 ++++
+ docs/tasks/phase-b2/r6-recheck-2026-12-01.md       | 109 +++++++
+ 15 files changed, 1647 insertions(+), 2 deletions(-)
+## secret scan (HEAD tree)
+grep1 exit=1
+grep2 exit=1
+## header lines of the committed api2 copy
+/**
+ * b2x2-api2.mjs ΓÇö the run that produced evidence/b2r6r/scripts/b2x2-api2-run.txt (12 failed).
+ * Kept for reproduction only. Two known test-harness bugs caused every failure:
+ *   1. cleanup used ?handle=b2x2 (exact match) so old b2x2- products survived -> A1 400 already exists;
+ *   2. the import CSV wrote Product Metadata as """" instead of valid JSON -> 400 invalid JSON.
+ * The fixed harness is C:\Users\USER\Desktop\MaikeDe\.b2x2-scratch\b2x2-api3.mjs (not committed).
+ * The Admin password is read from env B2X2_PASSWORD; no secret lives in this file.
+ */
+/**
+ * B2 / R-6 INDEPENDENT recheck at HEAD c743b22 (maikede-test). Corrected run.
+ * Samples use their own b2x2 prefix and stay in place for a direct DB read.
+ * Run: node .b2x2-scratch\b2x2-api2.mjs <base> <outJson>
+## behind/ahead
+0	20

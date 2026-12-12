@@ -1,0 +1,6 @@
+PASS R-5 询价已实现路由（真实） POST /store/inquiries -> HTTP 400 (mounted)
+PASS R-5 商家询价列表（真实） GET /admin/inquiries -> HTTP 401 (mounted)
+PASS Medusa 商品列表（真实） GET /store/products -> HTTP 400 (mounted)
+RESULT pass=3 fail=0
+exit=0
+discover-exit=-1073740791

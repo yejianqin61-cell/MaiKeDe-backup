@@ -1,0 +1,6 @@
+maikede-backend/apps/backend/README.md
+maikede-backend/apps/backend/package.json
+maikede-storefront/src/modules/products/components/product-actions/index.tsx
+maikede-storefront/src/modules/products/templates/product-info/index.tsx
+maikede-e2e/tests/checkout-admin.spec.ts
+maikede-e2e/README.md

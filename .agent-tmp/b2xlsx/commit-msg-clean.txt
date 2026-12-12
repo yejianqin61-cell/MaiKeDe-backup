@@ -1,0 +1,15 @@
+test(catalog): accept B2 Excel import as unverified with evidence
+
+Independent test-side run of the B2 / R-3 import path against the dev
+database:
+
+- no .xlsx ingestion exists yet: the delivered script reads UTF-8 text,
+  the native Medusa parser is CSV only, and no xlsx library is installed.
+  Handing a real workbook over exits 1 ("Product handle is required...")
+  and writes nothing.
+- the same cells as CSV import fine: 2 products, 4 SKUs, bilingual
+  metadata, Workwear > Jackets, 4 exported rows, and a repeat run in a
+  new process creates 0.
+- the gap is reproducible from the committed fixture and probe scripts.
+
+Docs and evidence only; no backend, storefront or test code touched.

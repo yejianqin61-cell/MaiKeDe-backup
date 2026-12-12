@@ -1,0 +1,22 @@
+﻿try1 health=200
+store-products=400
+--- server.log tail ---
+[32minfo[39m:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\dist\jobs. skipped.
+[32minfo[39m:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\jobs. skipped.
+[32minfo[39m:    No job to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\jobs. skipped.
+[32minfo[39m:    [Search] Seeding 1 index(es): product (schema_changed)
+[32mâˆš[39m Server is ready on port: 9610 â€“ 5521ms
+[32minfo[39m:    Admin URL â†’ http://localhost:9610/app
+[32minfo[39m:    [Search] Seeding "product" (schema_changed) into "product_v1"
+[32minfo[39m:    [Search] Caught up "product": 0 documents synced since 2026-12-01T09:06:27.798Z
+[32minfo[39m:    [Search] Making "product" version 1 active
+[32minfo[39m:    [Search] Seeded "product": 0 documents in 0s
+[32minfo[39m:    A valid publishable key is required to proceed with the request
+[32mhttp[39m:    GET /store/products â† - (400) - 14.062 ms
+--- migrate.log tail ---
+Error: Cannot create catalog sample product: no sales channel exists.
+    at Object.catalog_sample (C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\src\migration-scripts\catalog-sample.ts:89:13)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MigrationScriptsMigrator.run (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\framework\src\migrations\run-migration-scripts.ts:74:11)
+    at async runMigrationScripts (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\commands\db\run-scripts.ts:79:5)
+    at async main (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\commands\db\run-scripts.ts:160:22)

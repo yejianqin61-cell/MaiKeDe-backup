@@ -1,0 +1,6 @@
+﻿pid-file=24252
+db=DROP DATABASE / CREATE DATABASE
+migrate-tail=rk\src\migrations\run-migration-scripts.ts:74:11) /     at async runMigrationScripts (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\comma / nds\db\run-scripts.ts:79:5) /     at async main (C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\medusa\src\commands\db\run-scri / pts.ts:160:22)
+user-tail=[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped. / [32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped. / [32minfo[39m:    User created successfully.
+server-err=npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options. / - Creating server / [32mâˆš[39m Server is ready on port: 9610 â€“ 5556ms
+health=200

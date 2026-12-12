@@ -1,0 +1,19 @@
+﻿# command: npx medusa exec ./.b2r6-recheck/check-r6d.ts (reads the workflow record of the failed import auto-01M8PHSJ7QCAQ6K439DKYWQ66E)
+# started: 2026-11-30T23:44:29.0263293+08:00
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    Executing script at ./.b2r6-recheck/check-r6d.ts...
+[32minfo[39m:    redisUrl not found. A fake redis instance will be used.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\links. skipped.
+[32minfo[39m:    No link to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\links. skipped.
+[32minfo[39m:    Locking module: Using "in-memory" as default.
+[33mwarn[39m:    Local Event Bus installed. This is not recommended for production.
+[32minfo[39m:    No workflow to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\workflows. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\draft-order\.medusa\server\src\subscribers. skipped.
+[32minfo[39m:    No subscriber to load from C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cloud\.medusa\server\src\subscribers. skipped.
+R6D {
+  "tid": "auto-01M8PHSJ7QCAQ6K439DKYWQ66E"
+}
+[32minfo[39m:    Finished executing script.
+# EXIT CODE: 0
+# finished: 2026-11-30T23:44:36.8326734+08:00

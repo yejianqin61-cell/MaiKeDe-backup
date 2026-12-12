@@ -1,0 +1,76 @@
+
+=== product
+[
+  {
+    "id": "prod_01M8KSPGF34MG6F5T2CB18NH4X",
+    "handle": "maikede-test-product",
+    "title": "Maikede Test Product EN/ZH",
+    "description": null,
+    "metadata": {
+      "title_en": "Maikede Test Product",
+      "title_zh": "???????"
+    },
+    "status": "published"
+  },
+  {
+    "id": "prod_01M8N8BQ64H0YB6T2DVE0V7FVA",
+    "handle": "maikede-catalog-sample",
+    "title": "Maikede Catalog Sample Jacket",
+    "description": "Lightweight sample jacket.",
+    "metadata": {
+      "title_en": "Maikede Catalog Sample Jacket",
+      "title_zh": "麦可得目录样品外套",
+      "description_en": "Lightweight sample jacket.",
+      "description_zh": "轻量样品外套。"
+    },
+    "status": "published"
+  }
+]
+
+=== categories
+[
+  {
+    "id": "pcat_01M8KSDEXT31XC8ADPRTAGTBP8",
+    "name": "Shirts",
+    "handle": "shirts",
+    "parent_category_id": null,
+    "is_active": true
+  },
+  {
+    "id": "pcat_01M8KSDEXVGBXWQWGN0KCJNFPQ",
+    "name": "Sweatshirts",
+    "handle": "sweatshirts",
+    "parent_category_id": null,
+    "is_active": true
+  },
+  {
+    "id": "pcat_01M8KSDEXV0FB9RETZYR104645",
+    "name": "Pants",
+    "handle": "pants",
+    "parent_category_id": null,
+    "is_active": true
+  },
+  {
+    "id": "pcat_01M8KSDEXVTYEMT434BQZ208C4",
+    "name": "Merch",
+    "handle": "merch",
+    "parent_category_id": null,
+    "is_active": true
+  },
+  {
+    "id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+    "name": "Workwear",
+    "handle": "workwear",
+    "parent_category_id": null,
+    "is_active": true
+  },
+  {
+    "id": "pcat_01M8N8BQ4HHNS4RTMFBZYNC0JT",
+    "name": "Jackets",
+    "handle": "jackets",
+    "parent_category_id": "pcat_01M8N8BQ1M1XGRSC5D03D368VP",
+    "is_active": true
+  }
+]
+ERR relation "product_category_product_link" does not exist
+EXIT=0 

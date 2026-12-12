@@ -1,0 +1,31 @@
+﻿
+== files mentioning 'Product Handle' ==
+
+Path                                                                                                                 Li
+                                                                                                                     ne
+                                                                                                                     Nu
+                                                                                                                     mb
+                                                                                                                     er
+----                                                                                                                 --
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\product\dist\services\product-module-service.js 15
+                                                                                                                     56
+
+
+== context of the header definition ==
+    validateProductPayload(productData) {
+        if (productData.handle && !(0, utils_1.isValidHandle)(productData.handle)) {
+            throw new utils_1.MedusaError(utils_1.MedusaError.Types.INVALID_DATA, `Invalid product handle '${productData.handle}'. It must contain URL safe characters`);
+        }
+    }
+    validateProductCreatePayload(productData) {
+        this.validateProductPayload(productData);
+        if (!productData.title) {
+            throw new utils_1.MedusaError(utils_1.MedusaError.Types.INVALID_DATA, `Product title is required`);
+        }
+        const options = productData.options;
+        if (options?.length) {
+            const seenOptionIds = new Set();
+            const duplicateOptionIds = [];
+            for (const option of options) {
+                if ("id" in option) {
+FILE: C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\product\dist\services\product-module-service.js

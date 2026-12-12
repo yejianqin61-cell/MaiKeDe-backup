@@ -1,0 +1,33 @@
+﻿=== started 2026-11-30T19:09:14.0390521+08:00
+=== docker ps ===
+ring-postgres-1 | Up 49 seconds (healthy) | 127.0.0.1:55432->5432/tcp
+duriangis-db | Up 49 seconds (healthy) | 127.0.0.1:5433->5432/tcp
+dilee-postgres-1 | Up 49 seconds (healthy) | 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+dilee-web-test | Up 49 seconds | 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp
+=== start maikede-pg ===
+maikede-pg
+rc=0
+=== ps after ===
+maikede-pg | Up 8 seconds | 127.0.0.1:55435->5432/tcp
+ring-postgres-1 | Up 57 seconds (healthy) | 127.0.0.1:55432->5432/tcp
+duriangis-db | Up 57 seconds (healthy) | 127.0.0.1:5433->5432/tcp
+dilee-postgres-1 | Up 57 seconds (healthy) | 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+dilee-web-test | Up 57 seconds | 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp
+=== pg 55435 ===
+pg55435=True
+=== build xlsx fixture ===
+xlsx: C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\xlsx-accept-products.xlsx 5549 bytes
+csv : C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\xlsx-accept-products.csv 2022 bytes (utf-8-sig / with BOM)
+data rows: 4
+reload header: ['Product Handle', 'Product Title', 'Product Description', 'Product Status', 'Product Metadata', 'Product Category 1', 'Product Category 2', 'Variant Title', 'Variant SKU', 'Variant Option 1 Name', 'Variant Option 1 Value', 'Variant Price USD']
+reload data rows: 4
+Traceback (most recent call last):
+  File "C:\Users\USER\Desktop\MaikeDe\.agent-tmp\b2xlsx\make_xlsx.py", line 102, in <module>
+    print("  ", r[0], "|", r[8], "| cat:", r[5], r[6], "| meta zh:", json.loads(r[4])["title_zh"])
+  File "C:\Users\USER\AppData\Local\Programs\Python\Python311\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode characters in position 0-5: character maps to <undefined>
+   maikede-b2x-kite-jacket | MKD-B2X-KJT-M | cat: {{category:Workwear}} {{category:Jackets}} | meta zh: 
+pythonRC=1
+=== done ===

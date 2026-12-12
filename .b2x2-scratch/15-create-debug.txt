@@ -1,0 +1,4 @@
+﻿
+STATUS 400
+{"type":"invalid_data","message":"Product with handle: b2x2-ce-no-file, already exists."}
+EXIT=0

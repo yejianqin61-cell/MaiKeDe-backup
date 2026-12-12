@@ -1,0 +1,3 @@
+﻿/admin/fulfillment-sets => ERR 远程服务器返回错误: (404) 未找到。
+/admin/fulfillment-sets?limit=3&fields=id,name,type,*service_zones => ERR 远程服务器返回错误: (404) 未找到。
+/admin/stock-locations?limit=3&fields=id,name,+fulfillment_sets.id,+fulfillment_providers.id => 200 {"stock_locations":[{"id":"sloc_01M8RE793VEKPG7VVRQVJRN549","name":"R4 Acceptance WH","fulfillment_sets":[],"fulfillment_providers":[{"id":"manual_manual"}]}],"count":1,"offset":0,"limit":3}

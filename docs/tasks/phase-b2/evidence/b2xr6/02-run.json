@@ -1,0 +1,89 @@
+{
+  "baseline": {
+    "products": 31,
+    "variants": 73,
+    "categories": 9
+  },
+  "after": {
+    "products": 31,
+    "variants": 73,
+    "categories": 6
+  },
+  "total": 12,
+  "failed": 1,
+  "results": [
+    {
+      "label": "P1 certified draft publishes",
+      "ok": true,
+      "expected": "status=published (SQL)",
+      "actual": "status=published"
+    },
+    {
+      "label": "P2 blanking the certificate number on a published product is rejected",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6b-decert\" 无法上架：类目 \"B2X R6 Probe > Probe Outerwear\" 要求认证 \"OEKO-TEX\"，缺少 certification_number。请在商品元数据里补齐 certification_type / certification_number（类目要求附件时还要 certification_f"
+    },
+    {
+      "label": "P2b rollback keeps the stored number",
+      "ok": true,
+      "expected": "metadata.certification_number=\"B2X-9\" (SQL)",
+      "actual": "metadata={\"certification_type\":\"OEKO-TEX\",\"certification_number\":\"B2X-9\"}"
+    },
+    {
+      "label": "P3 metadata updates merge instead of replacing",
+      "ok": true,
+      "expected": "old and new keys both stored",
+      "actual": "{\"certification_type\":\"OEKO-TEX\",\"certification_issuer\":\"SGS\",\"certification_number\":\"B2X-9\"}"
+    },
+    {
+      "label": "P4 adding a rule category to a published product is rejected",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6b-movein\" 无法上架：类目 \"B2X R6 Probe > Probe Outerwear\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certif"
+    },
+    {
+      "label": "P4b the rejected move does not persist the category link",
+      "ok": false,
+      "expected": "categories stay \"Probe Plain\" (SQL)",
+      "actual": "categories now \"Probe Outerwear\" (before: \"Probe Plain\")",
+      "note": "partial rollback: category link changed although the workflow threw; product is now published in a rule category without any certificate"
+    },
+    {
+      "label": "P4c status after the rejected move",
+      "ok": true,
+      "expected": "status unchanged (published)",
+      "actual": "status=published"
+    },
+    {
+      "label": "P4d the now-misplaced product can be set back to draft",
+      "ok": true,
+      "expected": "status=draft, no error",
+      "actual": "status=draft"
+    },
+    {
+      "label": "P5 a rejected publish with a title change in the same call",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6b-atomic\" 无法上架：类目 \"B2X R6 Probe > Probe Outerwear\" 要求认证 \"OEKO-TEX\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certif"
+    },
+    {
+      "label": "P5b the title change is rolled back with it",
+      "ok": true,
+      "expected": "title stays \"B2X R6B atomic\" (SQL)",
+      "actual": "title=\"B2X R6B atomic\""
+    },
+    {
+      "label": "P6 unpublishing a product that would fail the gate is allowed",
+      "ok": true,
+      "expected": "status=draft, no error",
+      "actual": "status=draft"
+    },
+    {
+      "label": "P7 a whitespace-only certification type does not satisfy the rule",
+      "ok": true,
+      "expected": "invalid_data + [publication-blocked]",
+      "actual": "[publication-blocked] 商品 \"b2xr6b-emptytype\" 无法上架：类目 \"B2X R6 Probe > Probe Outerwear\" 要求认证 \"OEKO-TEX\"，缺少 certification_type。请在商品元数据里补齐 certification_type / certi"
+    }
+  ]
+}

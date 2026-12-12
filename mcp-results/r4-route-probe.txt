@@ -1,0 +1,3 @@
+﻿/store/inquiries GET 400 
+/store/reset-password GET 400 
+/store/carts GET 400 

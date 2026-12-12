@@ -1,0 +1,28 @@
+﻿node: v24.15.0
+bdee22a docs: record R-5 continuous browser acceptance
+857ff17 docs: record R-5 continuous browser retry
+2a734c5 test(phase-b2): record interrupted R-5 continuous browser check
+d8b1164 fix(phase-b2): expose backend URL to storefront browser
+4b0f812 feat(phase-b2): add custom inquiry storefront and admin pages
+1bc6d0e docs(phase-b2): record R-5 recheck against the running dev backend
+02d7aa1 feat(phase-b2): add secure custom inquiry backend flow
+727e21d test(phase-b2): commit the corrected R-6 recheck harness
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r5ui-accept/
+?? .b2r5ui-scratch/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2x2-scratch/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r5-scratch/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2x2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/

@@ -1,0 +1,8 @@
+hook-loaded cwd=C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend
+DATABASE_URL(env)=postgres://***@127.0.0.1:55435/medusa_r4_acceptance
+file env.txt exists=false
+file .env exists=true
+file .env.development exists=false
+file .env.local exists=false
+file .env.development.local exists=false
+after loadEnv DATABASE_URL=postgres://***@127.0.0.1:55435/medusa_r4_acceptance

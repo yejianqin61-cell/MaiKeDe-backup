@@ -1,0 +1,180 @@
+{
+  "base": "http://127.0.0.1:9300",
+  "total": 28,
+  "failed": 0,
+  "catId": {
+    "mixed": "pcat_01M8PPNZAN86F4T55Q3QRAX6Z0",
+    "strict": "pcat_01M8PPNZB7X61YGP25S97GWQ91",
+    "plain": "pcat_01M8PPNZBQQFEF7V9W10MYA1KX"
+  },
+  "results": [
+    {
+      "label": "H0 real Admin API sign-in (dev admin user)",
+      "ok": true,
+      "expected": "200 + token",
+      "actual": "200 token=yes"
+    },
+    {
+      "label": "P1 cleanup leaves no b2x2- product behind",
+      "ok": true,
+      "expected": "0 products",
+      "actual": "0 products"
+    },
+    {
+      "label": "P0 pilot leftovers from the earlier attempt removed",
+      "ok": true,
+      "expected": "-",
+      "actual": "7 products, 3 categories"
+    },
+    {
+      "label": "C0 three sample categories created through the Admin API",
+      "ok": true,
+      "expected": "3 ids",
+      "actual": "{\"mixed\":\"pcat_01M8PPNZAN86F4T55Q3QRAX6Z0\",\"strict\":\"pcat_01M8PPNZB7X61YGP25S97GWQ91\",\"plain\":\"pcat_01M8PPNZBQQFEF7V9W10MYA1KX\"}"
+    },
+    {
+      "label": "C1 mixed alternative rule stored verbatim",
+      "ok": true,
+      "expected": "[{\"type\":\"OEKO-TEX\",\"require_file\":true},{\"type\":\"CE\",\"require_file\":false}]",
+      "actual": "200 {\"required_certifications\":[{\"type\":\"OEKO-TEX\",\"require_file\":true},{\"type\":\"CE\",\"require_file\":false}]}"
+    },
+    {
+      "label": "C2 strict rule (file required) stored",
+      "ok": true,
+      "expected": "[{\"type\":\"OEKO-TEX\",\"require_file\":true}]",
+      "actual": "200"
+    },
+    {
+      "label": "A1 draft in the mixed-rule category is allowed",
+      "ok": true,
+      "expected": "200 + draft",
+      "actual": "200 draft"
+    },
+    {
+      "label": "A2 CE + number, no file, mixed rule -> published (the reported defect)",
+      "ok": true,
+      "expected": "200 + published",
+      "actual": "200 published"
+    },
+    {
+      "label": "A3 read back: status published, certificate intact",
+      "ok": true,
+      "expected": "published + number B2X2-CE-1",
+      "actual": "{\"certification_type\":\"CE\",\"certification_number\":\"B2X2-CE-1\"}"
+    },
+    {
+      "label": "B1 OEKO-TEX + number, no file, same category -> rejected for the file",
+      "ok": true,
+      "expected": "400 + publication-blocked naming certification_file_url",
+      "actual": "400 mentions certification_file_url"
+    },
+    {
+      "label": "B2 rejected publish left it a draft",
+      "ok": true,
+      "expected": "draft",
+      "actual": "draft"
+    },
+    {
+      "label": "B3 number but no type -> rejected for the type only, no file complaint",
+      "ok": true,
+      "expected": "400 naming certification_type only",
+      "actual": "400 type=true fileComplaint=false"
+    },
+    {
+      "label": "C3 published product, certification_number -> \"\" is rejected",
+      "ok": true,
+      "expected": "400 + publication-blocked",
+      "actual": "400"
+    },
+    {
+      "label": "C4 certification_number -> null is rejected",
+      "ok": true,
+      "expected": "400 + publication-blocked",
+      "actual": "400"
+    },
+    {
+      "label": "C5 the stored number is unchanged after both rejections",
+      "ok": true,
+      "expected": "B2X2-CE-1",
+      "actual": "{\"certification_type\":\"CE\",\"certification_number\":\"B2X2-CE-1\"}"
+    },
+    {
+      "label": "D0 published product in the plain category, no certificate (precondition)",
+      "ok": true,
+      "expected": "200 + published",
+      "actual": "200"
+    },
+    {
+      "label": "D1 move into the strict rule category -> rejected",
+      "ok": true,
+      "expected": "400 + publication-blocked",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2x2-move-no-cert\\\" 无法上架：类目 \\\"B2X2 Strict Rule\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_ty"
+    },
+    {
+      "label": "D2 the rejected move left the product only in the plain category",
+      "ok": true,
+      "expected": "[\"B2X2 Plain\"]",
+      "actual": "[\"B2X2 Plain\"]"
+    },
+    {
+      "label": "D2b product id for the DB cross-check",
+      "ok": true,
+      "expected": "-",
+      "actual": "prod_01M8PPP0AW6CJZENSDMFRTY6RX"
+    },
+    {
+      "label": "D3 move into the mixed rule with OEKO-TEX but no file -> rejected",
+      "ok": true,
+      "expected": "400 + publication-blocked",
+      "actual": "400"
+    },
+    {
+      "label": "D4 that rejection also left the category link alone",
+      "ok": true,
+      "expected": "[\"B2X2 Plain\"]",
+      "actual": "[\"B2X2 Plain\"]"
+    },
+    {
+      "label": "D5 move into the mixed rule holding CE + number -> allowed",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "label": "D6 moving a published product out of the rule category is allowed",
+      "ok": true,
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "label": "E1 native /admin/products/import accepts the file",
+      "ok": true,
+      "expected": "202 + transaction_id",
+      "actual": "202 {\"transaction_id\":\"auto-01M8PPP156RSW6JJKE51X6H4BH\",\"summary\":{\"toCreate\":1,\"toUpdate\":0}}"
+    },
+    {
+      "label": "E2 the published row without a certificate is not created",
+      "ok": true,
+      "expected": "0 products",
+      "actual": "0 products"
+    },
+    {
+      "label": "E3 the admin sees a failed-import notification",
+      "ok": true,
+      "expected": "notification naming b2x2-import-published.csv",
+      "actual": "[\"Product import | Failed to import products from file b2x2-import-published.csv\"]"
+    },
+    {
+      "label": "E3b import transaction",
+      "ok": true,
+      "expected": "-",
+      "actual": "auto-01M8PPP156RSW6JJKE51X6H4BH"
+    },
+    {
+      "label": "E4 control: the same import route creates the draft row",
+      "ok": true,
+      "expected": "1 product, status draft",
+      "actual": "1 products, status=draft"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+﻿checked 2026-11-30T23:35:42.2385172+08:00
+9608 powershell.exe 
+  "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File C:\Users\USER\Desktop\MaikeDe\.b2r6-recheck\proc-check.ps1

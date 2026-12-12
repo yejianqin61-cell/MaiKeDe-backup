@@ -1,0 +1,36 @@
+[main c743b22] fix(catalog): decide the certificate file by the matched certification alternative
+ 19 files changed, 1485 insertions(+), 22 deletions(-)
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/00-probe-before.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/00-probe-before.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/01-probe-after.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/01-probe-after.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/02-admin-api-run.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/02-admin-api-run.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/03-lint.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/03b-lint-spec-note.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/04-unit-tests.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/05-regression-check.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/06-server-log-import-block.txt
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/07-leftovers.json
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/scripts/r6fix-api.mjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/scripts/r6fix-leftovers.mjs
+ create mode 100644 docs/tasks/phase-b2/evidence/b2r6fix/scripts/r6fix-probe.ts
+ create mode 100644 docs/tasks/phase-b2/r6-mixed-alternatives-fix.md
+---  
+c743b22 fix(catalog): decide the certificate file by the matched certification alternative
+9768646 feat(catalog): block publishing products that miss required certifications
+42d23a4 fix(catalog): normalize CSV row endings before Medusa import
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2r6-recheck/
+?? .b2r6fix/
+?? .b2xlsx-recheck/
+?? docs/tasks/phase-b2/evidence/b2xr6/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2crlf-fix/
+?? maikede-backend/apps/backend/.b2r6-recheck/
+?? maikede-backend/apps/backend/.b2r6-scratch/
+?? maikede-backend/apps/backend/.b2r6fix-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/

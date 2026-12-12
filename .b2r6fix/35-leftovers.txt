@@ -1,0 +1,63 @@
+{
+  "ranAt": "2026-11-30T16:20:11.481Z",
+  "active": {
+    "products": 39,
+    "variants": 81,
+    "categories": 18
+  },
+  "activeSampleProducts": [],
+  "activeSampleCategories": [],
+  "categoriesCarryingARule": [
+    {
+      "name": "B2X Import Probe",
+      "metadata": {
+        "required_certifications": [
+          "OEKO-TEX"
+        ]
+      }
+    },
+    {
+      "name": "B2X Import Rule 234824",
+      "metadata": {
+        "required_certifications": [
+          "OEKO-TEX"
+        ]
+      }
+    },
+    {
+      "name": "B2X Move Rule",
+      "metadata": {
+        "required_certifications": [
+          "OEKO-TEX"
+        ]
+      }
+    },
+    {
+      "name": "B2X UI Rule mx3g21j7",
+      "metadata": {
+        "required_certifications": [
+          "OEKO-TEX"
+        ]
+      }
+    },
+    {
+      "name": "B2X UI Rule mx3g5y74",
+      "metadata": {
+        "required_certifications": [
+          "OEKO-TEX"
+        ]
+      }
+    },
+    {
+      "name": "B2X UI Rule mx3g6sm4",
+      "metadata": {
+        "required_certifications": [
+          "OEKO-TEX"
+        ]
+      }
+    }
+  ],
+  "softDeletedSamples": {
+    "n": 56
+  }
+}

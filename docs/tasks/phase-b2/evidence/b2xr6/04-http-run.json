@@ -1,0 +1,97 @@
+{
+  "base": "http://localhost:9100",
+  "total": 15,
+  "failed": 1,
+  "results": [
+    {
+      "label": "H0 admin sign-in through the auth API works",
+      "ok": true,
+      "expected": "200 + token",
+      "actual": "200 token=yes"
+    },
+    {
+      "label": "H1 admin can create the sample category",
+      "ok": true,
+      "expected": "200",
+      "actual": "200 id=pcat_01M8PGVXEVDGNAVKK6DJRAYJHW"
+    },
+    {
+      "label": "H2 required_certifications can be set through the admin API",
+      "ok": true,
+      "expected": "200 + metadata stored",
+      "actual": "200 metadata={\"required_certifications\":[\"OEKO-TEX\"]}"
+    },
+    {
+      "label": "H3 POST /admin/products as published without certificate is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-http-published-blocked\\\" 无法上架：类目 \\\"B2X HTTP Recheck\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / cert"
+    },
+    {
+      "label": "H3b the rejected create wrote nothing",
+      "ok": true,
+      "expected": "0 products with the handle",
+      "actual": "0 products"
+    },
+    {
+      "label": "H4 POST /admin/products as draft is allowed",
+      "ok": true,
+      "expected": "200 + status=draft",
+      "actual": "200 status=draft"
+    },
+    {
+      "label": "H5 publishing it through POST /admin/products/:id is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-http-published-blocked\\\" 无法上架：类目 \\\"B2X HTTP Recheck\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type / cert"
+    },
+    {
+      "label": "H5b the product is still a draft after the rejection",
+      "ok": true,
+      "expected": "status=draft",
+      "actual": "status=draft"
+    },
+    {
+      "label": "H6 publish with type + number succeeds",
+      "ok": true,
+      "expected": "200 + status=published",
+      "actual": "200 status=published metadata={\"certification_type\":\"OEKO-TEX\",\"certification_number\":\"B2XR6-HTTP-1\"}"
+    },
+    {
+      "label": "H7 POST /admin/products/batch publication is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-http-batch\\\" 无法上架：类目 \\\"B2X HTTP Recheck\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_typ"
+    },
+    {
+      "label": "H7b batch rejection leaves status draft",
+      "ok": true,
+      "expected": "status=draft",
+      "actual": "status=draft"
+    },
+    {
+      "label": "H8 precondition: published product in a category without rules",
+      "ok": true,
+      "expected": "200 + published",
+      "actual": "200 status=published"
+    },
+    {
+      "label": "H9 moving it into the rule category is rejected",
+      "ok": true,
+      "expected": "400 + [publication-blocked]",
+      "actual": "400 {\"type\":\"invalid_data\",\"message\":\"[publication-blocked] 商品 \\\"b2xr6-http-move\\\" 无法上架：类目 \\\"B2X HTTP Recheck\\\" 要求认证 \\\"OEKO-TEX\\\"，缺少 certification_type / certification_number。请在商品元数据里补齐 certification_type"
+    },
+    {
+      "label": "H9b the rejected move left the product in its old category",
+      "ok": true,
+      "expected": "categories=[\"B2X HTTP Plain\"]",
+      "actual": "categories=[\"B2X HTTP Plain\"]"
+    },
+    {
+      "label": "H10 the native import route accepts the workbook",
+      "ok": false,
+      "expected": "202 + transaction_id",
+      "actual": "500 {\"type\":\"invalid_data\",\"message\":\"Validation error: Invalid input: expected string, received undefined at \\\"variants[0].title\\\"\"}"
+    }
+  ]
+}

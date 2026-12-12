@@ -1,0 +1,15 @@
+﻿# started: 2026-12-01T01:12:26.2928735+08:00
+b2x2-api2.mjs size=15738 hits=1
+b2x2-api2-run.txt size=4203 hits=0
+b2x2-api2-run.json size=5404 hits=0
+db-probe.ts size=2483 hits=0
+cleanup.ts size=1449 hits=0
+r6-recheck-2026-12-01.md size=7138 hits=0
+certification-publish-gate.md size=9172 hits=0
+## first 3 lines of api2.mjs copy
+/**
+ * b2x2-api2.mjs â€” the run that produced evidence/b2r6r/scripts/b2x2-api2-run.txt (12 failed).
+ * Kept for reproduction only. Two known test-harness bugs caused every failure:
+ *   1. cleanup used ?handle=b2x2 (exact match) so old b2x2- products survived -> A1 400 already exists;
+## git grep for the test password (history-safe check, whole repo HEAD tree)
+git grep exit=1

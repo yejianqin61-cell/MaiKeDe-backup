@@ -1,0 +1,12 @@
+﻿=== started 2026-11-30T14:42:28.0572778+08:00
+--- option-select files ---
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\product-actions\index.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\product-actions\mobile-actions.tsx
+C:\Users\USER\Desktop\MaikeDe\maikede-storefront\src\modules\products\components\product-actions\option-select.tsx
+=== option-select/index.tsx ===
+--- docker status ---
+ring-postgres-1 | Up 26 seconds (healthy) | 127.0.0.1:55432->5432/tcp
+duriangis-db | Up 26 seconds (healthy) | 127.0.0.1:5433->5432/tcp
+dilee-postgres-1 | Up 26 seconds (healthy) | 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+dilee-web-test | Up 26 seconds | 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp
+--- done ---

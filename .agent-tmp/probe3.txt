@@ -1,0 +1,5 @@
+=== files
+
+=== npm global bins
+
+=== where-ish search for deepseek exe

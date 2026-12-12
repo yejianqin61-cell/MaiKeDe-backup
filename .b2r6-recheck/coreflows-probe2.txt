@@ -1,0 +1,8 @@
+﻿=== find core-flows package.json ===
+C:\Users\USER\Desktop\MaikeDe\node_modules\@medusajs\core-flows exists=False
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows exists=True
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend\node_modules\@medusajs\core-flows exists=False
+=== find batch-products*.js anywhere under repo node_modules ===
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\batch-products-in-category.js
+C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\core-flows\dist\product\workflows\batch-products.js
+

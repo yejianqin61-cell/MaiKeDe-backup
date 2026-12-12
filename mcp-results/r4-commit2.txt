@@ -1,0 +1,11 @@
+﻿removed r4-env.json (dead bootstrap experiment, no evidence)
+run-discover.txt first line: warning: R4_PUBLISHABLE_KEY is empty; store routes will answer 400 publishable-key errors
+--- staged now ---
+docs/tasks/phase-b2/evidence/b2r4/check-r4-reviews.mjs
+docs/tasks/phase-b2/evidence/b2r4/r4-contract.json
+docs/tasks/phase-b2/evidence/b2r4/r4-contract.template.json
+docs/tasks/phase-b2/evidence/b2r4/r4-discover-output.txt
+docs/tasks/phase-b2/evidence/b2r4/r4-reachable-output.txt
+docs/tasks/phase-b2/evidence/b2r4/r4-reachable.mjs
+docs/tasks/phase-b2/evidence/b2r4/run-discover.txt
+docs/tasks/phase-b2/r4-reviews-acceptance-plan.md

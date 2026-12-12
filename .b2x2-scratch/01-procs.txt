@@ -1,0 +1,17 @@
+﻿
+== server pids start times ==
+
+   Id StartTime         ProcessName
+   -- ---------         -----------
+11820 2026/12/1 0:10:02 node       
+25920 2026/12/1 0:10:08 node       
+
+
+now: 2026-12-01T00:33:05.4855773+08:00
+== commit time ==
+c743b22 2026-12-01T00:24:21+08:00 fix(catalog): decide the certificate file by the matched certification alternative
+== listening 9100 owner cmdline ==
+"C:\Program Files\nodejs\node.exe" C:\Users\USER\Desktop\MaikeDe\maikede-backend\node_modules\@medusajs\cli\cli.js start --types
+== dist build mtime ==
+== gate file mtime ==
+2026-12-01T00:06:04.8113594+08:00

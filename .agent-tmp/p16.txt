@@ -1,0 +1,14 @@
+﻿=== started 2026-11-30T14:42:49.7858875+08:00
+--- all containers ---
+maikede-tmp-pg | postgres:16-alpine | Exited (255) 13 hours ago | 0.0.0.0:55999->5432/tcp
+maikede-pg | postgres:16 | Exited (255) 49 seconds ago | 127.0.0.1:55435->5432/tcp
+dilee-cutover-rehearsal | postgres:16-alpine | Exited (255) 6 days ago | 127.0.0.1:55433->5432/tcp
+dilee-prod-snapshot | postgres:16-alpine | Exited (0) 7 days ago | 
+ring-postgres-1 | postgres:16-alpine | Up 48 seconds (healthy) | 127.0.0.1:55432->5432/tcp
+duriangis-db | postgis/postgis:16-3.4 | Up 48 seconds (healthy) | 127.0.0.1:5433->5432/tcp
+dilee-postgres-1 | postgres:16-alpine | Up 48 seconds (healthy) | 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+dilee-web-test | dilee-web:latest | Up 48 seconds | 0.0.0.0:3002->3000/tcp, [::]:3002->3000/tcp
+docker-proxy-1 | ghcr.io/chopratejas/headroom:latest | Exited (0) 6 weeks ago | 
+--- pg 55435 ---
+pg55435=False
+--- done ---

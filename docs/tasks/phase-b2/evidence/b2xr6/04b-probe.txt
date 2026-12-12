@@ -1,0 +1,12 @@
+﻿# run 2026-11-30T23:38:50.6159607+08:00
+# token acquired: True
+# rule category:  required_certifications=[OEKO-TEX]
+# published-row import: {"transaction_id":"auto-01M8PHQQKKE1YS1ZXVSD0Q1M2T","summary":{"toCreate":1,"toUpdate":0}}|HTTP_STATUS:202
+# published-row confirm: {}|HTTP_STATUS:202
+# published-row lookup after import: {"products":[],"count":0,"offset":0,"limit":5}
+# notifications: {"notifications":[{"id":"noti_01M8PHQQR9BN766ZE0MSFTG0YX","to":"user_01M8PGTSM25SV1T1E5219VGQ21","channel":"feed","template":"admin-ui","data":{"title":"Product import","description":"Failed to import products from file b2xr6-import-pub.csv"},"trigger_type":null,"resource_id":null,"resource_type":null,"receiver_id":null,"created_at":"2026-11-30T15:38:51.018Z","updated_at":"2026-11-30T15:38:51.026Z"}],"count":1,"offset":0,"limit":5}
+# draft-control import: {"transaction_id":"auto-01M8PHR3GFC8GT4W0ZX2PCM25M","summary":{"toCreate":1,"toUpdate":0}}|HTTP_STATUS:202
+# draft-control confirm: {}|HTTP_STATUS:202
+# draft-control lookup after import: {"products":[],"count":0,"offset":0,"limit":5}
+# deleted rule category -> 401
+# done 2026-11-30T23:39:15.3006078+08:00

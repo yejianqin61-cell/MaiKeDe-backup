@@ -1,0 +1,23 @@
+=== git-status (cwd=C:\Users\USER\Desktop\MaikeDe)
+?? .agent-tmp/
+?? .b2crlf-fix/
+?? .b2xlsx-recheck/
+?? g1.txt
+?? maikede-backend/apps/backend/.b2-scratch/
+?? maikede-backend/apps/backend/.b2xlsx-accept/
+?? mcp-results/
+=== exit=0
+=== git-log (cwd=C:\Users\USER\Desktop\MaikeDe)
+9f02d61 test(catalog): recheck B2 Excel import on 775c759 and sign off
+775c759 feat(catalog): import B2 product workbooks from .xlsx
+90f45fd test(catalog): accept B2 Excel import as unverified with evidence
+=== exit=0
+=== node-npm (cwd=C:\Users\USER\Desktop\MaikeDe)
+v24.15.0
+11.12.1
+=== exit=0
+=== pg-port (cwd=C:\Users\USER\Desktop\MaikeDe)
+True
+=== exit=0
+=== b2-files (cwd=C:\Users\USER\Desktop\MaikeDe\maikede-backend\apps\backend)
+=== exit=0

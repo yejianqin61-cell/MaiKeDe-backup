@@ -1,0 +1,34 @@
+﻿=== started 2026-11-30T19:07:40.9859718+08:00
+=== postgres processes ===
+=== postgres services ===
+com.docker.service Stopped Manual
+=== docker ps ===
+failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is running: open //./pipe/docker_engine: The system cannot find the file specified.
+=== listening 55435 ===
+=== probe: previous docker usage in scratch logs ===
+dumpB.txt:105: `apps/backend/.env` (local dev: `postgres://…@127.0.0.1:55435/medusa_maikede`). A user
+dumpB.txt:154: TablePlus pointed at `127.0.0.1:55435`, or a one-off `node` script with the repo's `pg`):
+dumpB.txt:175: `127.0.0.1:55435`): step 1 printed `User created successfully.`; step 2 returned HTTP 200
+p11.ps1:4: '--- pg 55435 ---' | Add-Content $out -Encoding utf8
+p11.ps1:5: try { $t = Test-NetConnection -ComputerName 127.0.0.1 -Port 55435 -InformationLevel Quiet -WarningAction SilentlyContinue; "pg55435=$t" | Add-Content $out -Encoding utf8 } catch { "pg err $($_.Exception.Message)" | Add-Content $out -Encoding utf8 }
+p11.txt:2: --- pg 55435 ---
+p11.txt:3: pg55435=False
+p11.txt:14: DATABASE_URL=postgres://medusa:medusa@127.0.0.1:55435/medusa_maikede
+p12.ps1:4: '--- docker ps -a ---' | Add-Content $out -Encoding utf8
+p12.ps1:5: docker ps -a --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}' 2>&1 | Add-Content $out -Encoding utf8
+p12.ps1:6: '--- docker ok? ---' | Add-Content $out -Encoding utf8
+p12.ps1:7: "dockerRC=$LASTEXITCODE" | Add-Content $out -Encoding utf8
+p12.ps1:9: Get-ChildItem -Path 'C:\Users\USER\Desktop\MaikeDe' -Recurse -Depth 3 -Include 'docker-compose*.yml','docker-compose*.yaml','compose.yml' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } | Add-Content $out -Encoding utf8
+p12.ps1:10: '--- .agent-tmp scripts mentioning pg/docker ---' | Add-Content $out -Encoding utf8
+p12.txt:2: --- docker ps -a ---
+p12.txt:3: failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is running: open //./pipe/docker_engine: The system cannot find the file specified.
+p12.txt:4: --- docker ok? ---
+p12.txt:5: dockerRC=1
+p12.txt:7: --- .agent-tmp scripts mentioning pg/docker ---
+p13.ps1:6: '--- docker desktop exe ---' | Add-Content $out -Encoding utf8
+p13.ps1:7: "dockerDesktop=" + (Test-Path 'C:\Program Files\Docker\Docker\Docker Desktop.exe') | Add-Content $out -Encoding utf8
+p13.txt:8: --- docker desktop exe ---
+p13.txt:9: dockerDesktop=True
+p14.ps1:3: Start-Process -FilePath 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+p15.ps1:8: '--- docker status ---' | Add-Content $out -Encoding utf8
+=== done ===
