@@ -24,6 +24,9 @@ describe("site-ops contract, schedule filtering and route permissions", () => {
       "https://user:pass@example.com/img.png",
       "relative-without-slash",
       "/control\u0000char",
+      "/../admin",
+      "/path with spaces",
+      "/bidi\u202eoverride",
     ]) {
       expect(isSafeSiteOpUrl(unsafe, 512)).toBe(false)
     }
@@ -31,6 +34,10 @@ describe("site-ops contract, schedule filtering and route permissions", () => {
 
   it("validates ISO-8601 calendar dates, schedule ordering and partial updates", () => {
     expect(parseIsoTimestamp("2026-02-31T00:00:00Z")).toBe("invalid")
+    expect(parseIsoTimestamp("2025-02-29T00:00:00Z")).toBe("invalid")
+    expect(parseIsoTimestamp("2024-02-29T00:00:00Z")).toBeInstanceOf(Date)
+    expect(parseIsoTimestamp("2026-12-12T00:00:00-00:00")).toBe("invalid")
+    expect(parseIsoTimestamp("2026-12-12T00:00:00+24:00")).toBe("invalid")
     expect(parseIsoTimestamp("2026-12-12 00:00:00")).toBe("invalid")
     expect(parseIsoTimestamp("2026-12-12T08:00:00+08:00")).toBeInstanceOf(Date)
 

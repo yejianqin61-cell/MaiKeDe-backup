@@ -21,7 +21,11 @@ const StoreTemplate = async ({
   countryCode: string
 }) => {
   const pageNumber = normalizeStorePageNumber(page)
-  const sort = sortBy || "created_at"
+  const validSort: SortOptions | undefined =
+    sortBy === "created_at" || sortBy === "price_asc" || sortBy === "price_desc"
+      ? sortBy
+      : undefined
+  const sort: SortOptions = validSort ?? "created_at"
   const normalizedQuery = normalizeSearchQuery(searchQuery)
   const locale = resolveLocale(await getLocale())
   const t = dictionary[locale]
@@ -42,7 +46,7 @@ const StoreTemplate = async ({
             className="flex items-center gap-2"
             data-testid="store-search-form"
           >
-            {sortBy && <input type="hidden" name="sortBy" value={sortBy} />}
+            {validSort && <input type="hidden" name="sortBy" value={validSort} />}
             <input
               type="search"
               name="q"

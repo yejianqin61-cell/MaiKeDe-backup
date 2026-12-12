@@ -43,14 +43,22 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
+const UNSAFE_URL_CHAR_RE = /[\s\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\\]/
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+}
+
 function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate()
+  if (month === 2) return isLeapYear(year) ? 29 : 28
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31
 }
 
 export function parseIsoTimestamp(raw: unknown): Date | null | "invalid" {
-  if (raw === null || raw === undefined || raw === "") return null
+  if (raw === null || raw === undefined) return null
   if (typeof raw !== "string") return "invalid"
   const trimmed = raw.trim()
+  if (!trimmed) return null
   const match = ISO_DATETIME_PATTERN.exec(trimmed)
   if (!match) return "invalid"
   const year = Number(match[1])
@@ -59,29 +67,35 @@ export function parseIsoTimestamp(raw: unknown): Date | null | "invalid" {
   const hour = Number(match[4])
   const minute = Number(match[5])
   const second = match[6] ? Number(match[6]) : 0
+  if (year < 1970) return "invalid"
   if (month < 1 || month > 12) return "invalid"
   if (day < 1 || day > daysInMonth(year, month)) return "invalid"
   if (hour > 23 || minute > 59 || second > 59) return "invalid"
   if (match[8] !== "Z") {
+    const sign = match[9]
     const offHour = Number(match[10])
     const offMin = Number(match[11])
-    if (offHour > 23 || offMin > 59) return "invalid"
+    if (offMin > 59 || offHour > 14 || (offHour === 14 && offMin > 0)) return "invalid"
+    if (sign === "-" && offHour === 0 && offMin === 0) return "invalid"
   }
   const parsed = new Date(trimmed)
   return Number.isNaN(parsed.getTime()) ? "invalid" : parsed
 }
 
 export function isSafeSiteOpUrl(value: string, maxLength: number): boolean {
-  if (!value || value.length > maxLength) return false
-  if (/[\u0000-\u001f\u007f\\]/.test(value) || value !== value.trim()) return false
+  if (typeof value !== "string" || !value || value.length > maxLength) return false
+  if (UNSAFE_URL_CHAR_RE.test(value) || value !== value.trim()) return false
   if (value.startsWith("/")) {
-    return !value.startsWith("//")
+    if (value.startsWith("//")) return false
+    const pathPart = value.split(/[?#]/)[0]
+    return !/(?:^|\/)\.\.(?:\/|$)/.test(pathPart)
   }
   try {
     const parsed = new URL(value)
     return (
       parsed.protocol === "https:" &&
       Boolean(parsed.hostname) &&
+      !parsed.hostname.endsWith(".") &&
       !parsed.username &&
       !parsed.password
     )
@@ -245,18 +259,27 @@ export function validateSiteOpUpdate(
 export function parseAdminSiteOpsQuery(
   query: unknown
 ): { value: { limit: number; offset: number; type?: SiteOpType } } | { error: string } {
+  if (query !== undefined && query !== null && !isPlainRecord(query)) {
+    return { error: "Invalid query parameters" }
+  }
   const source = isPlainRecord(query) ? query : {}
   let limit = 50
   let offset = 0
   if (source.limit !== undefined) {
+    if (typeof source.limit !== "string" && typeof source.limit !== "number") {
+      return { error: "Invalid limit" }
+    }
     const text = String(source.limit)
-    if (!/^\d{1,3}$/.test(text)) return { error: "Invalid limit" }
+    if (!/^[1-9]\d{0,2}$/.test(text)) return { error: "Invalid limit" }
     limit = Number(text)
     if (limit < 1 || limit > 100) return { error: "limit must be between 1 and 100" }
   }
   if (source.offset !== undefined) {
+    if (typeof source.offset !== "string" && typeof source.offset !== "number") {
+      return { error: "Invalid offset" }
+    }
     const text = String(source.offset)
-    if (!/^\d{1,6}$/.test(text)) return { error: "Invalid offset" }
+    if (!/^(?:0|[1-9]\d{0,5})$/.test(text)) return { error: "Invalid offset" }
     offset = Number(text)
   }
   let type: SiteOpType | undefined
@@ -308,6 +331,7 @@ export function filterActiveSiteOps(
 }
 
 export function toPublicSiteOp(item: SiteOpRecordLike) {
+  const rawCategory = typeof item.category_handle === "string" ? item.category_handle.trim() : ""
   return {
     id: item.id,
     type: item.type as SiteOpType,
@@ -317,7 +341,7 @@ export function toPublicSiteOp(item: SiteOpRecordLike) {
     subtitle_zh: item.subtitle_zh ?? null,
     image_url: item.image_url && isSafeSiteOpUrl(item.image_url, 1024) ? item.image_url : null,
     link_url: item.link_url && isSafeSiteOpUrl(item.link_url, 512) ? item.link_url : null,
-    category_handle: item.category_handle ?? null,
+    category_handle: rawCategory && CATEGORY_HANDLE_PATTERN.test(rawCategory) ? rawCategory : null,
     sort_order: typeof item.sort_order === "number" ? item.sort_order : 0,
   }
 }

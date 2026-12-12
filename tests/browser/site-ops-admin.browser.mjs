@@ -10,6 +10,9 @@ await runIsolatedViteBrowser({
   initialReport: { network: { create: 0, toggle: 0, remove: 0 } },
   async execute({ page, origin, mountPath, report }) {
     let readRevoked = false
+    let expireSessionOnToggle = false
+    let holdList = false
+    const releaseList = Promise.withResolvers()
     let placements = []
     let seq = 0
 
@@ -23,7 +26,12 @@ await runIsolatedViteBrowser({
 
       if (url.pathname === "/admin/site-ops" && request.method() === "GET") {
         if (readRevoked) return respond({ message: "Denied" }, 403)
-        return respond({ site_ops: placements, count: placements.length })
+        const snapshot = { site_ops: [...placements], count: placements.length }
+        if (holdList) {
+          holdList = false
+          await releaseList.promise
+        }
+        return respond(snapshot)
       }
       if (url.pathname === "/admin/site-ops" && request.method() === "POST") {
         report.network.create++
@@ -35,6 +43,7 @@ await runIsolatedViteBrowser({
       const match = /^\/admin\/site-ops\/(sops_[A-Za-z0-9]+)$/.exec(url.pathname)
       if (match && request.method() === "POST") {
         report.network.toggle++
+        if (expireSessionOnToggle) return respond({ message: "Unauthorized" }, 401)
         const id = match[1]
         const patch = request.postDataJSON()
         let updated = null
@@ -79,10 +88,32 @@ await runIsolatedViteBrowser({
     assert.equal(report.network.toggle, 1)
     report.checks.push("manual offline toggle updates placement state")
 
-    readRevoked = true
+    holdList = true
+    try {
+      const pendingGet = page.waitForRequest(
+        (req) => req.method() === "GET" && new URL(req.url()).pathname === "/admin/site-ops"
+      )
+      await page.getByRole("button", { name: "Refresh list", exact: true }).click()
+      await pendingGet
+      readRevoked = true
+      await page.getByRole("button", { name: "Refresh list", exact: true }).click()
+      await page.getByRole("alert").waitFor()
+      assert.equal(await page.getByText("Winter Rain Sale").count(), 0)
+      releaseList.resolve()
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await page.getByText("Winter Rain Sale").count(), 0)
+      report.checks.push("revoked read access clears configured placements and ignores stale in-flight GET responses")
+    } finally {
+      releaseList.resolve()
+    }
+
+    readRevoked = false
     await page.getByRole("button", { name: "Refresh list", exact: true }).click()
+    await page.getByText("Winter Rain Sale").waitFor()
+    expireSessionOnToggle = true
+    await page.getByRole("button", { name: "Toggle placement sops_01J1" }).click()
     await page.getByRole("alert").waitFor()
     assert.equal(await page.getByText("Winter Rain Sale").count(), 0)
-    report.checks.push("revoked read access clears configured placements")
+    report.checks.push("401 session revocation on mutation clears stale placement rows immediately")
   },
 })

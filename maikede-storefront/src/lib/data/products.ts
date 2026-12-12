@@ -27,8 +27,9 @@ export const listProducts = async ({
     throw new Error("Country code or region ID is required")
   }
 
-  const limit = queryParams?.limit || 12
-  const _pageParam = Math.max(pageParam, 1)
+  const rawLimit = queryParams?.limit
+  const limit = typeof rawLimit === "number" && Number.isSafeInteger(rawLimit) && rawLimit > 0 ? rawLimit : 12
+  const _pageParam = normalizeStorePageNumber(pageParam)
   const offset = _pageParam === 1 ? 0 : (_pageParam - 1) * limit
 
   let region: HttpTypes.StoreRegion | undefined | null
@@ -73,7 +74,7 @@ export const listProducts = async ({
       }
     )
     .then(({ products, count }) => {
-      const nextPage = count > offset + limit ? pageParam + 1 : null
+      const nextPage = count > offset + limit ? _pageParam + 1 : null
 
       return {
         response: {
@@ -107,7 +108,8 @@ export const listProductsWithSort = async ({
   nextPage: number | null
   queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
 }> => {
-  const limit = queryParams?.limit || 12
+  const rawLimit = queryParams?.limit
+  const limit = typeof rawLimit === "number" && Number.isSafeInteger(rawLimit) && rawLimit > 0 ? rawLimit : 12
   const safePage = normalizeStorePageNumber(page)
 
   const {

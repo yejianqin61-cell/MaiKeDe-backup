@@ -152,6 +152,8 @@ export default function ProductReviewsQa({
 
   const reviewBusyRef = useRef(false)
   const questionBusyRef = useRef(false)
+  const reviewsEpochRef = useRef(0)
+  const questionsEpochRef = useRef(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const buildHeaders = useCallback(
@@ -163,6 +165,7 @@ export default function ProductReviewsQa({
   )
 
   const loadReviews = useCallback(async () => {
+    const version = ++reviewsEpochRef.current
     setLoadingReviews(true)
     try {
       const response = await fetch(`${resolvedBase}/store/products/${product.id}/reviews`, {
@@ -171,23 +174,29 @@ export default function ProductReviewsQa({
         credentials: "include",
         cache: "no-store",
       })
-      if (!response.ok) return
+      if (!response.ok || version !== reviewsEpochRef.current) return
       const data = (await response.json()) as {
         reviews?: PublicReviewItem[]
         average_rating?: number | null
         flagged_count?: number
       }
+      if (version !== reviewsEpochRef.current) return
       setReviews(Array.isArray(data.reviews) ? data.reviews : [])
       setAverageRating(typeof data.average_rating === "number" ? data.average_rating : null)
       setFlaggedCount(typeof data.flagged_count === "number" ? data.flagged_count : 0)
     } catch {
-      setReviews((prev) => prev)
+      if (version === reviewsEpochRef.current) {
+        setReviews((prev) => prev)
+      }
     } finally {
-      setLoadingReviews(false)
+      if (version === reviewsEpochRef.current) {
+        setLoadingReviews(false)
+      }
     }
   }, [buildHeaders, product.id, resolvedBase])
 
   const loadQuestions = useCallback(async () => {
+    const version = ++questionsEpochRef.current
     setLoadingQuestions(true)
     try {
       const response = await fetch(
@@ -199,13 +208,18 @@ export default function ProductReviewsQa({
           cache: "no-store",
         }
       )
-      if (!response.ok) return
+      if (!response.ok || version !== questionsEpochRef.current) return
       const data = (await response.json()) as { questions?: PublicQuestionItem[] }
+      if (version !== questionsEpochRef.current) return
       setQuestions(Array.isArray(data.questions) ? data.questions : [])
     } catch {
-      setQuestions((prev) => prev)
+      if (version === questionsEpochRef.current) {
+        setQuestions((prev) => prev)
+      }
     } finally {
-      setLoadingQuestions(false)
+      if (version === questionsEpochRef.current) {
+        setLoadingQuestions(false)
+      }
     }
   }, [buildHeaders, product.id, resolvedBase])
 

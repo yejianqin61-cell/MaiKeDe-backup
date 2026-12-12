@@ -98,17 +98,22 @@ const SiteOpsPage = () => {
 
   const submitCreate = async (event: FormEvent) => {
     event.preventDefault()
-    if (actionActive.current) return
+    if (actionActive.current || readDenied.current) return
     setFormAlert(null)
     if (!titleEn.trim() && !titleZh.trim()) {
       setFormAlert("Provide at least an English or Chinese title.")
       return
     }
-    if (!isSafeClientSiteOpUrl(linkUrl) || !isSafeClientSiteOpUrl(imageUrl)) {
+    if (!isSafeClientSiteOpUrl(linkUrl, 512) || !isSafeClientSiteOpUrl(imageUrl, 1024)) {
       setFormAlert("URLs must start with / or https://.")
       return
     }
-    const parsedOrder = Number(sortOrder)
+    const trimmedOrder = sortOrder.trim()
+    if (!/^-?(?:0|[1-9]\d{0,4})$/.test(trimmedOrder)) {
+      setFormAlert("Sort order must be an integer between -10000 and 10000.")
+      return
+    }
+    const parsedOrder = Number(trimmedOrder)
     if (!Number.isSafeInteger(parsedOrder) || parsedOrder < -10000 || parsedOrder > 10000) {
       setFormAlert("Sort order must be an integer between -10000 and 10000.")
       return
@@ -149,7 +154,9 @@ const SiteOpsPage = () => {
     } catch (error) {
       if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
-      if (status === 401 || status === 403) {
+      if (status === 401) {
+        denyRead()
+      } else if (status === 403) {
         setFormAlert("Your permissions do not allow creating site placements.")
       } else {
         setFormAlert("Check schedule timestamps (UTC ISO-8601) and placement fields.")
@@ -161,7 +168,7 @@ const SiteOpsPage = () => {
   }
 
   const toggleActive = async (item: AdminSiteOp) => {
-    if (actionActive.current) return
+    if (actionActive.current || readDenied.current) return
     actionActive.current = true
     setBusy(true)
     setFormAlert(null)
@@ -176,11 +183,15 @@ const SiteOpsPage = () => {
     } catch (error) {
       if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
-      setFormAlert(
-        status === 401 || status === 403
-          ? "Your permissions do not allow updating site placements."
-          : "Could not update placement state."
-      )
+      if (status === 401) {
+        denyRead()
+      } else {
+        setFormAlert(
+          status === 403
+            ? "Your permissions do not allow updating site placements."
+            : "Could not update placement state."
+        )
+      }
     } finally {
       actionActive.current = false
       setBusy(false)
@@ -188,7 +199,7 @@ const SiteOpsPage = () => {
   }
 
   const removePlacement = async (item: AdminSiteOp) => {
-    if (actionActive.current) return
+    if (actionActive.current || readDenied.current) return
     actionActive.current = true
     setBusy(true)
     setFormAlert(null)
@@ -202,11 +213,15 @@ const SiteOpsPage = () => {
     } catch (error) {
       if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
-      setFormAlert(
-        status === 401 || status === 403
-          ? "Your permissions do not allow deleting site placements."
-          : "Could not delete placement."
-      )
+      if (status === 401) {
+        denyRead()
+      } else {
+        setFormAlert(
+          status === 403
+            ? "Your permissions do not allow deleting site placements."
+            : "Could not delete placement."
+        )
+      }
     } finally {
       actionActive.current = false
       setBusy(false)

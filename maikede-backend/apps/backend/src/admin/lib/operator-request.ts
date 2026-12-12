@@ -18,16 +18,23 @@ export function formatAdminDate(value: string | null | undefined): string {
   return Number.isNaN(parsed.getTime()) ? "Unavailable" : parsed.toLocaleString()
 }
 
-export function isSafeClientSiteOpUrl(value: string): boolean {
+const UNSAFE_CLIENT_URL_RE = /[\s\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\\]/
+
+export function isSafeClientSiteOpUrl(value: string, maxLength = 512): boolean {
   const trimmed = value.trim()
   if (!trimmed) return true
-  if (/[\u0000-\u001f\u007f\\]/.test(trimmed)) return false
-  if (trimmed.startsWith("/")) return !trimmed.startsWith("//")
+  if (trimmed.length > maxLength || UNSAFE_CLIENT_URL_RE.test(trimmed)) return false
+  if (trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//")) return false
+    const pathPart = trimmed.split(/[?#]/)[0]
+    return !/(?:^|\/)\.\.(?:\/|$)/.test(pathPart)
+  }
   try {
     const parsed = new URL(trimmed)
     return (
       parsed.protocol === "https:" &&
       Boolean(parsed.hostname) &&
+      !parsed.hostname.endsWith(".") &&
       !parsed.username &&
       !parsed.password
     )

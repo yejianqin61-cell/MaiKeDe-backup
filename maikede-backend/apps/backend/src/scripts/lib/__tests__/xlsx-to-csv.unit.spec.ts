@@ -17,7 +17,13 @@ describe("xlsxToCsv dependency-free workbook decoder", () => {
     expect(decoded.csv.endsWith("\n")).toBe(true)
   })
 
-  it("rejects non-zip or truncated workbook buffers cleanly", () => {
-    expect(() => xlsxToCsv(Buffer.from("not-a-zip-file"), "invalid.xlsx")).toThrow(/not an \.xlsx\/\.zip/i)
+  it("rejects non-zip, short or corrupted central-directory workbook buffers without RangeError", () => {
+    expect(() => xlsxToCsv(Buffer.from("short"), "short.xlsx")).toThrow(/not an \.xlsx\/\.zip/i)
+    expect(() => xlsxToCsv(Buffer.from("not-a-zip-file-with-more-than-22-bytes"), "invalid.xlsx")).toThrow(/not an \.xlsx\/\.zip/i)
+    const bogusEocd = Buffer.alloc(22)
+    bogusEocd.writeUInt32LE(0x06054b50, 0)
+    bogusEocd.writeUInt16LE(1, 10)
+    bogusEocd.writeUInt32LE(0xfffffff0, 16)
+    expect(() => xlsxToCsv(bogusEocd, "corrupt.xlsx")).toThrow(/corrupt \.xlsx container/i)
   })
 })

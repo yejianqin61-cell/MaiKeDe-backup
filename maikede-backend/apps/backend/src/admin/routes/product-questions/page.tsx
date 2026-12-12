@@ -106,7 +106,7 @@ const ProductQuestionsPage = () => {
   }
 
   const runModeration = async (body: { action: "publish"; answer: string } | { action: "hide" }) => {
-    if (!selected || actionActive.current) return
+    if (!selected || actionActive.current || readDenied.current) return
     actionActive.current = true
     setBusy(true)
     setActionAlert(null)
@@ -123,7 +123,9 @@ const ProductQuestionsPage = () => {
     } catch (error) {
       if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
-      if (status === 401 || status === 403) {
+      if (status === 401) {
+        denyRead()
+      } else if (status === 403) {
         setActionAlert("Your session or permissions do not allow moderating questions.")
       } else if (status === 409) {
         setActionAlert("This question was already moderated. Refresh the queue.")

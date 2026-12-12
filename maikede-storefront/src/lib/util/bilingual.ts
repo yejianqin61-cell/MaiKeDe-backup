@@ -12,6 +12,7 @@ type ProductLike = {
 const PRODUCT_ID_RE = /^prod_[A-Za-z0-9_-]{1,64}$/
 const REVIEW_ID_RE = /^rev_[A-Za-z0-9_-]{1,64}$/
 const MEDIA_TOKEN_RE = /^rv1\.(\d{13})\.([a-f0-9]{64})$/
+const UNSAFE_HREF_CHAR_RE = /[\s\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\\]/
 
 export function localizedProductTitle(product: ProductLike, locale: StoreLocale): string {
   const key = locale === "zh" ? "title_zh" : "title_en"
@@ -88,18 +89,21 @@ export function buildReviewMediaProxyPath(
   return `/api/review-media/${productId}/${reviewId}/${index}?token=${encodeURIComponent(token)}`
 }
 
-export function safeStorefrontHref(rawUrl: unknown, fallback = "/store"): string {
+export function safeStorefrontHref(rawUrl: unknown, fallback = "/store", maxLength = 512): string {
   if (typeof rawUrl !== "string") return fallback
   const trimmed = rawUrl.trim()
-  if (!trimmed || trimmed.length > 512 || /[\u0000-\u001f\u007f\\]/.test(trimmed)) return fallback
+  if (!trimmed || trimmed.length > maxLength || UNSAFE_HREF_CHAR_RE.test(trimmed)) return fallback
   if (trimmed.startsWith("/")) {
-    return trimmed.startsWith("//") ? fallback : trimmed
+    if (trimmed.startsWith("//")) return fallback
+    const pathPart = trimmed.split(/[?#]/)[0]
+    return /(?:^|\/)\.\.(?:\/|$)/.test(pathPart) ? fallback : trimmed
   }
   try {
     const parsed = new URL(trimmed)
     if (
       parsed.protocol === "https:" &&
       Boolean(parsed.hostname) &&
+      !parsed.hostname.endsWith(".") &&
       !parsed.username &&
       !parsed.password
     ) {

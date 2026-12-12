@@ -57,7 +57,7 @@ export default function SiteOpsShowcase({
             const title = pickText(banner.title_en, banner.title_zh)
             const subtitle = pickText(banner.subtitle_en, banner.subtitle_zh)
             const linkHref = banner.link_url ? safeStorefrontHref(banner.link_url, "") : ""
-            const imageSrc = banner.image_url ? safeStorefrontHref(banner.image_url, "") : ""
+            const imageSrc = banner.image_url ? safeStorefrontHref(banner.image_url, "", 1024) : ""
             return (
               <div
                 key={banner.id}
@@ -96,11 +96,16 @@ export default function SiteOpsShowcase({
             {categoryRecs.map((rec) => {
               const title = pickText(rec.title_en, rec.title_zh)
               const subtitle = pickText(rec.subtitle_en, rec.subtitle_zh)
-              const fallbackCategory = rec.category_handle
-                ? `/categories/${rec.category_handle}`
+              const validCategoryHandle =
+                typeof rec.category_handle === "string" &&
+                /^[a-z0-9][a-z0-9-_]{0,127}$/i.test(rec.category_handle.trim())
+                  ? rec.category_handle.trim()
+                  : null
+              const fallbackCategory = validCategoryHandle
+                ? `/categories/${validCategoryHandle}`
                 : "/store"
               const target = safeStorefrontHref(rec.link_url || fallbackCategory, fallbackCategory)
-              const imageSrc = rec.image_url ? safeStorefrontHref(rec.image_url, "") : ""
+              const imageSrc = rec.image_url ? safeStorefrontHref(rec.image_url, "", 1024) : ""
               return (
                 <PlacementLink
                   key={rec.id}
