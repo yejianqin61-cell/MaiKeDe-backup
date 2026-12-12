@@ -54,8 +54,11 @@ export function validatePlatformAuditDecisionBody(body: unknown):
   if (note === "invalid") {
     return { ok: false, error: "note must be clean text up to 500 characters" }
   }
-  if (body.action === "reject" && !note) {
-    return { ok: false, error: "A rejection note is required when rejecting a product" }
+  if (body.action === "reject" && (!note || note.length < 3)) {
+    return {
+      ok: false,
+      error: "A rejection note of at least 3 characters is required when rejecting a product",
+    }
   }
   let publish = false
   if (body.publish !== undefined) {

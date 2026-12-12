@@ -106,6 +106,7 @@ const OperationsGovernancePage = () => {
     setMerchantOverview(null)
     setPlatformAudits([])
     setAuditNotes({})
+    setStatusMessage(null)
   }, [])
 
   const loadAll = useCallback(async () => {
@@ -146,6 +147,7 @@ const OperationsGovernancePage = () => {
         loadEpochRef.current += 1
         wipeAllRoleState()
         setAccessDenied(true)
+        setLoading(false)
         setErrorMessage("Operator session expired or access to requested workspace was denied.")
       } else {
         setErrorMessage(
@@ -166,6 +168,7 @@ const OperationsGovernancePage = () => {
   const handleSubmitForAudit = async (productId: string) => {
     if (actionInFlightRef.current) return
     actionInFlightRef.current = true
+    loadEpochRef.current += 1
     setBusyActionKey(`submit:${productId}`)
     setErrorMessage(null)
     setStatusMessage(null)
@@ -206,6 +209,7 @@ const OperationsGovernancePage = () => {
     }
 
     actionInFlightRef.current = true
+    loadEpochRef.current += 1
     setBusyActionKey(`${action}:${productId}`)
     setErrorMessage(null)
     setStatusMessage(null)
@@ -423,6 +427,7 @@ const OperationsGovernancePage = () => {
                             disabled={
                               !prod.certification_ok ||
                               prod.audit_status === "pending" ||
+                              prod.audit_status === "approved" ||
                               busyActionKey !== null
                             }
                             onClick={() => void handleSubmitForAudit(prod.id)}

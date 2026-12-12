@@ -53,7 +53,7 @@ export const PRODUCT_AUDIT_STATUSES = [
 ] as const
 export type ProductAuditStatus = (typeof PRODUCT_AUDIT_STATUSES)[number]
 
-const SAFE_OPERATOR_ID_PATTERN = /^[A-Za-z0-9_:@.-]{1,128}$/
+export const SAFE_OPERATOR_ID_PATTERN = /^[A-Za-z0-9_:@.-]{1,128}$/
 
 export function parseOperatorAllowlist(raw: string | undefined): Set<string> {
   const set = new Set<string>()
@@ -186,8 +186,10 @@ export function requireSignedInAdminActor(req: MedusaRequest, action: string): s
   const auth = request.auth_context
   if (
     auth?.actor_type !== "user" ||
+    typeof auth.actor_id !== "string" ||
     !auth.actor_id ||
-    !auth.auth_identity_id ||
+    typeof auth.auth_identity_id !== "string" ||
+    !auth.auth_identity_id.trim() ||
     !SAFE_OPERATOR_ID_PATTERN.test(auth.actor_id)
   ) {
     throw new MedusaError(
@@ -291,6 +293,15 @@ function inspectProductMutationEntry(
   if (!isPlainRecord(entry)) return null
   if (Object.prototype.hasOwnProperty.call(entry, "metadata")) {
     const meta = entry.metadata
+    if (meta === null) {
+      if (!isPlatformWriter) {
+        return "Only platform governance operators can clear entire product metadata"
+      }
+      return null
+    }
+    if (meta !== undefined && !isPlainRecord(meta)) {
+      return "Product metadata must be a plain object"
+    }
     if (isPlainRecord(meta)) {
       if (!isPlatformWriter) {
         for (const reservedKey of RESERVED_PLATFORM_PRODUCT_METADATA_KEYS) {
@@ -300,11 +311,7 @@ function inspectProductMutationEntry(
         }
         if (Object.prototype.hasOwnProperty.call(meta, "merchant_id")) {
           const mid = meta.merchant_id
-          if (
-            mid !== null &&
-            mid !== undefined &&
-            mid !== DEFAULT_SELF_MERCHANT.merchant_id
-          ) {
+          if (mid !== undefined && mid !== DEFAULT_SELF_MERCHANT.merchant_id) {
             return `Merchant operators can only assign products to ${DEFAULT_SELF_MERCHANT.merchant_id}`
           }
         }

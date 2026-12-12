@@ -195,6 +195,8 @@ await runIsolatedViteBrowser({
     await page.waitForTimeout(40)
 
     assert.equal(await page.getByTestId("ledger-card-usd").count(), 0)
+    assert.equal(await page.getByTestId("ledger-card-eur").count(), 0)
+    assert.equal(await page.getByTestId("report-apply-btn").count(), 0)
     assert.equal(await page.getByTestId("sales-report-scope-badge").count(), 0)
     report.checks.push("revoked report access clears financial figures and ignores earlier in-flight responses")
   },

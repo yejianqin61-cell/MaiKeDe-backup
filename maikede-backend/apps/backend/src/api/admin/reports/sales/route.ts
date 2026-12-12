@@ -38,6 +38,34 @@ const REPORT_ORDER_FIELDS = [
   "payment_collections.payments.refunds.raw_amount",
 ]
 
+const PAGE_SIZE = 1000
+
+async function collectAllPages<T extends { id?: string | null }>(
+  fetchPage: (filters: Record<string, unknown>, config: { take: number; skip: number }) => Promise<T[]>,
+  filters: Record<string, unknown>
+): Promise<T[]> {
+  const all: T[] = []
+  let skip = 0
+  const seenIds = new Set<string>()
+  while (skip < 100_000) {
+    const batch = await fetchPage(filters, { take: PAGE_SIZE, skip })
+    if (!Array.isArray(batch) || batch.length === 0) break
+    let added = 0
+    for (const item of batch) {
+      const id = item && typeof item.id === "string" ? item.id : ""
+      if (id) {
+        if (seenIds.has(id)) continue
+        seenIds.add(id)
+      }
+      all.push(item)
+      added += 1
+    }
+    if (batch.length < PAGE_SIZE || added === 0) break
+    skip += PAGE_SIZE
+  }
+  return all
+}
+
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store")
   res.setHeader("Vary", "Authorization, Cookie")
@@ -80,8 +108,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       entity: "product",
       fields: ["id", "metadata"],
     }),
-    refundSafety.listRefundIntents({ status: "succeeded" }, { take: 5000 }),
-    afterSalesService.listAfterSalesRequests({ status: "completed" }, { take: 5000 }),
+    collectAllPages(
+      (filters, config) => refundSafety.listRefundIntents(filters, config),
+      { status: "succeeded" }
+    ),
+    collectAllPages(
+      (filters, config) => afterSalesService.listAfterSalesRequests(filters, config),
+      { status: "completed" }
+    ),
   ])
 
   const productsById = new Map<string, { id?: string; metadata?: Record<string, unknown> | null }>()

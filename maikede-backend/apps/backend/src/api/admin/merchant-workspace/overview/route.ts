@@ -236,9 +236,24 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   for (const order of Array.isArray(orders) ? orders : []) {
     if (!order || typeof order.id !== "string") continue
     if (order.status === "canceled" || order.canceled_at) continue
-    const items = Array.isArray(order.items) ? order.items : []
-    const derived = deriveOrderMerchantOwnership(items, productsById)
-    if (derived.primary_merchant_id !== DEFAULT_SELF_MERCHANT.merchant_id) continue
+    const items = (Array.isArray(order.items) ? order.items : []).filter(
+      (item: any) => item && typeof item.id === "string" && item.id.trim()
+    )
+    if (items.length > 0) {
+      const derived = deriveOrderMerchantOwnership(items, productsById)
+      const includesSelfMerchant = derived.split_ready_groups.some(
+        (group) => group.merchant_id === DEFAULT_SELF_MERCHANT.merchant_id
+      )
+      if (!includesSelfMerchant) continue
+    } else {
+      const explicitMerchantId =
+        isPlainRecord(order.metadata) && typeof order.metadata.merchant_id === "string"
+          ? order.metadata.merchant_id.trim()
+          : ""
+      if (explicitMerchantId && explicitMerchantId !== DEFAULT_SELF_MERCHANT.merchant_id) {
+        continue
+      }
+    }
 
     let capturedMinor = 0n
     for (const col of Array.isArray(order.payment_collections) ? order.payment_collections : []) {

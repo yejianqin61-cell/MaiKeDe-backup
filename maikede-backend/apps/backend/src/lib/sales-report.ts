@@ -64,7 +64,14 @@ export type CurrencySalesLedger = {
 
 export type SalesReportAnomaly = {
   order_id: string
-  kind: "canceled_order_has_unrefunded_capture" | "refund_exceeds_capture" | "multi_merchant_order_split"
+  kind:
+    | "canceled_order_has_unrefunded_capture"
+    | "refund_exceeds_capture"
+    | "multi_merchant_order_split"
+    | "order_merchant_metadata_mismatch"
+    | "after_sales_unmatched_refund_intent"
+    | "invalid_capture_amount"
+    | "invalid_refund_amount"
   detail: string
 }
 
@@ -205,7 +212,7 @@ export function parseStrictIsoTimestampMs(raw: string): number | null {
     const sign = match[9] === "-" ? -1 : 1
     const offHour = Number(match[10])
     const offMin = Number(match[11])
-    if (offHour > 23 || offMin > 59) return null
+    if (offHour > 14 || (offHour === 14 && offMin > 0) || offMin > 59) return null
     if (sign === -1 && offHour === 0 && offMin === 0) return null
     offsetMinutes = sign * (offHour * 60 + offMin)
   }
@@ -225,13 +232,26 @@ export function isValidIanaTimezone(raw: unknown): raw is string {
   }
 }
 
+const localDateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function getLocalDateFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = localDateFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      calendar: "iso8601",
+      numberingSystem: "latn",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+    localDateFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 export function formatLocalDateInTimezone(utcMs: number, timeZone: string): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  })
+  const formatter = getLocalDateFormatter(timeZone)
   const parts = formatter.formatToParts(new Date(utcMs))
   const year = parts.find((p) => p.type === "year")?.value ?? "1970"
   const month = parts.find((p) => p.type === "month")?.value ?? "01"
@@ -245,9 +265,24 @@ export function computeBucketKeyFromLocalDate(
 ): string {
   if (granularity === "day") return localDate
   if (granularity === "month") return localDate.slice(0, 7)
-  const parsed = parseStrictDateOnly(localDate)
-  if (!parsed) return localDate
-  const [y, m, d] = localDate.split("-").map(Number)
+  const match = DATE_ONLY_PATTERN.exec(localDate.trim())
+  if (!match) return localDate
+  const y = Number(match[1])
+  const m = Number(match[2])
+  const d = Number(match[3])
+  if (
+    !Number.isInteger(y) ||
+    y < 1969 ||
+    y > 2101 ||
+    !Number.isInteger(m) ||
+    m < 1 ||
+    m > 12 ||
+    !Number.isInteger(d) ||
+    d < 1 ||
+    d > daysInGregorianMonth(y, m)
+  ) {
+    return localDate
+  }
   const utcDate = new Date(Date.UTC(y, m - 1, d))
   const weekday = utcDate.getUTCDay()
   const diffToMonday = weekday === 0 ? -6 : 1 - weekday
@@ -258,19 +293,36 @@ export function computeBucketKeyFromLocalDate(
   return `${wy}-${wm}-${wd}`
 }
 
-export function parseReportMajorDecimalToMinor(raw: unknown): bigint {
-  if (typeof raw === "bigint") {
-    return raw >= 0n ? raw : 0n
+function unwrapNumericValue(raw: unknown): unknown {
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && "value" in raw) {
+    return (raw as { value: unknown }).value
   }
-  if (typeof raw === "number") {
-    if (!Number.isFinite(raw) || raw <= 0 || raw > 99_999_999_999_999) return 0n
-    const fixed = raw.toFixed(6)
+  return raw
+}
+
+function isExplicitZeroAmount(raw: unknown): boolean {
+  const val = unwrapNumericValue(raw)
+  if (val === 0 || val === 0n) return true
+  if (typeof val === "string") {
+    return /^0(?:\.0+)?$/.test(val.trim())
+  }
+  return false
+}
+
+export function parseReportMajorDecimalToMinor(raw: unknown): bigint {
+  const unwrapped = unwrapNumericValue(raw)
+  if (typeof unwrapped === "bigint") {
+    return unwrapped >= 0n ? unwrapped : 0n
+  }
+  if (typeof unwrapped === "number") {
+    if (!Number.isFinite(unwrapped) || unwrapped <= 0 || unwrapped > 99_999_999_999_999) return 0n
+    const fixed = unwrapped.toFixed(6)
     const match = /^(0|[1-9][0-9]{0,13})\.([0-9]{2})0000$/.exec(fixed)
     if (!match) return 0n
     return BigInt(match[1]) * 100n + BigInt(match[2])
   }
-  if (typeof raw === "string") {
-    const match = /^(0|[1-9][0-9]{0,13})(?:\.([0-9]{1,2})0*)?$/.exec(raw.trim())
+  if (typeof unwrapped === "string") {
+    const match = /^(0|[1-9][0-9]{0,13})(?:\.([0-9]{1,2})0*)?$/.exec(unwrapped.trim())
     if (!match) return 0n
     return BigInt(match[1]) * 100n + BigInt((match[2] ?? "").padEnd(2, "0"))
   }
@@ -484,7 +536,7 @@ function normalizeOrderTimestampMs(raw: string | Date | null | undefined): {
 } | null {
   if (raw instanceof Date) {
     const ms = raw.getTime()
-    if (!Number.isFinite(ms)) return null
+    if (!Number.isFinite(ms) || ms < 0 || ms >= Date.UTC(2101, 0, 1)) return null
     return { ms, iso: raw.toISOString() }
   }
   if (typeof raw === "string") {
@@ -515,28 +567,72 @@ function resolveSiteForCurrency(
 function resolveExplicitOrDerivedOrderMerchant(
   order: SalesReportOrderInput,
   productsById: ReadonlyMap<string, { id?: string; metadata?: Record<string, unknown> | null }>
-): { merchant_id: string; is_single_merchant: boolean } {
+): {
+  merchant_id: string
+  is_single_merchant: boolean
+  merchant_ids: string[]
+  metadata_mismatch: boolean
+} {
   const explicitId =
     order.metadata && typeof order.metadata.merchant_id === "string"
       ? order.metadata.merchant_id.trim()
       : ""
-  const items = Array.isArray(order.items) ? order.items : []
+  const validExplicitId = explicitId && MERCHANT_ID_PATTERN.test(explicitId) ? explicitId : ""
+  const items = (Array.isArray(order.items) ? order.items : []).filter(
+    (item): item is { id: string; product_id?: string | null; quantity?: number } =>
+      Boolean(item && typeof item.id === "string" && item.id.trim())
+  )
   if (items.length > 0) {
+    const hasKnownProduct = items.some(
+      (item) => typeof item.product_id === "string" && productsById.has(item.product_id)
+    )
     const derived = deriveOrderMerchantOwnership(items, productsById)
-    if (explicitId && MERCHANT_ID_PATTERN.test(explicitId) && derived.is_single_merchant) {
-      return { merchant_id: explicitId, is_single_merchant: true }
+    const derivedIds =
+      derived.split_ready_groups.length > 0
+        ? derived.split_ready_groups.map((g) => g.merchant_id)
+        : [derived.primary_merchant_id]
+
+    if (hasKnownProduct || !derived.is_single_merchant) {
+      const metadataMismatch = Boolean(
+        validExplicitId &&
+          (!derived.is_single_merchant || validExplicitId !== derived.primary_merchant_id)
+      )
+      return {
+        merchant_id: derived.primary_merchant_id,
+        is_single_merchant: derived.is_single_merchant,
+        merchant_ids: derivedIds,
+        metadata_mismatch: metadataMismatch,
+      }
+    }
+
+    if (validExplicitId) {
+      return {
+        merchant_id: validExplicitId,
+        is_single_merchant: true,
+        merchant_ids: [validExplicitId],
+        metadata_mismatch: false,
+      }
     }
     return {
       merchant_id: derived.primary_merchant_id,
       is_single_merchant: derived.is_single_merchant,
+      merchant_ids: derivedIds,
+      metadata_mismatch: false,
     }
   }
-  if (explicitId && MERCHANT_ID_PATTERN.test(explicitId)) {
-    return { merchant_id: explicitId, is_single_merchant: true }
+  if (validExplicitId) {
+    return {
+      merchant_id: validExplicitId,
+      is_single_merchant: true,
+      merchant_ids: [validExplicitId],
+      metadata_mismatch: false,
+    }
   }
   return {
     merchant_id: DEFAULT_SELF_MERCHANT.merchant_id,
     is_single_merchant: true,
+    merchant_ids: [DEFAULT_SELF_MERCHANT.merchant_id],
+    metadata_mismatch: false,
   }
 }
 
@@ -680,14 +776,28 @@ export function compileSalesReport({
     if (query.to_date !== null && localDate > query.to_date) continue
 
     const ownership = resolveExplicitOrDerivedOrderMerchant(order, productsById)
+    if (query.merchant_id && !ownership.merchant_ids.includes(query.merchant_id)) {
+      continue
+    }
+    if (ownership.metadata_mismatch) {
+      anomalies.push({
+        order_id: orderId,
+        kind: "order_merchant_metadata_mismatch",
+        detail: `Order ${orderId} metadata.merchant_id did not match derived line-item product ownership`,
+      })
+    }
     if (!ownership.is_single_merchant) {
       anomalies.push({
         order_id: orderId,
         kind: "multi_merchant_order_split",
-        detail: `Order ${orderId} spans multiple merchants; attributed to primary ${ownership.merchant_id}`,
+        detail: query.merchant_id
+          ? `Order ${orderId} spans multiple merchants and is excluded from single-merchant totals pending split settlement`
+          : `Order ${orderId} spans multiple merchants; attributed once to platform cohort primary ${ownership.merchant_id}`,
       })
+      if (query.merchant_id) {
+        continue
+      }
     }
-    if (query.merchant_id && ownership.merchant_id !== query.merchant_id) continue
 
     let grossCapturedMinor = 0n
     let orderPaymentRefundMinor = 0n
@@ -713,7 +823,15 @@ export function compileSalesReport({
             seenCaptureIds.add(capId)
           }
           const val = capture.raw_amount?.value ?? capture.amount
-          grossCapturedMinor += parseReportMajorDecimalToMinor(val)
+          const parsedMinor = parseReportMajorDecimalToMinor(val)
+          if (parsedMinor === 0n && val !== undefined && val !== null && !isExplicitZeroAmount(val)) {
+            anomalies.push({
+              order_id: orderId,
+              kind: "invalid_capture_amount",
+              detail: `Order ${orderId} had a non-zero capture amount failing exact minor-unit validation`,
+            })
+          }
+          grossCapturedMinor += parsedMinor
         }
 
         let nativePaymentRefundMinor = 0n
@@ -727,7 +845,15 @@ export function compileSalesReport({
             seenNativeRefundIds.add(refId)
           }
           const val = refund.raw_amount?.value ?? refund.amount
-          nativePaymentRefundMinor += parseReportMajorDecimalToMinor(val)
+          const parsedMinor = parseReportMajorDecimalToMinor(val)
+          if (parsedMinor === 0n && val !== undefined && val !== null && !isExplicitZeroAmount(val)) {
+            anomalies.push({
+              order_id: orderId,
+              kind: "invalid_refund_amount",
+              detail: `Order ${orderId} had a non-zero refund amount failing exact minor-unit validation`,
+            })
+          }
+          nativePaymentRefundMinor += parsedMinor
         }
 
         let intentPaymentRefundMinor = 0n
@@ -746,16 +872,33 @@ export function compileSalesReport({
       }
     }
 
-    let unbackedAfterSalesMinor = 0n
+    let linkedAfterSalesMinor = 0n
+    let unlinkedCompletedAfterSalesMinor = 0n
     for (const asRow of completedAfterSalesByOrder.get(orderId) ?? []) {
       if (asRow.currency !== currency) continue
-      if (asRow.refundIntentId && countedOrderIntentIds.has(asRow.refundIntentId)) {
+      if (asRow.refundIntentId) {
+        if (countedOrderIntentIds.has(asRow.refundIntentId)) {
+          linkedAfterSalesMinor += asRow.amountMinor
+        } else {
+          anomalies.push({
+            order_id: orderId,
+            kind: "after_sales_unmatched_refund_intent",
+            detail: `Order ${orderId} has completed after-sales ${asRow.id || "row"} referencing unsettled or unmatched refund intent`,
+          })
+        }
         continue
       }
-      if (!asRow.refundIntentId && orderPaymentRefundMinor === 0n) {
-        unbackedAfterSalesMinor += asRow.amountMinor
-      }
+      unlinkedCompletedAfterSalesMinor += asRow.amountMinor
     }
+
+    const unlinkedPaymentRefundMinor =
+      orderPaymentRefundMinor > linkedAfterSalesMinor
+        ? orderPaymentRefundMinor - linkedAfterSalesMinor
+        : 0n
+    const unbackedAfterSalesMinor =
+      unlinkedCompletedAfterSalesMinor > unlinkedPaymentRefundMinor
+        ? unlinkedCompletedAfterSalesMinor - unlinkedPaymentRefundMinor
+        : 0n
 
     const rawRefundedMinor = orderPaymentRefundMinor + unbackedAfterSalesMinor
     const acc = accByCurrency[currency]

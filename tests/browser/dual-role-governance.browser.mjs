@@ -18,6 +18,8 @@ await runIsolatedViteBrowser({
     let activeRole = "merchant"
     let productAuditStatus = "unsubmitted"
     let productStatus = "draft"
+    let holdNextAuditsGet = false
+    const releaseAuditsGet = Promise.withResolvers()
 
     await page.route("**/*", async (route) => {
       const req = route.request()
@@ -164,6 +166,10 @@ await runIsolatedViteBrowser({
           url.pathname === "/admin/customers/profiles/export") &&
         req.method() === "GET"
       ) {
+        if (holdNextAuditsGet && url.pathname === "/admin/platform/product-audits") {
+          holdNextAuditsGet = false
+          await releaseAuditsGet.promise
+        }
         if (activeRole !== "platform") {
           report.network.unauthorizedPlatformAttempts += 1
           await route.fulfill({
@@ -205,6 +211,10 @@ await runIsolatedViteBrowser({
         url.pathname === "/admin/platform/product-audits/prod_umb_01" &&
         req.method() === "POST"
       ) {
+        if (holdNextAuditsGet && url.pathname === "/admin/platform/product-audits") {
+          holdNextAuditsGet = false
+          await releaseAuditsGet.promise
+        }
         if (activeRole !== "platform") {
           await route.fulfill({ status: 403, body: JSON.stringify({ message: "Forbidden" }) })
           return
@@ -303,11 +313,23 @@ await runIsolatedViteBrowser({
     assert.equal(report.network.platformDecisionPosts, 1)
     report.checks.push("double Approve & Publish click dispatches one platform approval decision")
 
+    assert.equal(await page.getByTestId("governance-status").isVisible(), true)
+
+    holdNextAuditsGet = true
+    const slowRefresh = page.getByTestId("governance-refresh-btn").click()
+    await page.waitForTimeout(40)
     activeRole = "revoked"
     await page.getByTestId("governance-refresh-btn").click()
     await page.getByTestId("governance-error").waitFor({ state: "visible" })
+    releaseAuditsGet.resolve()
+    await slowRefresh
+    await page.waitForTimeout(40)
+
     assert.equal(await page.getByTestId("platform-governance-panel").count(), 0)
     assert.equal(await page.getByTestId("operator-roles-badge").count(), 0)
-    report.checks.push("401 session revocation wipes capabilities and platform audit queue")
+    assert.equal(await page.getByTestId("governance-status").count(), 0)
+    report.checks.push(
+      "401 session revocation racing with an in-flight audit queue fetch wipes capabilities, status banner, and platform audit queue"
+    )
   },
 })

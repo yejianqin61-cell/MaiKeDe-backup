@@ -1,7 +1,9 @@
 import { authenticate, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError, PolicyOperation } from "@medusajs/framework/utils"
+import { DEFAULT_SELF_MERCHANT, resolveProductMerchant } from "../lib/merchant-ownership"
 import {
+  SAFE_OPERATOR_ID_PATTERN,
   findForbiddenProductPayloadReason,
   isOperatorInAnyEnv,
   readInquiries,
@@ -65,7 +67,13 @@ export async function guardPlatformProductAuditMetadata(
   try {
     const auth = (req as AuthenticatedMedusaRequest).auth_context
     const actorId =
-      auth?.actor_type === "user" && typeof auth.actor_id === "string" ? auth.actor_id : null
+      auth?.actor_type === "user" &&
+      typeof auth.actor_id === "string" &&
+      typeof auth.auth_identity_id === "string" &&
+      auth.auth_identity_id.trim().length > 0 &&
+      SAFE_OPERATOR_ID_PATTERN.test(auth.actor_id)
+        ? auth.actor_id
+        : null
     const candidates = [req.body, (req as unknown as { validatedBody?: unknown }).validatedBody]
     for (const candidate of candidates) {
       const forbiddenReason = findForbiddenProductPayloadReason(candidate, actorId)
@@ -77,41 +85,139 @@ export async function guardPlatformProductAuditMetadata(
     const isPlatformWriter = Boolean(
       actorId && isOperatorInAnyEnv(actorId, ["PLATFORM_ADMIN_WRITE_IDS"])
     )
-    if (!isPlatformWriter && req.scope && typeof req.scope.resolve === "function") {
+    if (!isPlatformWriter) {
+      const mutatedTargetIds = new Set<string>()
       const publishTargetIds = new Set<string>()
+      const deleteTargetIds = new Set<string>()
       const singleId = typeof req.params?.id === "string" ? req.params.id.trim() : ""
+      if (singleId) {
+        mutatedTargetIds.add(singleId)
+        if (typeof req.method === "string" && req.method.toUpperCase() === "DELETE") {
+          deleteTargetIds.add(singleId)
+        }
+      }
+
       for (const candidate of candidates) {
         if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue
         const rec = candidate as Record<string, unknown>
+        const isBatchPayload =
+          Array.isArray(rec.create) || Array.isArray(rec.update) || Array.isArray(rec.delete)
+
+        if (!singleId && !isBatchPayload && rec.status === "published") {
+          return next(
+            new MedusaError(
+              MedusaError.Types.FORBIDDEN,
+              "Non-platform operators cannot create products directly in published status; submit draft for platform governance audit"
+            )
+          )
+        }
         if (singleId && rec.status === "published") {
           publishTargetIds.add(singleId)
         }
-        if (Array.isArray(rec.update)) {
-          for (const item of rec.update) {
+        if (Array.isArray(rec.create)) {
+          for (const item of rec.create) {
             if (
               item &&
               typeof item === "object" &&
               !Array.isArray(item) &&
-              (item as Record<string, unknown>).status === "published" &&
-              typeof (item as Record<string, unknown>).id === "string"
+              (item as Record<string, unknown>).status === "published"
             ) {
-              publishTargetIds.add(((item as Record<string, unknown>).id as string).trim())
+              return next(
+                new MedusaError(
+                  MedusaError.Types.FORBIDDEN,
+                  "Non-platform operators cannot batch-create products directly in published status; submit drafts for platform governance audit"
+                )
+              )
+            }
+          }
+        }
+        if (Array.isArray(rec.update)) {
+          for (const item of rec.update) {
+            if (item && typeof item === "object" && !Array.isArray(item)) {
+              const itemRec = item as Record<string, unknown>
+              const itemId = typeof itemRec.id === "string" ? itemRec.id.trim() : ""
+              if (itemId) {
+                mutatedTargetIds.add(itemId)
+                if (itemRec.status === "published") {
+                  publishTargetIds.add(itemId)
+                }
+              }
+            }
+          }
+        }
+        if (Array.isArray(rec.delete)) {
+          for (const delItem of rec.delete) {
+            const delId = typeof delItem === "string" ? delItem.trim() : ""
+            if (delId) {
+              mutatedTargetIds.add(delId)
+              deleteTargetIds.add(delId)
             }
           }
         }
       }
-      if (publishTargetIds.size > 0) {
+
+      if (mutatedTargetIds.size > 0) {
+        if (!req.scope || typeof req.scope.resolve !== "function") {
+          if (publishTargetIds.size > 0) {
+            return next(
+              new MedusaError(
+                MedusaError.Types.FORBIDDEN,
+                "Platform governance audit verification requires an active request container"
+              )
+            )
+          }
+          return next()
+        }
+
         const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
         const { data: existingProducts } = await query.graph({
           entity: "product",
           fields: ["id", "metadata"],
-          filters: { id: [...publishTargetIds] },
+          filters: { id: [...mutatedTargetIds] },
         })
+        const existingById = new Map<string, { id: string; metadata?: Record<string, unknown> | null }>()
         for (const prod of Array.isArray(existingProducts) ? existingProducts : []) {
+          if (prod && typeof prod.id === "string") {
+            existingById.set(prod.id, prod)
+          }
+        }
+
+        for (const targetId of mutatedTargetIds) {
+          const prod = existingById.get(targetId)
+          if (!prod) {
+            if (publishTargetIds.has(targetId)) {
+              return next(
+                new MedusaError(
+                  MedusaError.Types.FORBIDDEN,
+                  `Product ${targetId} requires platform governance approval before publishing`
+                )
+              )
+            }
+            continue
+          }
+
+          const owner = resolveProductMerchant(prod)
+          if (owner.merchant_id !== DEFAULT_SELF_MERCHANT.merchant_id) {
+            return next(
+              new MedusaError(
+                MedusaError.Types.FORBIDDEN,
+                `Product ${prod.id} belongs to ${owner.merchant_id} and requires platform governance write permission`
+              )
+            )
+          }
+
           const auditStatus = readProductAuditStatus(
-            (prod?.metadata ?? null) as Record<string, unknown> | null
+            (prod.metadata ?? null) as Record<string, unknown> | null
           )
-          if (auditStatus === "pending" || auditStatus === "rejected") {
+          if (deleteTargetIds.has(prod.id) && auditStatus === "pending") {
+            return next(
+              new MedusaError(
+                MedusaError.Types.FORBIDDEN,
+                `Product ${prod.id} is pending platform governance audit and cannot be deleted by a merchant operator`
+              )
+            )
+          }
+          if (publishTargetIds.has(prod.id) && auditStatus !== "approved") {
             return next(
               new MedusaError(
                 MedusaError.Types.FORBIDDEN,
@@ -235,6 +341,21 @@ export default defineMiddlewares({
       matcher,
       methods: ["POST" as const],
       middlewares: [authenticate("user", ["session", "bearer"]), guardPlatformProductAuditMetadata],
+    })),
+    {
+      matcher: "/admin/products/:id",
+      methods: ["DELETE"],
+      middlewares: [authenticate("user", ["session", "bearer"]), guardPlatformProductAuditMetadata],
+    },
+    ...[
+      "/admin/products/import",
+      "/admin/products/import/:transaction_id/confirm",
+      "/admin/products/imports",
+      "/admin/products/imports/:transaction_id/confirm",
+    ].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
+      middlewares: [authenticate("user", ["session", "bearer"]), writePlatformGovernance],
     })),
     {
       matcher: "/admin/after-sales",

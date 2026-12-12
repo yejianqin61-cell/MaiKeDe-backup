@@ -145,6 +145,8 @@ const SalesReportsPage = () => {
           loadEpochRef.current += 1
           wipeSensitiveReportState()
           setAccessDenied(true)
+          setLoading(false)
+          inFlightRef.current = false
           setErrorMessage("Access denied: sales report read permission was revoked or is missing.")
         } else {
           setErrorMessage(
@@ -154,8 +156,8 @@ const SalesReportsPage = () => {
       } finally {
         if (epoch === loadEpochRef.current) {
           setLoading(false)
+          inFlightRef.current = false
         }
-        inFlightRef.current = false
       }
     },
     [wipeSensitiveReportState]

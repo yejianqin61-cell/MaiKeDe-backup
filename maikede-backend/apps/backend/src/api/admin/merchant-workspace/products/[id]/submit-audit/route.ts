@@ -17,6 +17,12 @@ import {
 const PRODUCT_ID_PATTERN = /^prod_[A-Za-z0-9_-]{1,128}$/
 const activeProductAuditLocks = new Set<string>()
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
 export async function withProductAuditLock<T>(
   productId: string,
   fn: () => Promise<T>
@@ -40,6 +46,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const productId = typeof req.params?.id === "string" ? req.params.id.trim() : ""
   if (!PRODUCT_ID_PATTERN.test(productId)) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid product ID")
+  }
+  if (req.body !== undefined && req.body !== null) {
+    if (!isPlainRecord(req.body) || Object.keys(req.body).length > 0) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Submit audit endpoint does not accept body parameters"
+      )
+    }
   }
 
   const result = await withProductAuditLock(productId, async () => {
@@ -98,11 +112,21 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         already_pending: true,
       }
     }
+    if (currentAudit === "approved") {
+      return {
+        product_id: product.id,
+        audit_status: "approved" as const,
+        already_approved: true,
+      }
+    }
 
     const submittedAt = new Date().toISOString()
     const cleanMeta = sanitizeProductMetadataRecord(
       product.metadata as Record<string, unknown> | null | undefined
     )
+    delete cleanMeta.platform_audited_by
+    delete cleanMeta.platform_audited_at
+    delete cleanMeta.platform_audit_note
     const nextMeta: Record<string, unknown> = {
       ...cleanMeta,
       merchant_id: DEFAULT_SELF_MERCHANT.merchant_id,
