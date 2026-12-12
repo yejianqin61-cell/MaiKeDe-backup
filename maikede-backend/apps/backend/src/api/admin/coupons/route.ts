@@ -11,20 +11,31 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.json({ coupons, count: coupons.length })
 }
 
+const creatingCodes = new Set<string>()
+
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "no-store")
   const validated = validateCouponCreatePayload(req.body)
   if ("error" in validated) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, validated.error)
   }
-  const service = req.scope.resolve<MemberMarketingModuleService>(MEMBER_MARKETING_MODULE)
-  const existing = await service.listCouponRules({ code: validated.value.code }, { take: 1 })
-  if (existing.length > 0) {
+  const code = validated.value.code
+  if (creatingCodes.has(code)) {
     throw new MedusaError(MedusaError.Types.CONFLICT, "Coupon code already exists")
   }
-  const coupon = await service.createCouponRules({
-    ...validated.value,
-    redeemed_count: 0,
-  } as never)
-  res.status(201).json({ coupon })
+  creatingCodes.add(code)
+  try {
+    const service = req.scope.resolve<MemberMarketingModuleService>(MEMBER_MARKETING_MODULE)
+    const existing = await service.listCouponRules({ code }, { take: 1 })
+    if (existing.length > 0) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "Coupon code already exists")
+    }
+    const coupon = await service.createCouponRules({
+      ...validated.value,
+      redeemed_count: 0,
+    } as never)
+    res.status(201).json({ coupon })
+  } finally {
+    creatingCodes.delete(code)
+  }
 }

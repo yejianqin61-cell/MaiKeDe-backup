@@ -12,6 +12,15 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
+function cleanRuleText(raw: unknown, maxLen: number): string | null | "invalid" {
+  if (raw === undefined || raw === null || raw === "") return null
+  if (typeof raw !== "string") return "invalid"
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(raw)) return "invalid"
+  const collapsed = raw.replace(/\s+/g, " ").trim()
+  if (!collapsed) return null
+  return collapsed.length <= maxLen ? collapsed : "invalid"
+}
+
 export function validateRecommendationRuleBody(body: unknown):
   | {
       value: {
@@ -45,23 +54,13 @@ export function validateRecommendationRuleBody(body: unknown):
   const tag = typeof body.target_tag === "string" ? body.target_tag.trim().toLowerCase() : ""
   if (!TAG_RE.test(tag)) return { error: "Invalid target_tag" }
 
-  const titleEn = typeof body.title_en === "string" ? body.title_en.replace(/\s+/g, " ").trim() : ""
-  const titleZh = typeof body.title_zh === "string" ? body.title_zh.replace(/\s+/g, " ").trim() : ""
-  if (!titleEn || titleEn.length > 160 || !titleZh || titleZh.length > 160) {
+  const titleEn = cleanRuleText(body.title_en, 160)
+  const titleZh = cleanRuleText(body.title_zh, 160)
+  if (!titleEn || titleEn === "invalid" || !titleZh || titleZh === "invalid") {
     return { error: "Both title_en and title_zh are required (max 160 chars)" }
   }
-  const subEn =
-    body.subtitle_en === undefined || body.subtitle_en === null || body.subtitle_en === ""
-      ? null
-      : typeof body.subtitle_en === "string"
-        ? body.subtitle_en.replace(/\s+/g, " ").trim().slice(0, 300)
-        : "invalid"
-  const subZh =
-    body.subtitle_zh === undefined || body.subtitle_zh === null || body.subtitle_zh === ""
-      ? null
-      : typeof body.subtitle_zh === "string"
-        ? body.subtitle_zh.replace(/\s+/g, " ").trim().slice(0, 300)
-        : "invalid"
+  const subEn = cleanRuleText(body.subtitle_en, 300)
+  const subZh = cleanRuleText(body.subtitle_zh, 300)
   if (subEn === "invalid" || subZh === "invalid") return { error: "Invalid subtitle" }
 
   if (!Array.isArray(body.product_handles) || body.product_handles.length === 0 || body.product_handles.length > 24) {

@@ -9,6 +9,17 @@ import {
 import { MEMBER_MARKETING_MODULE } from "../../../../../modules/member-marketing"
 import type MemberMarketingModuleService from "../../../../../modules/member-marketing/service"
 
+const FORBIDDEN_META_KEYS = new Set(["__proto__", "constructor", "prototype"])
+
+function cloneSafeMetadata(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {}
+  const copy: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!FORBIDDEN_META_KEYS.has(k)) copy[k] = v
+  }
+  return copy
+}
+
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store")
   res.setHeader("Vary", "Authorization, Cookie")
@@ -54,10 +65,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "Customer account not found")
   }
 
-  const existingMeta =
-    existing.metadata && typeof existing.metadata === "object" && !Array.isArray(existing.metadata)
-      ? { ...(existing.metadata as Record<string, unknown>) }
-      : {}
+  const existingMeta = cloneSafeMetadata(existing.metadata)
   const existingTags = Array.isArray(existingMeta.customer_tags)
     ? existingMeta.customer_tags
     : []

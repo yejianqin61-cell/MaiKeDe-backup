@@ -21,10 +21,14 @@ export default async function customerProfileTagsSubscriber({
   const customer = Array.isArray(data) ? data[0] : undefined
   if (!customer || customer.id !== customerId) return
 
-  const meta =
-    customer.metadata && typeof customer.metadata === "object" && !Array.isArray(customer.metadata)
-      ? { ...(customer.metadata as Record<string, unknown>) }
-      : {}
+  const meta: Record<string, unknown> = {}
+  if (customer.metadata && typeof customer.metadata === "object" && !Array.isArray(customer.metadata)) {
+    for (const [k, v] of Object.entries(customer.metadata as Record<string, unknown>)) {
+      if (k !== "__proto__" && k !== "constructor" && k !== "prototype") {
+        meta[k] = v
+      }
+    }
+  }
   const currentTags = Array.isArray(meta.customer_tags) ? meta.customer_tags : []
   const nextTags = deriveCustomerTags({
     existingTags: currentTags,

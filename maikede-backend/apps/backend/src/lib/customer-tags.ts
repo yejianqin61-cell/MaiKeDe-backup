@@ -130,6 +130,12 @@ export function validateMemberPolicyUpdate(
   }
 }
 
+function stripControlText(raw: unknown, maxLen: number): string | null {
+  if (typeof raw !== "string") return null
+  const cleaned = raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim()
+  return cleaned ? cleaned.slice(0, maxLen) : null
+}
+
 export function readCompatibleCustomerProfile(customer: {
   phone?: string | null
   metadata?: Record<string, unknown> | null
@@ -139,10 +145,7 @@ export function readCompatibleCustomerProfile(customer: {
 } {
   const meta = isPlainRecord(customer?.metadata) ? customer.metadata : {}
   const rawType = meta.account_type
-  const company =
-    typeof meta.company_name === "string" && meta.company_name.trim()
-      ? meta.company_name.trim().slice(0, 160)
-      : null
+  const company = stripControlText(meta.company_name, 160)
   const purpose =
     typeof meta.purchase_purpose === "string" &&
     (PURCHASE_PURPOSES as readonly string[]).includes(meta.purchase_purpose)
@@ -157,12 +160,7 @@ export function readCompatibleCustomerProfile(customer: {
     typeof meta.country_code === "string" && /^[a-z]{2}$/i.test(meta.country_code.trim())
       ? meta.country_code.trim().toLowerCase()
       : null
-  const phoneVal =
-    typeof customer?.phone === "string" && customer.phone.trim()
-      ? customer.phone.trim()
-      : typeof meta.phone === "string" && meta.phone.trim()
-        ? meta.phone.trim()
-        : null
+  const phoneVal = stripControlText(customer?.phone, 32) ?? stripControlText(meta.phone, 32)
 
   const inferredEnterprise =
     rawType === "enterprise" ||
@@ -175,10 +173,7 @@ export function readCompatibleCustomerProfile(customer: {
     typeof meta.privacy_consent_at === "string" && !Number.isNaN(Date.parse(meta.privacy_consent_at))
       ? new Date(meta.privacy_consent_at).toISOString()
       : null
-  const policyVersion =
-    typeof meta.privacy_policy_version === "string" && meta.privacy_policy_version.trim()
-      ? meta.privacy_policy_version.trim()
-      : null
+  const policyVersion = stripControlText(meta.privacy_policy_version, 32)
 
   const existingTags = Array.isArray(meta.customer_tags)
     ? meta.customer_tags.filter((t): t is string => typeof t === "string")
@@ -391,9 +386,10 @@ export function deriveCustomerTags(input?: {
 export function sanitizeCsvCell(raw: unknown): string {
   if (raw === null || raw === undefined) return ""
   const cleaned = String(raw)
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "")
     .replace(/\r\n|\r|\n/g, " ")
-  const dangerousFormula = /^[\s]*[=+\-@|\t]/.test(cleaned)
+  const dangerousFormula =
+    /^[\s\u0085\u200b-\u200f\u2028-\u202f\u2060\ufeff]*[=+\-@|\t]/.test(cleaned)
   const neutralized = dangerousFormula ? `'${cleaned}` : cleaned
   if (/[",]/.test(neutralized) || dangerousFormula || neutralized !== neutralized.trim()) {
     return `"${neutralized.replace(/"/g, '""')}"`

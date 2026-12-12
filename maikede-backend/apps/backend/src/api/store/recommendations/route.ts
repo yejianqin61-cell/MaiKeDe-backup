@@ -1,8 +1,10 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { readCompatibleCustomerProfile } from "../../../lib/customer-tags"
 import { MEMBER_MARKETING_MODULE } from "../../../modules/member-marketing"
 import type MemberMarketingModuleService from "../../../modules/member-marketing/service"
+
+const CUSTOMER_ID_RE = /^cus_[A-Za-z0-9_-]{1,128}$/
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "private, no-store")
@@ -11,9 +13,18 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const auth = (req as unknown as { auth_context?: { actor_id?: string; actor_type?: string } })
     .auth_context
   const customerId =
-    auth?.actor_type === "customer" && typeof auth.actor_id === "string" && auth.actor_id
+    auth?.actor_type === "customer" &&
+    typeof auth.actor_id === "string" &&
+    CUSTOMER_ID_RE.test(auth.actor_id)
       ? auth.actor_id
       : null
+  const claimedHeader = typeof req.header === "function" ? req.header("x-customer-id") : undefined
+  if (claimedHeader && claimedHeader !== customerId) {
+    throw new MedusaError(
+      MedusaError.Types.UNAUTHORIZED,
+      "x-customer-id does not match the authenticated customer"
+    )
+  }
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   let tags: string[] = ["guest"]

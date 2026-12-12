@@ -1,6 +1,6 @@
 import { authenticate, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { PolicyOperation } from "@medusajs/framework/utils"
+import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
 import { exceedsReviewRequestByteLimit, MAX_REVIEW_REQUEST_BYTES } from "../lib/review-input"
 import { operatorPolicy } from "./auth/operator-policy"
 import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
@@ -34,6 +34,28 @@ export function enforceReviewPayloadLimit(req: MedusaRequest, res: MedusaRespons
   if (exceedsReviewRequestByteLimit(req.headers?.["content-length"])) {
     res.status(413).json({ message: "Review request exceeds the 22 MiB limit" })
     return
+  }
+  next()
+}
+
+export function denyStoreCustomerMetadata(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+  const candidates = [req.body, (req as unknown as { validatedBody?: unknown }).validatedBody]
+  for (const candidate of candidates) {
+    if (
+      candidate &&
+      typeof candidate === "object" &&
+      !Array.isArray(candidate) &&
+      Object.prototype.hasOwnProperty.call(candidate, "metadata") &&
+      (candidate as Record<string, unknown>).metadata !== undefined &&
+      (candidate as Record<string, unknown>).metadata !== null
+    ) {
+      return next(
+        new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          "Customer profile metadata must be updated via /store/customers/me/profile"
+        )
+      )
+    }
   }
   next()
 }
@@ -177,6 +199,16 @@ export default defineMiddlewares({
       matcher: "/store/orders/:id/after-sales",
       methods: ["GET", "POST"],
       middlewares: [authenticate("customer", ["session", "bearer"]), requireOwnCustomer],
+    },
+    {
+      matcher: "/store/customers",
+      methods: ["POST"],
+      middlewares: [denyStoreCustomerMetadata],
+    },
+    {
+      matcher: "/store/customers/me",
+      methods: ["POST"],
+      middlewares: [denyStoreCustomerMetadata],
     },
     {
       matcher: "/store/customers/me/profile",

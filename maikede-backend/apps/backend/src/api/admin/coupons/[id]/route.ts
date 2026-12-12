@@ -5,6 +5,12 @@ import type MemberMarketingModuleService from "../../../../modules/member-market
 
 const COUPON_ID_RE = /^cpn_[A-Za-z0-9]{1,64}$/
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "no-store")
   const id = req.params.id
@@ -12,13 +18,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid coupon identifier")
   }
   const body = req.body
-  if (
-    !body ||
-    typeof body !== "object" ||
-    Array.isArray(body) ||
-    Object.keys(body).length !== 1 ||
-    typeof (body as Record<string, unknown>).is_active !== "boolean"
-  ) {
+  if (!isPlainRecord(body) || Object.keys(body).length !== 1 || typeof body.is_active !== "boolean") {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "Coupon update accepts { is_active: boolean }")
   }
   const service = req.scope.resolve<MemberMarketingModuleService>(MEMBER_MARKETING_MODULE)

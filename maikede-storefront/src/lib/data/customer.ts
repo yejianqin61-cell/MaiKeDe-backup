@@ -67,8 +67,65 @@ export async function signup(_currentState: unknown, formData: FormData) {
     last_name: formData.get("last_name") as string,
     phone: formData.get("phone") as string,
   }
+  const accountType =
+    (formData.get("account_type") as string) === "enterprise" ? "enterprise" : "individual"
+  const companyName = ((formData.get("company_name") as string) || "").trim()
+  const salesDomain = ((formData.get("sales_domain") as string) || "").trim()
+  const purchasePurpose = ((formData.get("purchase_purpose") as string) || "personal_retail").trim()
+  const countryCode = ((formData.get("country_code") as string) || "").trim()
+  const phoneTrimmed = (customerForm.phone || "").trim()
+  const privacyConsent = formData.get("privacy_consent") === "on"
+
+  if (!privacyConsent) {
+    return "Error: Explicit privacy policy consent is required"
+  }
 
   try {
+    const policyResp = await sdk.client
+      .fetch<{
+        policy?: {
+          require_company_for_enterprise?: boolean
+          require_company_for_all?: boolean
+          require_sales_domain?: boolean
+          require_purchase_purpose?: boolean
+          require_phone?: boolean
+        }
+      }>(`/store/member-policy`, { method: "GET", cache: "no-store" })
+      .catch(() => null)
+    const activePolicy = {
+      require_company_for_enterprise: policyResp?.policy?.require_company_for_enterprise ?? true,
+      require_company_for_all: policyResp?.policy?.require_company_for_all ?? false,
+      require_sales_domain: policyResp?.policy?.require_sales_domain ?? false,
+      require_purchase_purpose: policyResp?.policy?.require_purchase_purpose ?? true,
+      require_phone: policyResp?.policy?.require_phone ?? false,
+    }
+    const enterprisePurposes = new Set([
+      "enterprise_procurement",
+      "corporate_gifting",
+      "distributor_resale",
+    ])
+    const effectiveEnterprise =
+      accountType === "enterprise" ||
+      Boolean(companyName) ||
+      enterprisePurposes.has(purchasePurpose)
+
+    if (
+      (activePolicy.require_company_for_all ||
+        (activePolicy.require_company_for_enterprise && effectiveEnterprise)) &&
+      !companyName
+    ) {
+      return "Error: Company name is required for enterprise accounts"
+    }
+    if (activePolicy.require_sales_domain && !salesDomain) {
+      return "Error: Business / product domain is required by current registration policy"
+    }
+    if (activePolicy.require_purchase_purpose && !purchasePurpose) {
+      return "Error: Primary purchase purpose is required"
+    }
+    if (activePolicy.require_phone && !phoneTrimmed) {
+      return "Error: Phone number is required by current registration policy"
+    }
+
     const token = await sdk.auth.register("customer", "emailpass", {
       email: customerForm.email,
       password: password,
@@ -97,28 +154,19 @@ export async function signup(_currentState: unknown, formData: FormData) {
       ...(await getAuthHeaders()),
     }
 
-    const accountType = (formData.get("account_type") as string) || "individual"
-    const companyName = ((formData.get("company_name") as string) || "").trim()
-    const salesDomain = ((formData.get("sales_domain") as string) || "").trim()
-    const purchasePurpose = ((formData.get("purchase_purpose") as string) || "personal_retail").trim()
-    const countryCode = ((formData.get("country_code") as string) || "").trim()
-    const privacyConsent = formData.get("privacy_consent") === "on"
-
-    if (privacyConsent) {
-      await sdk.client.fetch(`/store/customers/me/profile`, {
-        method: "POST",
-        headers: authedHeaders,
-        body: {
-          account_type: accountType === "enterprise" ? "enterprise" : "individual",
-          company_name: companyName || null,
-          sales_domain: salesDomain || null,
-          purchase_purpose: purchasePurpose || null,
-          country_code: countryCode || null,
-          phone: customerForm.phone?.trim() || null,
-          privacy_consent_accepted: true,
-        },
-      })
-    }
+    await sdk.client.fetch(`/store/customers/me/profile`, {
+      method: "POST",
+      headers: authedHeaders,
+      body: {
+        account_type: accountType,
+        company_name: companyName || null,
+        sales_domain: salesDomain || null,
+        purchase_purpose: purchasePurpose || null,
+        country_code: countryCode || null,
+        phone: phoneTrimmed || null,
+        privacy_consent_accepted: true,
+      },
+    })
 
     const customerCacheTag = await getCacheTag("customers")
     revalidateTag(customerCacheTag)

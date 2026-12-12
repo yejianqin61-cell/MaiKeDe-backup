@@ -1,3 +1,5 @@
+import { parseIsoTimestamp } from "./site-ops-contract"
+
 export const COUPON_KINDS = ["threshold_fixed", "percentage", "new_customer"] as const
 export type CouponKind = (typeof COUPON_KINDS)[number]
 
@@ -122,8 +124,12 @@ export function allocateCouponDiscountAcrossLines(
     return a.line_item_id.localeCompare(b.line_item_id)
   })
 
-  for (let i = 0; i < leftover && i < byRemainder.length; i++) {
-    byRemainder[i].share += 1n
+  let remaining = leftover
+  for (let i = 0; i < byRemainder.length && remaining > 0; i++) {
+    if (byRemainder[i].share < byRemainder[i].gross) {
+      byRemainder[i].share += 1n
+      remaining -= 1
+    }
   }
 
   return provisional.map((item) => {
@@ -161,6 +167,13 @@ export function evaluateCouponApplication({
   if (!Number.isFinite(nowMs) || (currency_code !== "usd" && currency_code !== "eur")) {
     return { applicable: false, reason: "invalid_input", message: "Invalid currency or timestamp" }
   }
+  if (
+    typeof appliedCouponCount !== "number" ||
+    !Number.isSafeInteger(appliedCouponCount) ||
+    appliedCouponCount < 0
+  ) {
+    return { applicable: false, reason: "invalid_input", message: "Invalid appliedCouponCount" }
+  }
   if (appliedCouponCount > 0) {
     return {
       applicable: false,
@@ -174,16 +187,25 @@ export function evaluateCouponApplication({
 
   let subtotalBig = 0n
   const seenIds = new Set<string>()
+  const normalizedLines: CouponCartLine[] = []
   for (let i = 0; i < lines.length; i++) {
     if (!Object.prototype.hasOwnProperty.call(lines, i)) {
       return { applicable: false, reason: "invalid_input", message: "Sparse lines array is invalid" }
     }
     const line = lines[i]
+    if (!isPlainRecord(line)) {
+      return { applicable: false, reason: "invalid_input", message: "Invalid cart line item" }
+    }
+    for (const k of Object.keys(line)) {
+      if (k !== "line_item_id" && k !== "quantity" && k !== "unit_price_minor") {
+        return { applicable: false, reason: "invalid_input", message: `Unexpected line field: ${k}` }
+      }
+    }
+    const trimmedLineId = typeof line.line_item_id === "string" ? line.line_item_id.trim() : ""
     if (
-      !line ||
-      typeof line.line_item_id !== "string" ||
-      !line.line_item_id.trim() ||
-      seenIds.has(line.line_item_id) ||
+      !trimmedLineId ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(trimmedLineId) ||
+      seenIds.has(trimmedLineId) ||
       typeof line.quantity !== "number" ||
       !Number.isSafeInteger(line.quantity) ||
       line.quantity < 1 ||
@@ -195,7 +217,12 @@ export function evaluateCouponApplication({
     ) {
       return { applicable: false, reason: "invalid_input", message: "Invalid cart line item" }
     }
-    seenIds.add(line.line_item_id)
+    seenIds.add(trimmedLineId)
+    normalizedLines.push({
+      line_item_id: trimmedLineId,
+      quantity: line.quantity,
+      unit_price_minor: line.unit_price_minor,
+    })
     subtotalBig += BigInt(line.quantity) * BigInt(line.unit_price_minor)
   }
 
@@ -285,7 +312,7 @@ export function evaluateCouponApplication({
   }
 
   const effectiveDiscountMinor = Math.min(subtotalMinor, Math.max(0, rawDiscountMinor))
-  const allocations = allocateCouponDiscountAcrossLines(lines, effectiveDiscountMinor)
+  const allocations = allocateCouponDiscountAcrossLines(normalizedLines, effectiveDiscountMinor)
 
   return {
     applicable: true,
@@ -392,15 +419,8 @@ export function validateCouponCreatePayload(
     return { error: "total_limit must be an integer between 1 and 1000000" }
   }
 
-  const parseOptDate = (raw: unknown): Date | null | "invalid" => {
-    if (raw === undefined || raw === null || raw === "") return null
-    if (typeof raw !== "string") return "invalid"
-    const d = new Date(raw)
-    return Number.isNaN(d.getTime()) ? "invalid" : d
-  }
-
-  const startsAt = parseOptDate(body.starts_at)
-  const endsAt = parseOptDate(body.ends_at)
+  const startsAt = parseIsoTimestamp(body.starts_at)
+  const endsAt = parseIsoTimestamp(body.ends_at)
   if (startsAt === "invalid" || endsAt === "invalid") {
     return { error: "Invalid starts_at or ends_at timestamp" }
   }

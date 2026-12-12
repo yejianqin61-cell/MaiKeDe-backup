@@ -127,13 +127,17 @@ const MembersMarketingPage = () => {
       if (epochAtStart !== accessEpoch.current || readDenied.current) return
       setPolicy(res.policy)
     } catch (error) {
-      if (epochAtStart !== accessEpoch.current) return
+      if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
       if (status === 401) {
         denyRead()
         return
       }
-      setActionAlert("Your permissions do not allow updating member registration rules.")
+      setActionAlert(
+        status === 403
+          ? "Your permissions do not allow updating member registration rules."
+          : "Could not update member registration rules."
+      )
     } finally {
       actionActive.current = false
       setBusy(false)
@@ -184,7 +188,7 @@ const MembersMarketingPage = () => {
       setCouponCode("")
       await loadAll()
     } catch (error) {
-      if (epochAtStart !== accessEpoch.current) return
+      if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
       if (status === 401) {
         denyRead()
@@ -267,7 +271,15 @@ const MembersMarketingPage = () => {
                 size="small"
                 variant="secondary"
                 disabled={busy}
-                onClick={() => setAppliedTag(tagFilter.trim().toLowerCase())}
+                onClick={() => {
+                  const candidate = tagFilter.trim().toLowerCase()
+                  if (candidate && !/^[a-z0-9][a-z0-9:_-]{1,63}$/.test(candidate)) {
+                    setActionAlert("Persona tag filter must use 2-64 lowercase letters, digits, colons, hyphens, or underscores.")
+                    return
+                  }
+                  setActionAlert(null)
+                  setAppliedTag(candidate)
+                }}
               >
                 Apply tag filter
               </Button>

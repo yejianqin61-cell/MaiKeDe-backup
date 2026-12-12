@@ -10,6 +10,9 @@ await runIsolatedViteBrowser({
   initialReport: { network: { policyUpdates: 0, couponCreates: 0 } },
   async execute({ page, origin, mountPath, report }) {
     let readRevoked = false
+    let expireOnCouponCreate = false
+    let holdCustomers = false
+    const releaseCustomers = Promise.withResolvers()
     let policy = {
       require_company_for_enterprise: true,
       require_company_for_all: false,
@@ -61,13 +64,19 @@ await runIsolatedViteBrowser({
       if (url.pathname === "/admin/customers/profiles" && request.method() === "GET") {
         const tag = url.searchParams.get("tag")
         const filtered = tag ? allCustomers.filter((c) => c.tags.includes(tag)) : allCustomers
-        return respond({ customers: filtered, count: filtered.length, limit: 25, offset: 0 })
+        const snapshot = { customers: filtered, count: filtered.length, limit: 25, offset: 0 }
+        if (holdCustomers) {
+          holdCustomers = false
+          await releaseCustomers.promise
+        }
+        return respond(snapshot)
       }
       if (url.pathname === "/admin/coupons" && request.method() === "GET") {
         return respond({ coupons, count: coupons.length })
       }
       if (url.pathname === "/admin/coupons" && request.method() === "POST") {
         report.network.couponCreates++
+        if (expireOnCouponCreate) return respond({ message: "Unauthorized" }, 401)
         const body = request.postDataJSON()
         const created = { id: "cpn_01JSAVE15", redeemed_count: 0, ...body }
         coupons = [created, ...coupons]
@@ -108,11 +117,38 @@ await runIsolatedViteBrowser({
     assert.equal(report.network.couponCreates, 1)
     report.checks.push("double coupon creation dispatches one normalized uppercase coupon")
 
-    readRevoked = true
+    holdCustomers = true
+    try {
+      const pendingGet = page.waitForRequest(
+        (req) => req.method() === "GET" && new URL(req.url()).pathname === "/admin/customers/profiles"
+      )
+      await page.getByRole("button", { name: "Refresh workspace", exact: true }).click()
+      await pendingGet
+      readRevoked = true
+      await page.getByRole("button", { name: "Refresh workspace", exact: true }).click()
+      await page.getByRole("alert").waitFor()
+      assert.equal(await page.getByText("Dilee Partner LLC").count(), 0)
+      assert.equal(await page.getByText("SAVE15").count(), 0)
+      releaseCustomers.resolve()
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await page.getByText("Dilee Partner LLC").count(), 0)
+      assert.equal(await page.getByText("SAVE15").count(), 0)
+      report.checks.push("revoked read access clears customer personas, policy and coupon tables and ignores stale in-flight GETs")
+    } finally {
+      releaseCustomers.resolve()
+    }
+
+    readRevoked = false
     await page.getByRole("button", { name: "Refresh workspace", exact: true }).click()
+    await page.getByText("Dilee Partner LLC").waitFor()
+    await page.getByText("SAVE15").waitFor()
+    expireOnCouponCreate = true
+    await page.getByLabel("Coupon code", { exact: true }).fill("EXTRA20")
+    await page.getByRole("button", { name: "Create coupon", exact: true }).click()
     await page.getByRole("alert").waitFor()
     assert.equal(await page.getByText("Dilee Partner LLC").count(), 0)
     assert.equal(await page.getByText("SAVE15").count(), 0)
-    report.checks.push("revoked read access clears customer personas, policy and coupon tables")
+    assert.equal(await page.getByRole("link", { name: "Export CSV" }).count(), 0)
+    report.checks.push("401 session revocation on coupon mutation clears all member, CSV export and coupon surfaces immediately")
   },
 })

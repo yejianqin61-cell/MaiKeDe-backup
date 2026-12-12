@@ -110,6 +110,7 @@ export default function MemberPortalCard({
       }
       if (!response.ok) return
       const payload = (await response.json()) as RecommendationPayload
+      if (version !== loadEpochRef.current) return
       setRec(payload)
     } catch {
       if (version !== loadEpochRef.current) return
@@ -153,6 +154,7 @@ export default function MemberPortalCard({
         }),
       })
       if (response.status === 401 || response.status === 403) {
+        loadEpochRef.current += 1
         setRec(null)
         setCouponPreview(null)
         setCouponError(t.couponErr)
