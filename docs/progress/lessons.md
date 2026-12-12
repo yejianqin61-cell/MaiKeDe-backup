@@ -1,6 +1,6 @@
 # 工程经验与回归入口
 
-2026-12-12 · V3 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
+2026-12-12 · V4 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
 
 **历史记录最值得保留的结论：**命令退出成功不保证落库正确；服务可达也不保证业务通过。下面的入口来自历史资料，尚未在当前版本重跑。当前交付状态以[需求台账](implementation-status.md)为准。
 
@@ -70,7 +70,7 @@
 **L-20 · 文件名可以泄露身份。** `e81640f` 使用真实 File Local 和合成 PNG 复现顾客 ID 出现在公开列表；`cc5ca04` 把新名匿名化并写到静态目录之外。
 
 `npm run check:db -- --suite=review-http` 的八项通过，核对字节、公开目录为空及新目录清理。
-旧文件未改；旧 `/images` 交换接口已在 P0 私有媒体阶段（`0a097c7`）退役返回 410，商品页尚未接入。[P0 媒体流小结](review-media-summary.md)
+旧文件未改；旧 `/images` 交换接口已在 P0 私有媒体阶段（`0a097c7`）退役返回 410，商品页已在 P1 内容交付阶段（`8fadd0e`）经同源代理接入。[P0 媒体流小结](review-media-summary.md) · [P1 内容收口小结](b2-content-summary.md)
 
 **L-21 · 浏览器门禁不能假设固定 Chrome 发行版路径。** 2026-12-12（`499a08e`／`e3a7dcd`），迁移至 Ubuntu 后本机无 Playwright 浏览器缓存且不存在 `/opt/google/chrome/chrome`，但存在 `/snap/bin/chromium`，固定路径假设导致浏览器回归直接启动失败。
 
@@ -87,7 +87,23 @@
 `src/lib/review-input.ts` 改为按索引逐位拒绝空洞元素，`src/workflows/review.ts` 在落库 `pending` 预留前先解析文件服务并在部分上传失败时补偿删除私有文件与预留行。
 对抗断言沉淀在 `tests/quality/review-media-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `unit:backend` 173/173、`regression` 77/77 通过。
 
+**L-24 · 跨子项目挂载浏览器组件须对齐 React 实例与运行时环境变量。** 2026-12-12（`8fadd0e`），从 React 18 后端根目录启动 Vite 挂载 React 19 前台组件时加载了双份 React 实例，且未保护的 `process.env` 读取脱离 Next 编译期替换后直接在浏览器抛错。
+
+`tests/browser/harness.mjs` 新增 `appSubdir: "maikede-storefront"` 使 Vite 从目标子项目解析单一 React 实例，前台代码改用 `typeof process !== "undefined"` 安全读取运行时变量。
+该约束已接入 `npm run check:browser`，最近一次四套 Chromium 套件（`product-reviews-qa`、`question-moderation`、`refund-admin`、`site-ops-admin`）4/4 通过。
+
+**L-25 · 同源媒体代理不能整包读入内存或信任上游 Content-Type。** 2026-12-12（`e6ecf79`），Next.js 媒体代理若用 `arrayBuffer()` 整包缓冲并透传上游响应头，遇到超大流会有内存耗尽风险，也会放行伪造的 `Content-Type` 或非法后端地址配置。
+
+`maikede-storefront/src/app/api/review-media/[productId]/[reviewId]/[index]/route.ts` 改为校验 `MEDUSA_BACKEND_URL` URL 合法性，使用 10 秒截止时间的分块读取器在超过 5 MiB 时提前中止，并按魔数输出类型。
+对抗断言沉淀在 `tests/quality/p1-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `regression` 85/85 通过。
+
+**L-26 · 自研 XLSX 解码须限制解压体积、稀疏列跨度与非法实体码点。** 2026-12-12（`e6ecf79`），不可信 `.xlsx` 可通过越界 ZIP 偏移、deflate 解压炸弹、`<c r="ZZZZZZ1">` 触发的约 3.21 亿槽位稀疏数组、`&#x110000;` 越界码点及空 `<c t="s"/>` 单元格引发内存膨胀或解码异常。
+
+`maikede-backend/apps/backend/src/scripts/lib/xlsx-to-csv.ts` 对 ZIP 偏移、解压字节上限、列跨度、XML 实体码点与空共享字符串单元格施加硬边界。
+对抗断言沉淀在 `tests/quality/p1-adversarial.test.mjs` 与 `xlsx-to-csv.unit.spec.ts`，已接入 `npm run check`，最近一次 `unit:backend` 179/179、`regression` 85/85 通过。
+
 ## 变更记录
 
+- 2026-12-12：新增 `L-24 跨子项目挂载浏览器组件须对齐 React 实例与运行时环境变量`、`L-25 同源媒体代理不能整包读入内存或信任上游 Content-Type`、`L-26 自研 XLSX 解码须限制解压体积、稀疏列跨度与非法实体码点`。
 - 2026-12-12：新增 `L-21 浏览器门禁不能假设固定 Chrome 发行版路径`、`L-22 分块流只校验首块会泄漏超限半截响应并吞掉 404`、`L-23 稀疏数组与前置依赖解析必须在唯一预留前拦截`，同步 `L-20 文件名可以泄露身份`的旧接口退役状态。
 - 2026-12-10：建立历史经验表与当前执行窗口证据汇编。

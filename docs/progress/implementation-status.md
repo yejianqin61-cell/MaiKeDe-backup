@@ -1,8 +1,8 @@
 # 一期商城需求状态台账
 
-2026-12-12 · V7 · 工作台账 · 历史基线：2026-12-06 / `d0d814d`
+2026-12-12 · V8 · 工作台账 · 历史基线：2026-12-06 / `d0d814d`
 
-**当前：**受管退款自托管读写最小权限已隔离验证；真实商户未验收。评价 API 已完成受控签名媒体流、22 MiB 有界上传补偿与 Ubuntu 浏览器基座；商品页与 Admin 界面留待 P1 前后台界面阶段，当轮 Docker 实库待重新登录刷新组权限后复跑。
+**当前：**受管退款最小权限已隔离验证；真实商户未验收。双语评价问答前后台、同源媒体代理、站内运营位及双语搜索/XLSX 加固已通过根门禁与 4 套 Chromium 回归；Docker 实库待重登复跑，真实客户商品表与证书仍待提供。
 
 范围和验收标准沿用[一期交付排期](../phase-one-delivery-plan.md#2-逐项设计与验收)。执行顺序及外部跳过口径见[实施路线](implementation-plan.md)。
 
@@ -14,9 +14,9 @@
 | ID | 需求 | 实现 | 历史验收 | 当轮证据 | 外部跳过与复验 |
 | --- | --- | --- | --- | --- | --- |
 | R-1 | 多商家数据骨架 | 未证实：商品与订单商家归属 | 待验证 | 无 | — |
-| R-2 | 国际站双语顾客端 | 部分：双语首页、详情与结算骨架 | 部分通过：[本地浏览器](../tasks/phase-a/acceptance.md#2-运行命令与结果) | 无 | — |
-| R-3 | 商品目录与批量维护 | 部分：目录、表格导入与 CSV 导出 | 部分通过：[目录](../tasks/phase-b1/acceptance.md)、[表格](../tasks/phase-b2/excel-import-acceptance.md) | 无 | — |
-| R-4 | 评价与问答 | 部分：[评价 API](review-api-summary.md)与[受控媒体流](review-media-summary.md) | 待交付 | `e3a7dcd` 单测与回归通过；`cc5ca04` 隔离 8/8；本轮 `check:db` 待重登跑库，页面与 RBAC 未验 | — |
+| R-2 | 国际站双语顾客端 | 部分：双语首页、详情、搜索与结算骨架 | 部分通过：[本地浏览器](../tasks/phase-a/acceptance.md#2-运行命令与结果) | `e6ecf79` [双语搜索与分页钳制](b2-content-summary.md)回归通过；整站实库未跑 | — |
+| R-3 | 商品目录与批量维护 | 部分：目录、检索、渠道与 XLSX 加固 | 部分通过：[目录](../tasks/phase-b1/acceptance.md)、[表格](../tasks/phase-b2/excel-import-acceptance.md) | `e6ecf79` [XLSX 与渠道](b2-content-summary.md)通过 | 真实商品表待提供后复验 |
+| R-4 | 评价与问答 | 核心已接通：[API](review-api-summary.md)与[前后台页](b2-content-summary.md) | 待交付 | `e6ecf79` 单测、回归与浏览器 2/2 通过；`cc5ca04` 隔离 8/8；当轮实库待重登，RBAC 未验 | — |
 | R-5 | 定制询价 | 核心已接通：提交、报价和查看 | 历史通过：[同单连续流程](../tasks/phase-b2/r5-inquiry-continuous-pass-2026-12-01.md) | 无 | — |
 | R-6 | 认证字段与上架校验 | 部分：规则与后端发布闸门 | 部分通过：[Admin API](../tasks/phase-b2/r6-recheck-2026-12-01.md) | 无 | 真实商品证书待提供；用虚构证书验正反例，得到真件后复验 |
 | R-7 | 订单全流程 | 部分：手动下单、Admin 查单 | 部分通过：[手动订单](../tasks/phase-a/acceptance.md#3-订单证据admin-实测) | 无 | 真实付款核对随支付中心复验 |
@@ -26,7 +26,7 @@
 | R-11 | 会员账号与注册资料 | 骨架：已有账号流程 | 待交付 | 无 | 已确认的外部登录渠道若缺凭证，凭证就绪后复验 |
 | R-12 | 用户画像与标签 | 未证实：自动打标与导出 | 待交付 | 无 | — |
 | R-13 | 画像推荐与询价入口 | 未证实：按账号分流 | 待交付 | 无 | — |
-| R-14 | 站内运营位 | 未证实：配置与排期 | 待交付 | 无 | — |
+| R-14 | 站内运营位 | 部分：[UTC 排期模块、Admin 与首页分类展示](b2-content-summary.md) | 待交付 | `e6ecf79` 单测、回归与 `site-ops-admin` 浏览器通过；实库迁移待重登跑库，RBAC 未验 | — |
 | R-15 | 基础优惠券 | 未证实：券规则与退款联动 | 待交付 | 无 | — |
 | R-16 | 支付中心 | 部分：PayPal 金额、扣款核对、传输 | 部分通过：[未实付](../tasks/phase-a/acceptance.md#6-遗留项) | [离线契约通过](payment-contract-summary.md) | 缺凭证：真实扣款、原路退款跳过；就绪后与账单核对 |
 | R-17 | 商家后台 | 部分：查单、报价 | 部分通过：手动订单可查、询价可报价 | 无 | — |
@@ -35,7 +35,11 @@
 
 ## 门禁证据
 
-2026-12-12 · [评价私有媒体与浏览器基座 P0](review-media-summary.md) `e3a7dcd`：`npm run check` 5/5 通过（`unit:backend` 173/173、`regression` 77/77）；`npm run check:browser` 通过（`refund-admin` 5/5，发现 `/snap/bin/chromium`）。
+2026-12-12 · [评价问答界面、站内运营位与目录收口 P1](b2-content-summary.md) `e6ecf79`：`npm run check` 5/5 通过（`unit:backend` 8/8 套件 179/179、`regression` 85/85）。
+`npm run check:browser` Chromium 4/4 通过（`product-reviews-qa`、`question-moderation`、`refund-admin`、`site-ops-admin`）。
+`npm run check:db`（含 `site-ops` 迁移与 `review-delivery.spec.ts`）已通过类型检查；当前 shell 会话待重新登录激活本地 Docker socket，本轮未跑容器实库。
+
+2026-12-12 · [评价私有媒体与浏览器基座 P0](review-media-summary.md) `e3a7dcd`：`npm run check` 5/5 通过（`unit:backend` 173/173、`regression` 77/77）；`check:browser` 通过（`refund-admin` 5/5，`/snap/bin/chromium`）。
 `npm run check:db`（含 `integration-tests/http/review-delivery.spec.ts`）已接入并通过类型检查；当前 shell 会话在 `usermod -aG docker` 后待重新登录刷新本地 Docker socket，本轮未跑容器实库。
 
 2026-12-11 · 匿名私有上传 `cc5ca04`：真实本地文件和隔离 PostgreSQL 八项通过，本次目录清理成功；根检查 168 条后端测试、62 条根回归。
@@ -54,7 +58,7 @@
 | `npm run check:build` | `db157f4` 七阶段通过；后端 166 条、根回归 60 条 | 两端生产构建通过；不是上线验收 |
 | `npm run check:db -- --suite=module` | 真实隔离 PostgreSQL 10/10 | [账本并发回归](refund-safety-summary.md)；不调用网关 |
 | `npm run check:db -- --suite=http` | 隔离 Medusa / PostgreSQL 13/13 | [对账与恢复回归](refund-safety-summary.md)；PayPal 为内存替身 |
-| `npm run check:browser` | `e3a7dcd` Chromium `refund-admin` 5/5 | 复用隔离 Vite 基座自动发现 `/snap/bin/chromium`；非真实网关 E2E |
+| `npm run check:browser` | `e6ecf79` Chromium 4/4 套件通过 | 覆盖评价问答、问答审核、退款与运营位组件（Mock API）；非真实网关或实库 E2E |
 | `npm run check:refund-browser` | Chromium 4 项检查（`01e7d18`） | 真实 Admin 组件配合 Mock API；现已统一并入 `check:browser` |
 | Medusa 生产构建 | 后端和 Admin 均通过 | 日志使用 fake Redis；未部署或压测 |
 | Next 15.3.9 生产构建 | 通过，类型检查运行，生成 77 个静态页面 | 构建跳过 lint，不声称前端 lint 通过 |
@@ -64,6 +68,7 @@
 
 ## 变更记录
 
+- 2026-12-12：P1 内容与目录收口 `e6ecf79` 交付 `R-4 评价与问答`前后台与同源媒体代理、`R-14 站内运营位`排期模块及 `R-2 国际站双语顾客端`／`R-3 商品目录与批量维护`搜索与 XLSX 加固；`check` 5/5（179/179、85/85）与 `check:browser` 4/4 通过，Docker 实库待重登复跑，真实商品表与证书仍待提供。
 - 2026-12-12：P0 私有媒体与浏览器基座 `e3a7dcd` 完成受控签名媒体流、有界上传补偿与复用浏览器基座；`check` 5/5（173/173、77/77）与 `check:browser`（5/5）通过，Docker 实库待重登复跑，`R-4 评价与问答`界面留待 P1 前后台界面阶段。
 - 2026-12-10：受管退款自托管读写权限默认拒绝；浏览器验证撤权时清空旧记录，真实资金未验。
 - 2026-12-10：评价 V1 本地 API 收尾；自托管问答审核、并发及迁移证据更新，图片与页面未验。
