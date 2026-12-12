@@ -1,6 +1,6 @@
 # 工程经验与回归入口
 
-2026-12-12 · V6 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
+2026-12-12 · V7 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
 
 **历史记录最值得保留的结论：**命令退出成功不保证落库正确；服务可达也不保证业务通过。下面的入口来自历史资料，尚未在当前版本重跑。当前交付状态以[需求台账](implementation-status.md)为准。
 
@@ -132,8 +132,33 @@
 `src/lib/customer-tags.ts` 在 CSV 清洗时剥离控制字符并穿透零宽与格式字符前缀识别公式起首，统一转义单引号并清理换行。
 对抗断言沉淀在 `tests/quality/p3-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `regression` 94/94 通过。
 
+**L-33 · 原生商品更新的 metadata:null 深合并抹除与批量／导入发布绕过须在中间件层拦截。** 2026-12-12（`ef862d1`／`6ea6fc1`），MikroORM／`@medusajs/product` 对 `metadata: null` 的 `deepUpdate` 会整块清空商品审计元数据。
+同时，商家若经原生单品、批量编辑或 CSV 导入直传 `status: "published"`，即可绕过平台提审或越权篡改他商商品。
+
+`guardPlatformProductAuditMetadata` 与 `middlewares.ts` 现显式拒绝 `metadata: null`、未获平台批准的直发与批量发布、跨商家改删，以及非平台写权限调用原生 CSV 商品导入路由。
+对抗断言沉淀在 `tests/quality/p4-adversarial.test.mjs`，已接入 `npm run check`（`unit:backend` 192/192、`regression` 100/100 通过）与 `npm run check:browser`（`dual-role-governance` 通过）。
+
+**L-34 · 后台权限守卫须用文件系统级路由扫描防止新增端点或原生导入漏挂中间件。** 2026-12-12（`6ea6fc1`），单路由手工单测容易漏掉新增的自定义 `/admin/**` 方法或框架原生 `/admin/products*` 批处理／导入子路径，一旦漏挂中间件就会在无 RBAC 的自托管环境退化为默认放行。
+
+`tests/quality/p4-adversarial.test.mjs` 新增文件系统级路由与 HTTP 方法扫描，断言每一个自定义 `/admin/**` 导出方法及原生商品写／导入路径均在 `src/api/middlewares.ts` 显式受控。
+该扫描随 `npm run check` 自动运行，最近一次 `regression` 100/100 通过。
+
+**L-35 · 多币种拆单销售报表须以行项目真实归属覆盖伪造元数据并去重合并多源退款。** 2026-12-12（`ef862d1`／`6ea6fc1`），信任顶层 `order.metadata.merchant_id` 会被伪造归属污染，多商家拆单不按行隔离也会泄漏整单营收。
+此外，`BigNumber` `{ value }` 对象、超千条未分页查询及关联／未关联 `after_sales` 与支付退款并存会导致漏算或双重扣减。
+
+`src/lib/sales-report.ts` 与报表路由改以商品行真实商家归属核算拆单份额，解包 `BigNumber` `{ value }`，并分页拉取全量 `listRefundIntents` 与 `listAfterSalesRequests`。
+多源退款统一按 `unbackedAfterSalesMinor = max(0n, unlinkedAfterSales - unlinkedPaymentRefund)` 去重守恒。
+断言沉淀在 `p4-admin-reports-roles.unit.spec.ts` 与 `tests/quality/p4-adversarial.test.mjs`，已接入 `npm run check`（`unit:backend` 192/192、`regression` 100/100 通过）。
+
+**L-36 · 报表时区日历窗口须同 UTC 瞬时窗口解耦并严控跨世纪周桶与最大偏移边界。** 2026-12-12（`6ea6fc1`），把本地日历日直接按 UTC 截断会使 `America/New_York` 与 `Asia/Shanghai` 在 `1969-12-31`、`2101-01-01` 等边界落入错误 ISO 周桶。
+放任超过 `+14:00` 的非法时区偏移或混用自营商家常量名，同样会破坏跨模块统计口径一致。
+
+`src/lib/sales-report.ts` 严格分离本地时区日历窗口与 UTC 瞬时窗口，校验合法 IANA 时区及最大 `+14:00` 偏移下的 ISO 周桶归属，同时 `merchant-ownership.ts` 统一导出 `SELF_MERCHANT_ID = "merch_maikede_self"`。
+断言沉淀在 `tests/quality/p4-adversarial.test.mjs`，已接入 `npm run check`（`regression` 100/100 通过）与 `npm run check:browser`（10/10 套件通过）。
+
 ## 变更记录
 
+- 2026-12-12：新增 `L-33 原生商品更新的 metadata:null 深合并抹除与批量／导入发布绕过须在中间件层拦截`、`L-34 后台权限守卫须用文件系统级路由扫描防止新增端点或原生导入漏挂中间件`、`L-35 多币种拆单销售报表须以行项目真实归属覆盖伪造元数据并去重合并多源退款`、`L-36 报表时区日历窗口须同 UTC 瞬时窗口解耦并严控跨世纪周桶与最大偏移边界`。
 - 2026-12-12：新增 `L-30 自建资料路由不能放任框架原生顾客接口直写 metadata`、`L-31 优惠券核销须双锁排序、校验幂等购物车归属并在写库失败时回退计数`、`L-32 CSV 公式注入防御须剥离零宽字符、C1 控制符与双向排版符前缀`。
 - 2026-12-12：新增 `L-27 超时取消不能缺省信任订单聚合支付状态或跳过二次重查`、`L-28 退换货与退款必须共享同一实收净额与数量天花板`、`L-29 实物退货入库不能在仓位缺失时静默跳过回补`。
 - 2026-12-12：新增 `L-24 跨子项目挂载浏览器组件须对齐 React 实例与运行时环境变量`、`L-25 同源媒体代理不能整包读入内存或信任上游 Content-Type`、`L-26 自研 XLSX 解码须限制解压体积、稀疏列跨度与非法实体码点`。
