@@ -51,17 +51,23 @@ interface DecodedImage {
 }
 
 export function decodeReviewImages(images: string[]): DecodedImage[] {
+  if (!Array.isArray(images)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "images must be an array")
+  }
   if (images.length > MAX_REVIEW_IMAGES) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, `at most ${MAX_REVIEW_IMAGES} images`)
   }
-  return images.map((dataUrl) => {
+  const decoded: DecodedImage[] = []
+  for (let index = 0; index < images.length; index++) {
+    const dataUrl = Object.prototype.hasOwnProperty.call(images, index) ? images[index] : undefined
     const bytes = decodeImageDataUrl(dataUrl)
-    if (typeof bytes === "string") {
-      throw new MedusaError(MedusaError.Types.INVALID_DATA, bytes)
+    if (typeof dataUrl !== "string" || typeof bytes === "string") {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, typeof bytes === "string" ? bytes : "image must be a data URL string")
     }
     const type = /^data:(image\/\w+);base64,/.exec(dataUrl)![1]
-    return { bytes, type, ext: type === "image/jpeg" ? "jpg" : type.split("/")[1] }
-  })
+    decoded.push({ bytes, type, ext: type === "image/jpeg" ? "jpg" : type.split("/")[1] })
+  }
+  return decoded
 }
 
 export async function runBoundedReviewCreation(
@@ -94,6 +100,8 @@ export async function runBoundedReviewCreation(
   }
 
   const reviews = container.resolve(REVIEW_MODULE) as ReviewModuleService
+  const link = container.resolve(ContainerRegistrationKeys.LINK) as LinkService
+  const files = decoded.length ? (container.resolve(Modules.FILE) as FileService) : undefined
   const flagged = needsFlag(input.rating)
   const reserved = await reviews.createUniqueReview({
     customer_id: input.customer_id,
@@ -110,8 +118,6 @@ export async function runBoundedReviewCreation(
   const uploadedKeys: string[] = []
   let productLinked = false
   let customerLinked = false
-  const link = container.resolve(ContainerRegistrationKeys.LINK) as LinkService
-  const files = decoded.length ? (container.resolve(Modules.FILE) as FileService) : undefined
 
   try {
     if (files) {

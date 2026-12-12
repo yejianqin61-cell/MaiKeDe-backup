@@ -107,9 +107,14 @@ describe("validateReviewBody", () => {
     }
   })
 
-  it("treats a body that is not an object as invalid", () => {
+  it("treats a body that is not an object or has sparse image holes as invalid", () => {
     expect("issues" in validateReviewBody(null)).toBe(true)
     expect("issues" in validateReviewBody([])).toBe(true)
+    expect("issues" in validateReviewBody(new Date())).toBe(true)
+    const sparse = Array(2)
+    sparse[1] = png()
+    const parsedSparse = validateReviewBody(validReview({ images: sparse }))
+    expect("issues" in parsedSparse).toBe(true)
   })
 })
 
@@ -304,5 +309,23 @@ describe("image link token and scoped media stream", () => {
       query: { token },
       scope: makeScope(),
     } as never, oversizeSink as never)).rejects.toThrow(/not found/i)
+
+    streamBytes = Buffer.from("<html>not-a-png</html>")
+    const mismatchHeaders: Record<string, string> = {}
+    const mismatchChunks: Buffer[] = []
+    const mismatchSink = new PassThrough()
+    mismatchSink.on("data", (chunk) => mismatchChunks.push(Buffer.from(chunk)))
+    Object.assign(mismatchSink, {
+      setHeader: (name: string, val: string) => { mismatchHeaders[name.toLowerCase()] = val },
+    })
+    await expect(getReviewMedia({
+      params: { id: baseScope.productId, review_id: baseScope.reviewId, index: "0" },
+      query: { token },
+      scope: makeScope(),
+    } as never, mismatchSink as never)).rejects.toThrow(/not found/i)
+    expect(mismatchChunks).toHaveLength(0)
+    expect(mismatchHeaders["content-type"]).toBeUndefined()
+    expect(verifyReviewMediaToken(baseScope, token, Number.NaN)).toBe(false)
+    expect(reviewMediaType("../private-1-review-anon.png")).toBeUndefined()
   })
 })

@@ -56,12 +56,15 @@ export const REVIEW_LIST_MAX_LIMIT = 50
 
 export function toPublicReview(review: Record<string, any>) {
   const productId = review.product?.id ?? review.product_id ?? null
+  const reviewId = typeof review.id === "string" ? review.id : ""
   const images: unknown[] = Array.isArray(review.images) ? review.images.slice(0, MAX_REVIEW_IMAGES) : []
-  const media = typeof productId === "string" ? images.flatMap((key, index) => {
-    if (typeof key !== "string" || !reviewMediaType(key)) return []
-    const token = mintReviewMediaToken({ productId, reviewId: review.id, index, key })
-    return token ? [{ index, token }] : []
-  }) : []
+  const media = typeof productId === "string" && productId.length > 0 && reviewId.length > 0
+    ? images.flatMap((key, index) => {
+        if (typeof key !== "string" || !reviewMediaType(key)) return []
+        const token = mintReviewMediaToken({ productId, reviewId, index, key })
+        return token ? [{ index, token }] : []
+      })
+    : []
   return {
     id: review.id,
     product_id: productId,

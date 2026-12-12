@@ -18,7 +18,7 @@ export function resolveChromiumLaunchOptions({
   playwrightExecutablePath = "",
   candidates = LINUX_CHROMIUM_CANDIDATES,
 } = {}) {
-  const configured = (env.MAIKEDE_BROWSER_BIN || env.REFUND_BROWSER_BIN || "").trim()
+  const configured = env.MAIKEDE_BROWSER_BIN?.trim() || env.REFUND_BROWSER_BIN?.trim() || ""
   if (configured) {
     return { headless: true, executablePath: configured }
   }
@@ -44,6 +44,9 @@ export async function runIsolatedViteBrowser({
   appSubdir = "maikede-backend/apps/backend",
   execute,
 }) {
+  assert.match(name, /^[A-Za-z0-9_-]+$/)
+  assert.match(rootElementId, /^[A-Za-z0-9_-]+$/)
+  assert.ok(typeof mountPath === "string" && mountPath.startsWith("/"))
   const root = fileURLToPath(new URL("../../", import.meta.url))
   const appRoot = path.join(root, appSubdir)
   const requireBackend = createRequire(path.join(root, "maikede-backend/apps/backend/package.json"))
@@ -105,8 +108,8 @@ export async function runIsolatedViteBrowser({
     report.error = error instanceof Error ? error.message : String(error)
     process.exitCode = 1
   } finally {
-    await browser?.close()
-    await server.close()
+    await browser?.close().catch(() => undefined)
+    await server.close().catch(() => undefined)
     mkdirSync(output, { recursive: true })
     writeFileSync(path.join(output, `${name}.json`), `${JSON.stringify(report, null, 2)}\n`)
     console.log(JSON.stringify(report, null, 2))

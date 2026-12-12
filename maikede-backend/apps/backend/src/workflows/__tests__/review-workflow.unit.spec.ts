@@ -260,6 +260,12 @@ describe("bounded review image creation and compensation", () => {
     expect(exceedsReviewRequestByteLimit(String(MAX_REVIEW_REQUEST_BYTES + 1))).toBe(true)
     expect(exceedsReviewRequestByteLimit(["120", "120"])).toBe(true)
     expect(exceedsReviewRequestByteLimit("-5")).toBe(true)
+    expect(exceedsReviewRequestByteLimit("0x10")).toBe(true)
+    expect(exceedsReviewRequestByteLimit("1e5")).toBe(true)
+    expect(exceedsReviewRequestByteLimit("+10")).toBe(true)
+    expect(exceedsReviewRequestByteLimit("0120")).toBe(true)
+    expect(exceedsReviewRequestByteLimit("")).toBe(true)
+    expect(exceedsReviewRequestByteLimit("   ")).toBe(true)
 
     let statusCode = 0
     let jsonBody: unknown = null

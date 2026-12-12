@@ -2,7 +2,12 @@ import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
-import { MAX_IMAGE_BYTES, MAX_REVIEW_IMAGES } from "../../../../../../../../lib/review-input"
+import {
+  matchesMagicBytes,
+  MAX_IMAGE_BYTES,
+  MAX_REVIEW_IMAGES,
+  type AllowedImageType,
+} from "../../../../../../../../lib/review-input"
 import { mediaTokenPattern, PUBLIC_STATUSES, reviewMediaType, verifyReviewMediaToken } from "../../../../../../../../lib/review-public"
 import { REVIEW_MODULE } from "../../../../../../../../modules/review"
 import type ReviewModuleService from "../../../../../../../../modules/review/service"
@@ -17,30 +22,25 @@ function chunkToBuffer(value: unknown): Buffer | undefined {
   return undefined
 }
 
-async function readImage(stream: Readable) {
-  const chunks = stream[Symbol.asyncIterator]()
+async function readImage(stream: Readable, expectedType: AllowedImageType): Promise<Buffer> {
+  const buffers: Buffer[] = []
+  let totalBytes = 0
   try {
-    const first = await chunks.next()
-    const head = first.done ? undefined : chunkToBuffer(first.value)
-    if (!head || head.length === 0 || head.length > MAX_IMAGE_BYTES) throw mediaUnavailable()
-    async function* remaining() {
-      let size = 0
-      try {
-        for (let chunk: IteratorResult<unknown> = first; !chunk.done; chunk = await chunks.next()) {
-          const buf = chunkToBuffer(chunk.value)
-          if (!buf) throw mediaUnavailable()
-          size += buf.length
-          if (size > MAX_IMAGE_BYTES) throw mediaUnavailable()
-          yield buf
-        }
-      } finally {
-        stream.destroy()
-      }
+    for await (const raw of stream) {
+      const buf = chunkToBuffer(raw)
+      if (!buf || buf.length === 0) throw mediaUnavailable()
+      totalBytes += buf.length
+      if (totalBytes > MAX_IMAGE_BYTES) throw mediaUnavailable()
+      buffers.push(buf)
     }
-    return Readable.from(remaining(), { objectMode: false })
+    if (totalBytes === 0) throw mediaUnavailable()
+    const imageBytes = buffers.length === 1 ? buffers[0] : Buffer.concat(buffers, totalBytes)
+    if (!matchesMagicBytes(expectedType, imageBytes)) throw mediaUnavailable()
+    return imageBytes
   } catch {
-    stream.destroy()
     throw mediaUnavailable()
+  } finally {
+    stream.destroy()
   }
 }
 
@@ -69,13 +69,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   } catch {
     throw mediaUnavailable()
   }
-  const body = await readImage(stream)
+  const imageBytes = await readImage(stream, contentType)
   res.setHeader("Content-Type", contentType)
   try {
-    await pipeline(body, res)
+    await pipeline(Readable.from([imageBytes]), res)
   } catch {
     res.destroy()
-  } finally {
-    stream.destroy()
   }
 }
