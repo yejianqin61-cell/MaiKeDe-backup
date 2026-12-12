@@ -124,8 +124,8 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
   const currencyCodes: string[] = (
     stores[0]?.supported_currencies ?? []
   )
-    .map((currency) => currency?.currency_code)
-    .filter((code): code is string => Boolean(code))
+    .map((currency: any) => currency?.currency_code)
+    .filter((code: any): code is string => Boolean(code))
 
   if (!currencyCodes.length) {
     throw new MedusaError(
@@ -209,8 +209,8 @@ export default async function seedDemoProducts({ container }: ExecArgs) {
       id: option.id as string,
       title: option.title as string,
       values: (option.values ?? [])
-        .map((value) => value?.value)
-        .filter((value): value is string => Boolean(value)),
+        .map((value: any) => value?.value)
+        .filter((value: any): value is string => Boolean(value)),
     }))
     .filter((option) => option.values.length > 0)
 

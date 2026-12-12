@@ -152,7 +152,7 @@ export default async function catalog_sample({ container }: { container: MedusaC
   }
 
   const uncovered = inventoryItems.filter(
-    (item) => !item.location_levels?.some((level) => level?.location_id === stockLocation.id)
+    (item) => !item.location_levels?.some((level: any) => level?.location_id === stockLocation.id)
   )
 
   if (uncovered.length) {

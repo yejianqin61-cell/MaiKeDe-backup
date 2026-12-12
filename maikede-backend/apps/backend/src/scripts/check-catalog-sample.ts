@@ -26,9 +26,9 @@ export default async function check_catalog_sample({ container }: { container: M
   })
   assert.equal(products.length, 1, "expected one catalog sample product")
   const product = products[0]
-  assert.ok(product.categories?.some((category) => category?.id === children[0].id))
+  assert.ok(product.categories?.some((category: any) => category?.id === children[0].id))
   assert.deepEqual(
-    product.variants?.map((variant) => variant?.sku).sort(),
+    product.variants?.map((variant: any) => variant?.sku).sort(),
     ["MKD-CAT-L", "MKD-CAT-M"]
   )
   assert.equal(product.metadata?.description_en, "Lightweight sample jacket.")
