@@ -42,6 +42,9 @@ export function parseUnpaidTimeoutMinutes(raw: unknown): number {
   if (raw === undefined || raw === null || raw === "") {
     return DEFAULT_UNPAID_TIMEOUT_MINUTES
   }
+  if (typeof raw !== "string" && typeof raw !== "number") {
+    return DEFAULT_UNPAID_TIMEOUT_MINUTES
+  }
   const text = String(raw).trim()
   if (!/^[1-9]\d{0,4}$/.test(text)) {
     return DEFAULT_UNPAID_TIMEOUT_MINUTES
@@ -111,7 +114,7 @@ export function shouldCancelUnpaidOrder(
   if (!order || typeof order.id !== "string" || !/^order_[A-Za-z0-9_-]{1,128}$/.test(order.id)) {
     return false
   }
-  if (Number.isNaN(cutoffDate.getTime())) {
+  if (!(cutoffDate instanceof Date) || Number.isNaN(cutoffDate.getTime())) {
     return false
   }
   if (order.status !== "pending" || Boolean(order.canceled_at)) {

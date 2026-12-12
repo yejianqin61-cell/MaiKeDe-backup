@@ -261,8 +261,12 @@ export function validateAfterSalesCreateInput({
   const activeRequests = existingRequests.filter((req) => req.status !== "rejected")
   const claimedQuantities = new Map<string, number>()
   let claimedMinor = 0n
+  let hasActiveExchange = false
 
   for (const active of activeRequests) {
+    if (active.kind === "exchange_rebook") {
+      hasActiveExchange = true
+    }
     if (NON_NEGATIVE_MINOR_PATTERN.test(active.requested_amount_minor)) {
       claimedMinor += BigInt(active.requested_amount_minor)
     }
@@ -288,14 +292,30 @@ export function validateAfterSalesCreateInput({
   }
 
   const capturedBig = BigInt(order.captured_minor)
+  if (capturedBig <= 0n) {
+    return {
+      kind: "error",
+      status: 409,
+      message: "Unpaid orders without captured funds are not eligible for after-sales requests",
+    }
+  }
   const nextClaimedMinor = claimedMinor + BigInt(rawAmount)
-  if (reqKind !== "exchange_rebook") {
-    if (capturedBig <= 0n || nextClaimedMinor > capturedBig) {
+  if (reqKind === "exchange_rebook") {
+    if (claimedMinor >= capturedBig) {
       return {
         kind: "error",
         status: 409,
-        message: "Cumulative refund requests exceed the captured order total",
+        message: "Cumulative refund and exchange requests exceed the captured order total",
       }
+    }
+  } else if (
+    nextClaimedMinor > capturedBig ||
+    (hasActiveExchange && nextClaimedMinor >= capturedBig)
+  ) {
+    return {
+      kind: "error",
+      status: 409,
+      message: "Cumulative refund requests exceed the captured order total",
     }
   }
 
@@ -447,6 +467,27 @@ export function evaluateAfterSalesTransition({
         ok: false,
         status: 409,
         message: "Only approved physical returns without prior restock can be received",
+      }
+    }
+    const allItemsRestockable =
+      Array.isArray(record.items) &&
+      record.items.length > 0 &&
+      record.items.every(
+        (item) =>
+          Boolean(item) &&
+          typeof item.inventory_item_id === "string" &&
+          item.inventory_item_id.trim().length > 0 &&
+          typeof item.location_id === "string" &&
+          item.location_id.trim().length > 0 &&
+          typeof item.quantity === "number" &&
+          Number.isSafeInteger(item.quantity) &&
+          item.quantity > 0
+      )
+    if (!allItemsRestockable) {
+      return {
+        ok: false,
+        status: 409,
+        message: "Physical return items are missing warehouse location or inventory mapping",
       }
     }
     return {

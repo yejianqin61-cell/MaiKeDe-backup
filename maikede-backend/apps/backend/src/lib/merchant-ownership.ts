@@ -26,6 +26,12 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null
 }
 
+function sanitizeMerchantLabel(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback
+  const cleaned = raw.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
+  return cleaned ? cleaned.slice(0, 120) : fallback
+}
+
 export function resolveProductMerchant(product: {
   id?: string
   metadata?: Record<string, unknown> | null
@@ -37,14 +43,8 @@ export function resolveProductMerchant(product: {
     return {
       merchant_id: rawId,
       merchant_code: rawCode && MERCHANT_CODE_PATTERN.test(rawCode) ? rawCode : rawId,
-      merchant_name_en:
-        typeof meta?.merchant_name_en === "string" && meta.merchant_name_en.trim()
-          ? meta.merchant_name_en.trim().slice(0, 120)
-          : rawId,
-      merchant_name_zh:
-        typeof meta?.merchant_name_zh === "string" && meta.merchant_name_zh.trim()
-          ? meta.merchant_name_zh.trim().slice(0, 120)
-          : rawId,
+      merchant_name_en: sanitizeMerchantLabel(meta?.merchant_name_en, rawId),
+      merchant_name_zh: sanitizeMerchantLabel(meta?.merchant_name_zh, rawId),
       is_self_operated: false,
     }
   }

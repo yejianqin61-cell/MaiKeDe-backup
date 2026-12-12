@@ -36,6 +36,7 @@ await runIsolatedViteBrowser({
   initialReport: { network: { confirmDelivery: 0, submitAfterSales: 0 } },
   async execute({ page, origin, mountPath, report }) {
     const submittedKeys = []
+    let sessionRevoked = false
     let tracking = {
       order_id: "order_01JCUST1",
       lifecycle_stage: "shipped",
@@ -82,6 +83,7 @@ await runIsolatedViteBrowser({
         route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) })
 
       if (url.pathname === "/store/orders/order_01JCUST1/tracking" && request.method() === "GET") {
+        if (sessionRevoked) return respond({ message: "Unauthorized" }, 401)
         return respond({ tracking })
       }
       if (
@@ -101,6 +103,7 @@ await runIsolatedViteBrowser({
         url.pathname === "/store/orders/order_01JCUST1/after-sales" &&
         request.method() === "GET"
       ) {
+        if (sessionRevoked) return respond({ message: "Unauthorized" }, 401)
         return respond({ after_sales: cases, count: cases.length })
       }
       if (
@@ -149,7 +152,13 @@ await runIsolatedViteBrowser({
     await page.getByRole("button", { name: "Toggle locale", exact: true }).click()
     await page.getByRole("heading", { name: "物流轨迹与签收确认", exact: true }).waitFor()
 
+    await page.getByTestId("as-qty").fill("0x1")
     await page.getByTestId("as-amount").fill("15.00")
+    await page.getByTestId("as-submit").click()
+    await page.getByTestId("as-error").waitFor()
+    assert.equal(report.network.submitAfterSales, 0)
+    await page.getByTestId("as-qty").fill("1")
+
     await page.getByTestId("as-submit").click()
     await page.getByTestId("as-error").waitFor()
 
@@ -159,5 +168,14 @@ await runIsolatedViteBrowser({
     assert.equal(submittedKeys[0], submittedKeys[1])
     await page.getByTestId("after-sales-card-asr_01JNEWRET").waitFor()
     report.checks.push("network failure retry reuses idempotent business_key and records return request")
+
+    sessionRevoked = true
+    await page.getByTestId("as-amount").fill("5.00")
+    await page.getByTestId("as-submit").click()
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="tracking-link-DHL9988776655"]').length === 0
+    )
+    assert.equal(await page.getByTestId("after-sales-card-asr_01JNEWRET").count(), 0)
+    report.checks.push("401 revocation on refresh clears previously rendered tracking and after-sales state")
   },
 })

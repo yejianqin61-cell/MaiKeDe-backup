@@ -12,6 +12,9 @@ await runIsolatedViteBrowser({
   initialReport: { network: { approve: 0, restock: 0, complete: 0 } },
   async execute({ page, origin, mountPath, report }) {
     let readRevoked = false
+    let expireOnTransition = false
+    let holdList = false
+    const releaseList = Promise.withResolvers()
     let caseItem = {
       id: "asr_01JRETURN1",
       order_id: "order_01JORDER1",
@@ -39,13 +42,19 @@ await runIsolatedViteBrowser({
 
       if (url.pathname === "/admin/after-sales" && request.method() === "GET") {
         if (readRevoked) return respond({ message: "Denied" }, 403)
-        return respond({ after_sales: [caseItem], count: 1 })
+        const snapshot = { after_sales: [{ ...caseItem }], count: 1 }
+        if (holdList) {
+          holdList = false
+          await releaseList.promise
+        }
+        return respond(snapshot)
       }
 
       if (
         url.pathname === `/admin/after-sales/${caseItem.id}/transition` &&
         request.method() === "POST"
       ) {
+        if (expireOnTransition) return respond({ message: "Unauthorized" }, 401)
         const body = request.postDataJSON()
         if (body.action === "approve") {
           report.network.approve++
@@ -108,10 +117,35 @@ await runIsolatedViteBrowser({
     assert.equal(report.network.complete, 1)
     report.checks.push("completion links settled refund intent")
 
-    readRevoked = true
+    holdList = true
+    try {
+      const pendingGet = page.waitForRequest(
+        (req) => req.method() === "GET" && new URL(req.url()).pathname === "/admin/after-sales"
+      )
+      await page.getByRole("button", { name: "Refresh cases", exact: true }).click()
+      await pendingGet
+      readRevoked = true
+      await page.getByRole("button", { name: "Refresh cases", exact: true }).click()
+      await page.getByRole("alert").waitFor()
+      assert.equal(await page.getByText("order_01JORDER1").count(), 0)
+      releaseList.resolve()
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await page.getByText("order_01JORDER1").count(), 0)
+      report.checks.push("revoked read access clears after-sales case records and ignores stale in-flight GET responses")
+    } finally {
+      releaseList.resolve()
+    }
+
+    caseItem = { ...caseItem, status: "requested" }
+    readRevoked = false
     await page.getByRole("button", { name: "Refresh cases", exact: true }).click()
+    await page.getByText("order_01JORDER1").waitFor()
+    await page.getByRole("button", { name: "Inspect case asr_01JRETURN1" }).click()
+    expireOnTransition = true
+    await page.getByRole("button", { name: "Approve request", exact: true }).click()
     await page.getByRole("alert").waitFor()
     assert.equal(await page.getByText("order_01JORDER1").count(), 0)
-    report.checks.push("revoked read access clears after-sales case records")
+    assert.equal(await page.locator('[aria-label="Selected after-sales case"]').count(), 0)
+    report.checks.push("401 session revocation on transition clears table and selected detail immediately")
   },
 })

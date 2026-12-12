@@ -22,14 +22,24 @@ const ORDER_AFTER_SALES_FIELDS = [
   "items.quantity",
   "items.variant.inventory_items.inventory_item_id",
   "fulfillments.location_id",
+  "fulfillments.canceled_at",
+  "fulfillments.items.line_item_id",
+  "payment_collections.payments.canceled_at",
   "payment_collections.payments.captures.raw_amount",
   "payment_collections.payments.captures.amount",
+  "payment_collections.payments.refunds.id",
+  "payment_collections.payments.refunds.status",
+  "payment_collections.payments.refunds.raw_amount",
+  "payment_collections.payments.refunds.amount",
 ]
 
-function parseMajorDecimalToMinor(raw: unknown): bigint {
+export function parseMajorDecimalToMinor(raw: unknown): bigint {
   if (typeof raw === "number") {
-    if (!Number.isFinite(raw) || raw <= 0) return 0n
-    return BigInt(Math.round(raw * 100))
+    if (!Number.isFinite(raw) || raw <= 0 || raw > 99_999_999_999_999) return 0n
+    const fixed = raw.toFixed(6)
+    const match = /^(0|[1-9][0-9]{0,13})\.([0-9]{2})0000$/.exec(fixed)
+    if (!match) return 0n
+    return BigInt(match[1]) * 100n + BigInt(match[2])
   }
   if (typeof raw === "string") {
     const match = /^(0|[1-9][0-9]{0,13})(?:\.([0-9]{1,2})0*)?$/.exec(raw.trim())
@@ -39,29 +49,80 @@ function parseMajorDecimalToMinor(raw: unknown): bigint {
   return 0n
 }
 
-function buildOrderSnapshot(rawOrder: Record<string, any>): OrderSnapshotForAfterSales {
-  let capturedMinor = 0n
+export function buildOrderSnapshot(
+  rawOrder: Record<string, any>,
+  existingRequests: ReadonlyArray<ExistingAfterSalesRecord> = []
+): OrderSnapshotForAfterSales {
+  let grossCapturedMinor = 0n
+  let paymentRefundedMinor = 0n
+  const seenRefundIds = new Set<string>()
+
   for (const col of rawOrder.payment_collections ?? []) {
     for (const payment of col?.payments ?? []) {
-      for (const capture of payment?.captures ?? []) {
+      if (!payment || payment.canceled_at) continue
+      for (const capture of payment.captures ?? []) {
         const val = capture?.raw_amount?.value ?? capture?.amount
-        capturedMinor += parseMajorDecimalToMinor(val)
+        grossCapturedMinor += parseMajorDecimalToMinor(val)
+      }
+      for (const refund of payment.refunds ?? []) {
+        if (!refund) continue
+        const status = typeof refund.status === "string" ? refund.status.toLowerCase() : ""
+        if (status === "failed" || status === "canceled") continue
+        if (typeof refund.id === "string" && refund.id) {
+          if (seenRefundIds.has(refund.id)) continue
+          seenRefundIds.add(refund.id)
+        }
+        const val = refund.raw_amount?.value ?? refund.amount
+        paymentRefundedMinor += parseMajorDecimalToMinor(val)
       }
     }
   }
-  const defaultLocationId =
-    Array.isArray(rawOrder.fulfillments) && rawOrder.fulfillments[0]?.location_id
-      ? String(rawOrder.fulfillments[0].location_id)
-      : null
+
+  let linkedSettledAfterSalesMinor = 0n
+  for (const req of existingRequests) {
+    if (req.status === "rejected") continue
+    if (
+      (req.status === "completed" || Boolean(req.refund_intent_id)) &&
+      /^(?:0|[1-9][0-9]{0,15})$/.test(req.requested_amount_minor)
+    ) {
+      linkedSettledAfterSalesMinor += BigInt(req.requested_amount_minor)
+    }
+  }
+
+  const standaloneRefundedMinor =
+    paymentRefundedMinor > linkedSettledAfterSalesMinor
+      ? paymentRefundedMinor - linkedSettledAfterSalesMinor
+      : 0n
+  const netCapturedMinor =
+    grossCapturedMinor > standaloneRefundedMinor
+      ? grossCapturedMinor - standaloneRefundedMinor
+      : 0n
+
+  const activeFulfillments = (Array.isArray(rawOrder.fulfillments) ? rawOrder.fulfillments : []).filter(
+    (f: any) => f && !f.canceled_at && typeof f.location_id === "string" && f.location_id.trim().length > 0
+  )
+  const defaultLocationId = activeFulfillments[0] ? String(activeFulfillments[0].location_id).trim() : null
+  const locationByLineId = new Map<string, string>()
+  for (const ful of activeFulfillments) {
+    const locId = String(ful.location_id).trim()
+    for (const fItem of Array.isArray(ful.items) ? ful.items : []) {
+      if (typeof fItem?.line_item_id === "string" && !locationByLineId.has(fItem.line_item_id)) {
+        locationByLineId.set(fItem.line_item_id, locId)
+      }
+    }
+  }
 
   const items = (Array.isArray(rawOrder.items) ? rawOrder.items : []).map((item: any) => {
     const invLink = item?.variant?.inventory_items?.[0]
+    const lineId = String(item.id)
     return {
-      id: String(item.id),
+      id: lineId,
       quantity: typeof item.quantity === "number" ? item.quantity : 0,
       inventory_item_id:
-        typeof invLink?.inventory_item_id === "string" ? invLink.inventory_item_id : null,
-      location_id: defaultLocationId,
+        typeof invLink?.inventory_item_id === "string" && invLink.inventory_item_id.trim()
+          ? invLink.inventory_item_id.trim()
+          : null,
+      location_id: locationByLineId.get(lineId) ?? defaultLocationId,
     }
   })
 
@@ -72,7 +133,7 @@ function buildOrderSnapshot(rawOrder: Record<string, any>): OrderSnapshotForAfte
     status: typeof rawOrder.status === "string" ? rawOrder.status : null,
     canceled_at: rawOrder.canceled_at ?? null,
     currency_code: rawCurrency === "eur" ? "eur" : "usd",
-    captured_minor: capturedMinor.toString(),
+    captured_minor: netCapturedMinor.toString(),
     items,
   }
 }
@@ -161,7 +222,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       { take: 100 }
     )) as unknown as ExistingAfterSalesRecord[]
 
-    const snapshot = buildOrderSnapshot(rawOrder as Record<string, any>)
+    const snapshot = buildOrderSnapshot(rawOrder as Record<string, any>, existing)
     const decision = validateAfterSalesCreateInput({
       body: req.body,
       order: snapshot,

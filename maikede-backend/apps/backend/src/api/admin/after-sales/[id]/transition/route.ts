@@ -111,6 +111,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
           "replacement_order_id must be an active order belonging to the same customer"
         )
       }
+      const siblingExchanges = (await service.listAfterSalesRequests(
+        { replacement_order_id: parsedBody.value.replacement_order_id },
+        { take: 5 }
+      )) as unknown as ExistingAfterSalesRecord[]
+      if (siblingExchanges.some((c) => c.id !== existing.id && c.status !== "rejected")) {
+        throw new MedusaError(
+          MedusaError.Types.CONFLICT,
+          "replacement_order_id is already linked to another after-sales case"
+        )
+      }
     }
 
     const evaluated = evaluateAfterSalesTransition({

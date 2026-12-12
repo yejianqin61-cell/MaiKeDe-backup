@@ -200,12 +200,24 @@ export default function OrderLifecyclePanel({
         }),
       ])
       if (version !== loadEpochRef.current) return
+      if (
+        trackRes.status === 401 ||
+        trackRes.status === 403 ||
+        casesRes.status === 401 ||
+        casesRes.status === 403
+      ) {
+        setTracking(null)
+        setCases([])
+        return
+      }
       if (trackRes.ok) {
         const data = (await trackRes.json()) as { tracking?: TrackingSummary }
+        if (version !== loadEpochRef.current) return
         if (data.tracking) setTracking(data.tracking)
       }
       if (casesRes.ok) {
         const data = (await casesRes.json()) as { after_sales?: AfterSalesCase[] }
+        if (version !== loadEpochRef.current) return
         if (Array.isArray(data.after_sales)) setCases(data.after_sales)
       }
     } catch {
@@ -251,7 +263,8 @@ export default function OrderLifecyclePanel({
     setFormSuccess(null)
 
     const line = items.find((it) => it.id === selectedLineId) ?? items[0]
-    const parsedQty = Number(quantity)
+    const trimmedQty = quantity.trim()
+    const parsedQty = /^[1-9]\d{0,3}$/.test(trimmedQty) ? Number(trimmedQty) : 0
     if (!line || !Number.isSafeInteger(parsedQty) || parsedQty < 1 || parsedQty > line.quantity) {
       setFormError(t.errQty)
       return

@@ -301,11 +301,17 @@ export function estimateShippingAndTax(rawInput: unknown): ShippingTaxEstimateRe
   const discountedMerchandiseMinor = subtotalMinor - effectiveDiscountMinor
 
   let normalizedProvince: string | null = null
-  if (rawInput.province !== undefined && rawInput.province !== null && rawInput.province !== "") {
+  if (rawInput.province !== undefined && rawInput.province !== null) {
     if (typeof rawInput.province !== "string") {
       return { deliverable: false, reason: "invalid_state", message: "Invalid province value" }
     }
-    normalizedProvince = rawInput.province.trim().toUpperCase()
+    const trimmedProvince = rawInput.province.trim()
+    if (trimmedProvince) {
+      if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$/.test(trimmedProvince)) {
+        return { deliverable: false, reason: "invalid_state", message: "Invalid province value" }
+      }
+      normalizedProvince = trimmedProvince.toUpperCase()
+    }
   }
 
   let taxRateBps = 0
@@ -340,6 +346,9 @@ export function estimateShippingAndTax(rawInput: unknown): ShippingTaxEstimateRe
     taxRateBps = stateRule.rate_bps
     shippingTaxable = stateRule.shipping_taxable
   } else if (SUPPORTED_EU_COUNTRIES.has(country)) {
+    if (currency !== "eur") {
+      return { deliverable: false, reason: "invalid_input", message: "European destinations require EUR currency" }
+    }
     taxRateBps = EU_VAT_BPS[country] ?? 0
     shippingTaxable = true
   } else {

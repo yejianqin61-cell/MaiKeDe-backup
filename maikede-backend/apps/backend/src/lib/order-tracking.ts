@@ -78,7 +78,12 @@ export function buildOrderTrackingSummary(order: {
   payment_status?: string | null
   metadata?: Record<string, unknown> | null
   payment_collections?: ReadonlyArray<{
-    payments?: ReadonlyArray<{ captured_at?: string | Date | null }> | null
+    status?: string | null
+    payments?: ReadonlyArray<{
+      captured_at?: string | Date | null
+      canceled_at?: string | Date | null
+      captures?: ReadonlyArray<{ id?: string; created_at?: string | Date | null }> | null
+    }> | null
   }> | null
   fulfillments?: ReadonlyArray<{
     id?: string
@@ -97,15 +102,38 @@ export function buildOrderTrackingSummary(order: {
   const isCanceled = order.status === "canceled" || Boolean(order.canceled_at)
 
   let paidAt: string | null = null
+  let hasCaptureEvidence = false
+  const capturedCollectionStatuses = new Set([
+    "completed",
+    "captured",
+    "partially_captured",
+    "partially_refunded",
+    "refunded",
+  ])
   for (const col of order.payment_collections ?? []) {
-    for (const pay of col?.payments ?? []) {
-      const cap = validIsoOrNull(pay?.captured_at)
+    if (!col) continue
+    const colStatus = typeof col.status === "string" ? col.status.toLowerCase() : ""
+    if (capturedCollectionStatuses.has(colStatus)) {
+      hasCaptureEvidence = true
+    }
+    for (const pay of col.payments ?? []) {
+      if (!pay || pay.canceled_at) continue
+      const cap = validIsoOrNull(pay.captured_at)
       if (cap && (!paidAt || cap < paidAt)) paidAt = cap
+      if (Array.isArray(pay.captures) && pay.captures.length > 0) {
+        hasCaptureEvidence = true
+        for (const c of pay.captures) {
+          const cTime = validIsoOrNull(c?.created_at)
+          if (cTime && (!paidAt || cTime < paidAt)) paidAt = cTime
+        }
+      }
     }
   }
   const isPaid =
     Boolean(paidAt) ||
+    hasCaptureEvidence ||
     order.payment_status === "captured" ||
+    order.payment_status === "partially_captured" ||
     order.payment_status === "partially_refunded" ||
     order.payment_status === "refunded"
 
@@ -160,8 +188,9 @@ export function buildOrderTrackingSummary(order: {
   else if (isShipped) lifecycleStage = "shipped"
   else if (isPaid) lifecycleStage = "paid"
 
+  const isArchived = order.status === "archived"
   const canConfirmDelivery =
-    !isCanceled && !isCompleted && !customerReceiptAt && isShipped
+    !isCanceled && !isArchived && !isCompleted && !customerReceiptAt && isPaid && isShipped
 
   return {
     order_id: order.id,

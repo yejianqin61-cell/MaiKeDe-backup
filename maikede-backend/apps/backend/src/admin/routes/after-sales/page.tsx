@@ -148,7 +148,7 @@ const AfterSalesPage = () => {
       setSelected(res.after_sales_request)
       await loadCases()
     } catch (error) {
-      if (epochAtStart !== accessEpoch.current) return
+      if (epochAtStart !== accessEpoch.current || readDenied.current) return
       const status = extractAdminStatus(error)
       if (status === 401) {
         denyRead()

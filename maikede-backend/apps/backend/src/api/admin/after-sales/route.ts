@@ -10,7 +10,11 @@ import type AfterSalesModuleService from "../../../modules/after-sales/service"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.setHeader("Cache-Control", "no-store")
-  const q = (req.query ?? {}) as Record<string, unknown>
+  const rawQuery = req.query
+  if (rawQuery !== undefined && rawQuery !== null && (typeof rawQuery !== "object" || Array.isArray(rawQuery))) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid query parameters")
+  }
+  const q = (rawQuery ?? {}) as Record<string, unknown>
   let limit = 25
   let offset = 0
   if (q.limit !== undefined) {
