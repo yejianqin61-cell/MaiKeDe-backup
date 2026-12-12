@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { filterProductsByQuery, normalizeStorePageNumber } from "@lib/util/bilingual"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -90,14 +91,16 @@ export const listProducts = async ({
  * It will then return the paginated products based on the page and limit parameters.
  */
 export const listProductsWithSort = async ({
-  page = 0,
+  page = 1,
   queryParams,
   sortBy = "created_at",
+  searchQuery,
   countryCode,
 }: {
   page?: number
   queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
   sortBy?: SortOptions
+  searchQuery?: string
   countryCode: string
 }): Promise<{
   response: { products: HttpTypes.StoreProduct[]; count: number }
@@ -105,11 +108,12 @@ export const listProductsWithSort = async ({
   queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
 }> => {
   const limit = queryParams?.limit || 12
+  const safePage = normalizeStorePageNumber(page)
 
   const {
-    response: { products, count },
+    response: { products },
   } = await listProducts({
-    pageParam: 0,
+    pageParam: 1,
     queryParams: {
       ...queryParams,
       limit: 100,
@@ -117,18 +121,20 @@ export const listProductsWithSort = async ({
     countryCode,
   })
 
-  const sortedProducts = sortProducts(products, sortBy)
+  const matchedProducts = filterProductsByQuery(products, searchQuery)
+  const filteredCount = matchedProducts.length
+  const sortedProducts = sortProducts(matchedProducts, sortBy)
 
-  const pageParam = (page - 1) * limit
+  const pageOffset = (safePage - 1) * limit
 
-  const nextPage = count > pageParam + limit ? pageParam + limit : null
+  const nextPage = filteredCount > pageOffset + limit ? safePage + 1 : null
 
-  const paginatedProducts = sortedProducts.slice(pageParam, pageParam + limit)
+  const paginatedProducts = sortedProducts.slice(pageOffset, pageOffset + limit)
 
   return {
     response: {
       products: paginatedProducts,
-      count,
+      count: filteredCount,
     },
     nextPage,
     queryParams,

@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   createInventoryLevelsWorkflow,
   createRegionsWorkflow,
+  linkSalesChannelsToStockLocationWorkflow,
   updateServiceZonesWorkflow,
 } from "@medusajs/medusa/core-flows"
 
@@ -95,5 +96,27 @@ export default async function us_region_store_api({ container }: { container: Me
     logger.info(`Stocked ${uncovered.length} inventory item(s) added after the initial seed.`)
   } else {
     logger.info("All inventory items already have a stock level, skipping.")
+  }
+
+  const { data: salesChannels } = await query.graph({
+    entity: "sales_channel",
+    fields: ["id"],
+  })
+
+  if (stockLocation?.id && salesChannels.length) {
+    for (const channel of salesChannels) {
+      try {
+        await linkSalesChannelsToStockLocationWorkflow(container).run({
+          input: {
+            id: stockLocation.id,
+            add: [channel.id],
+          },
+        })
+        logger.info(`Linked sales channel ${channel.id} to stock location ${stockLocation.id}.`)
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err)
+        logger.info(`Sales channel ${channel.id} link skipped: ${message}`)
+      }
+    }
   }
 }

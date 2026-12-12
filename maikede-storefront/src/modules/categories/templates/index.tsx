@@ -2,14 +2,19 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 import InteractiveLink from "@modules/common/components/interactive-link"
+import SiteOpsShowcase from "@modules/home/components/site-ops-showcase"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import PaginatedProducts from "@modules/store/templates/paginated-products"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { getLocale } from "@lib/data/locale-actions"
+import { listSiteOps } from "@lib/data/site-ops"
+import { resolveLocale } from "@lib/i18n/dictionary"
+import { normalizeStorePageNumber } from "@lib/util/bilingual"
 import { HttpTypes } from "@medusajs/types"
 
-export default function CategoryTemplate({
+export default async function CategoryTemplate({
   category,
   sortBy,
   page,
@@ -20,7 +25,7 @@ export default function CategoryTemplate({
   page?: string
   countryCode: string
 }) {
-  const pageNumber = page ? parseInt(page) : 1
+  const pageNumber = normalizeStorePageNumber(page)
   const sort = sortBy || "created_at"
 
   if (!category || !countryCode) notFound()
@@ -35,12 +40,23 @@ export default function CategoryTemplate({
   }
 
   getParents(category)
+  const [rawLocale, { site_ops }] = await Promise.all([
+    getLocale(),
+    listSiteOps({ category_handle: category.handle }),
+  ])
+  const locale = resolveLocale(rawLocale)
 
   return (
-    <div
-      className="flex flex-col small:flex-row small:items-start py-6 content-container"
-      data-testid="category-container"
-    >
+    <>
+      {site_ops.length > 0 && (
+        <div className="pt-4">
+          <SiteOpsShowcase items={site_ops} locale={locale} />
+        </div>
+      )}
+      <div
+        className="flex flex-col small:flex-row small:items-start py-6 content-container"
+        data-testid="category-container"
+      >
       <RefinementList sortBy={sort} data-testid="sort-by-container" />
       <div className="w-full">
         <div className="flex flex-row mb-8 text-2xl-semi gap-4">
@@ -93,5 +109,6 @@ export default function CategoryTemplate({
         </Suspense>
       </div>
     </div>
+    </>
   )
 }

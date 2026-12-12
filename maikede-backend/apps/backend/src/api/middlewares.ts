@@ -4,6 +4,7 @@ import { PolicyOperation } from "@medusajs/framework/utils"
 import { exceedsReviewRequestByteLimit, MAX_REVIEW_REQUEST_BYTES } from "../lib/review-input"
 import { operatorPolicy } from "./auth/operator-policy"
 import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
+import { readSiteOps, writeSiteOps } from "./admin/site-ops/permission"
 import { emptyRefundIntentBody, prepareRefundIntentBody, reconcileRefundIntentBody } from "./admin/refund-intents/contract"
 import { denyNativeRefund, denyWorkflowMutation, guardPayPalOrderCancellation, redactRefundCapabilities } from "./admin/refund-safety"
 import { requireOwnCustomer } from "./auth/customer-author"
@@ -47,6 +48,21 @@ export default defineMiddlewares({
       matcher: "/admin/product-questions/:id",
       methods: ["POST"],
       middlewares: [authenticate("user", ["session", "bearer"]), moderateProductQuestions],
+    },
+    {
+      matcher: "/admin/site-ops",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readSiteOps],
+    },
+    {
+      matcher: "/admin/site-ops",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), writeSiteOps],
+    },
+    {
+      matcher: "/admin/site-ops/:id",
+      methods: ["POST", "DELETE"],
+      middlewares: [authenticate("user", ["session", "bearer"]), writeSiteOps],
     },
     ...["/admin/refund-intents", "/admin/refund-intents/:id"].map((matcher) => ({
       matcher,

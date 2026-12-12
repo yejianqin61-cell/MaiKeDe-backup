@@ -2,11 +2,13 @@ import { Metadata } from "next"
 
 import FeaturedProducts from "@modules/home/components/featured-products"
 import Hero from "@modules/home/components/hero"
+import SiteOpsShowcase from "@modules/home/components/site-ops-showcase"
 import ProductPreview from "@modules/products/components/product-preview"
 import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getLocale } from "@lib/data/locale-actions"
+import { listSiteOps } from "@lib/data/site-ops"
 import { dictionary, resolveLocale } from "@lib/i18n/dictionary"
 
 export const metadata: Metadata = {
@@ -28,29 +30,34 @@ export default async function Home(props: {
     return null
   }
 
-  const { collections } = await listCollections({
-    fields: "id, handle, title",
-  })
+  const [rawLocale, { collections }, { site_ops }] = await Promise.all([
+    getLocale(),
+    listCollections({ fields: "id, handle, title" }),
+    listSiteOps(),
+  ])
+  const locale = resolveLocale(rawLocale)
+  const t = dictionary[locale]
 
-  // The backend may not have any collections yet (just a bare test product,
-  // e.g. backend-01's skeleton deliverable). Fall back to listing products
-  // for the region directly so the homepage still proves "a product shows
-  // up" without depending on collection setup.
   if (!collections?.length) {
-    const t = dictionary[resolveLocale(await getLocale())]
     const {
       response: { products },
     } = await listProducts({
       regionId: region.id,
-      queryParams: { fields: "*variants.calculated_price" },
+      queryParams: { fields: "*variants.calculated_price,+metadata" },
     })
 
     if (!products.length) {
-      return <Hero />
+      return (
+        <>
+          <SiteOpsShowcase items={site_ops} locale={locale} />
+          <Hero />
+        </>
+      )
     }
 
     return (
       <>
+        <SiteOpsShowcase items={site_ops} locale={locale} />
         <Hero />
         <div className="content-container py-12 small:py-24">
           <h2
@@ -73,6 +80,7 @@ export default async function Home(props: {
 
   return (
     <>
+      <SiteOpsShowcase items={site_ops} locale={locale} />
       <Hero />
       <div className="py-12">
         <ul className="flex flex-col gap-x-6">

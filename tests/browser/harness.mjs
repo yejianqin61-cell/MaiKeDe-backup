@@ -65,7 +65,7 @@ export async function runIsolatedViteBrowser({
     cacheDir: path.join(output, `${name}-vite-cache`),
     appType: "custom",
     esbuild: { jsx: "automatic" },
-    server: { host: "127.0.0.1", port: 0, open: false, hmr: false },
+    server: { host: "127.0.0.1", port: 0, open: false, hmr: false, fs: { allow: [root] } },
     plugins: [{
       name: `${name}-fixture`,
       resolveId(source) {
