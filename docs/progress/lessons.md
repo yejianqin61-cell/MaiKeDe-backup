@@ -1,6 +1,6 @@
 # 工程经验与回归入口
 
-2026-12-12 · V7 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
+2026-12-12 · V8 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
 
 **历史记录最值得保留的结论：**命令退出成功不保证落库正确；服务可达也不保证业务通过。下面的入口来自历史资料，尚未在当前版本重跑。当前交付状态以[需求台账](implementation-status.md)为准。
 
@@ -156,8 +156,27 @@
 `src/lib/sales-report.ts` 严格分离本地时区日历窗口与 UTC 瞬时窗口，校验合法 IANA 时区及最大 `+14:00` 偏移下的 ISO 周桶归属，同时 `merchant-ownership.ts` 统一导出 `SELF_MERCHANT_ID = "merch_maikede_self"`。
 断言沉淀在 `tests/quality/p4-adversarial.test.mjs`，已接入 `npm run check`（`regression` 100/100 通过）与 `npm run check:browser`（10/10 套件通过）。
 
+**L-37 · Medusa 构建期容器初始化不跳过 Redis，而生产启用 Redis 必须对畸形地址快速失败。** 2026-12-12（`26932e2`／`807c575`），`medusa build` 生成类型时调用 `initializeContainer(..., { skipDbConnection: true })` 却不跳过急切连接的 Redis 模块。
+反之在生产开启 `MAIKEDE_ENABLE_REDIS=true` 时，若对畸形或含 NUL 字节的 `REDIS_URL` 静默回退到内存 fake Redis，多实例分布式锁与事件总线会静默失效。
+
+`medusa-config.ts` 默认在离线构建与本地单测不挂载外部 Redis，而在 `MAIKEDE_ENABLE_REDIS=true` 时严格校验 `redis://`／`rediss://` URL 并拒绝 NUL 字节，违例立即报错退出。
+断言沉淀在 `tests/quality/p5-production-and-recovery.test.mjs`，已接入 `npm run check:build`（7/7 阶段、`regression` 108/108 通过）。
+
+**L-38 · 动态目录页的静态参数生成须容忍构建期无后端并过滤空句柄。** 2026-12-12（`26932e2`／`807c575`），Next.js 在 `next build` 阶段执行 `categories`、`collections`、`products` 页面的 `generateStaticParams`。
+离线构建直连后端会因 `ECONNREFUSED` 中断，上游返回空 `handle` 或空 `countryCode` 也会拼出非法静态路由参数。
+
+前台动态目录页统一捕获构建期离线连接错误并降级为空预渲染列表，同时过滤空句柄与空白国家码，保证 CI 与本地离线构建可复现。
+断言沉淀在 `tests/quality/p5-production-and-recovery.test.mjs`，已接入 `npm run check:build`（7/7 阶段通过）。
+
+**L-39 · 生产准入与灾备恢复脚本须阻断 IPv6 映射回环／云元数据地址、参数注入及软链逃逸。** 2026-12-12（`807c575`），只拦截字面量 `localhost`／`127.0.0.1` 会放行 `[::ffff:127.0.0.1]` 与链路本地元数据地址 `169.254.169.254`。
+同时，灾备脚本若缺少 `pg_dump`／`pg_restore` `--` 选项隔离、生产库端点别名比对、`lstatSync` 符号链接检查或常量时间验签，会带来参数注入、误写生产库与路径逃逸风险。
+
+`scripts/verify-production-readiness.mjs` 与 `scripts/backup-restore-drill.mjs` 现统一拦截 IPv4／IPv6 回环、私网与链路本地地址，隔离 CLI 参数并拒绝恢复到同端点生产库，使用 `lstatSync` 阻断软链且以 `timingSafeEqual` 校验 SHA-256 签名。
+对抗断言沉淀在 `tests/quality/p5-production-and-recovery.test.mjs`，已接入 `npm run check`（`regression` 108/108 通过）与 `npm run check:backup-drill`（5/5 通过）。
+
 ## 变更记录
 
+- 2026-12-12：新增 `L-37 Medusa 构建期容器初始化不跳过 Redis，而生产启用 Redis 必须对畸形地址快速失败`、`L-38 动态目录页的静态参数生成须容忍构建期无后端并过滤空句柄`、`L-39 生产准入与灾备恢复脚本须阻断 IPv6 映射回环／云元数据地址、参数注入及软链逃逸`。
 - 2026-12-12：新增 `L-33 原生商品更新的 metadata:null 深合并抹除与批量／导入发布绕过须在中间件层拦截`、`L-34 后台权限守卫须用文件系统级路由扫描防止新增端点或原生导入漏挂中间件`、`L-35 多币种拆单销售报表须以行项目真实归属覆盖伪造元数据并去重合并多源退款`、`L-36 报表时区日历窗口须同 UTC 瞬时窗口解耦并严控跨世纪周桶与最大偏移边界`。
 - 2026-12-12：新增 `L-30 自建资料路由不能放任框架原生顾客接口直写 metadata`、`L-31 优惠券核销须双锁排序、校验幂等购物车归属并在写库失败时回退计数`、`L-32 CSV 公式注入防御须剥离零宽字符、C1 控制符与双向排版符前缀`。
 - 2026-12-12：新增 `L-27 超时取消不能缺省信任订单聚合支付状态或跳过二次重查`、`L-28 退换货与退款必须共享同一实收净额与数量天花板`、`L-29 实物退货入库不能在仓位缺失时静默跳过回补`。

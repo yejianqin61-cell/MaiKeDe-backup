@@ -1,8 +1,8 @@
 # 一期商城需求状态台账
 
-2026-12-12 · V11 · 工作台账 · 历史基线：2026-12-06 / `d0d814d`
+2026-12-12 · V12 · 工作台账 · 历史基线：2026-12-06 / `d0d814d`
 
-**当前：**多币种拆单销售对账报表、商家工作台提审及平台治理双角色隔离已通过根门禁与 10 套 Chromium 回归；Docker 实库待重登复跑，外部登录／支付／税务凭证与客户商品表／证书仍待提供。
+**当前：**一期 19 项需求的非外部凭证功能、双端离线生产构建（7/7）、10 套 Chromium 回归、并发守恒压测（5/5）及签名灾备演练（5/5）已在 `807c575` 闭环；对外放量待甲方移交外部凭证（PayPal、生产域名／TLS、真实商品表与证书、生产 Publishable Key），本地 Docker 实库套件待当前会话重登后复跑。
 
 范围和验收标准沿用[一期交付排期](../phase-one-delivery-plan.md#2-逐项设计与验收)。执行顺序及外部跳过口径见[实施路线](implementation-plan.md)。
 
@@ -31,9 +31,14 @@
 | R-16 | 支付中心 | 部分：PayPal 金额、扣款核对、传输 | 部分通过：[未实付](../tasks/phase-a/acceptance.md#6-遗留项) | [离线契约通过](payment-contract-summary.md) | 缺凭证：真实扣款、原路退款跳过；就绪后与账单核对 |
 | R-17 | 商家后台 | 核心已接通：[商家概览、查单报价与商品提审隔离](admin-operations-summary.md) | 部分通过：手动订单可查、询价可报价 | `6ea6fc1` 单测、绕过防护回归与双角色浏览器通过；实库待重登 | — |
 | R-18 | 平台管理后台 | 核心已接通：[双角色矩阵、商品终审与全路由守卫](admin-operations-summary.md) | 待交付 | `6ea6fc1` 全路由守卫扫描与 `dual-role-governance` 浏览器通过；RBAC 未验 | — |
-| R-19 | 部署、回归与移交 | 部分：根门禁与 CI 定义 | 待交付 | 本地生产构建通过；未部署、未压测 | 生产云、域名权限或 TLS 证书缺失时跳过生产验证；就绪后复验 |
+| R-19 | 部署、回归与移交 | 核心已接通：[Redis、双端构建、压测灾备与移交手册](phase-one-handover-summary.md) | 待交付 | `807c575` `check:build` 7/7、压测 5/5、灾备 5/5 与 `pre-handover` 准入通过 | 生产云、域名／TLS／CDN 与甲方密钥待移交；就绪后跑 `go-live` |
 
 ## 门禁证据
+
+2026-12-12 · [一期非外部凭证全路线交付与移交 P5](phase-one-handover-summary.md) `807c575`：`npm run check:build` 7/7 通过（`QUALITY_BASE_REF=6d65574` 0 注释、双端生产构建）。
+`unit:backend` 11/11 套件 192/192 通过；`regression` 108/108 通过；`npm run check:browser` Chromium 10/10 通过。
+`npm run check:stress` 并发守恒压测 5/5 通过；`npm run check:backup-drill` 签名防篡改与隔离 `pg_restore` 演练 5/5 通过；`check:readiness -- --mode=pre-handover` 通过。
+`npm run check:db` 隔离 PostgreSQL HTTP 套件已完成类型检查，待当前 Ubuntu 登录会话重新登录激活 `docker` 组权限后复跑。
 
 2026-12-12 · [多币种销售报表与双角色治理隔离 P4](admin-operations-summary.md) `6ea6fc1`：`npm run check` 5/5 通过（`unit:backend` 11/11 套件 192/192、`regression` 100/100）。
 `npm run check:browser` Chromium 10/10 通过（新增 `sales-reports-admin`、`dual-role-governance`，连同既有 8 套全绿）。
@@ -67,19 +72,22 @@
 
 | 入口 | 结果 | 证据边界 |
 | --- | --- | --- |
-| `npm run check:build` | `db157f4` 七阶段通过；后端 166 条、根回归 60 条 | 两端生产构建通过；不是上线验收 |
-| `npm run check:db -- --suite=module` | 真实隔离 PostgreSQL 10/10 | [账本并发回归](refund-safety-summary.md)；不调用网关 |
-| `npm run check:db -- --suite=http` | 隔离 Medusa / PostgreSQL 13/13 | [对账与恢复回归](refund-safety-summary.md)；PayPal 为内存替身 |
-| `npm run check:browser` | `6ea6fc1` Chromium 10/10 套件通过 | 覆盖销售报表、双角色治理、会员前后台、售后、订单、评价问答、退款与运营位（Mock API）；非实库 E2E |
-| `npm run check:refund-browser` | Chromium 4 项检查（`01e7d18`） | 真实 Admin 组件配合 Mock API；现已统一并入 `check:browser` |
-| Medusa 生产构建 | 后端和 Admin 均通过 | 日志使用 fake Redis；未部署或压测 |
-| Next 15.3.9 生产构建 | 通过，类型检查运行，生成 77 个静态页面 | 构建跳过 lint，不声称前端 lint 通过 |
+| `npm run check:build` | `807c575` 七阶段 7/7 通过；后端 192/192、根回归 108/108 | 离线双端生产构建通过（`QUALITY_BASE_REF=6d65574` 0 注释）；非云上放量验收 |
+| `npm run check:db -- --suite=module` | 真实隔离 PostgreSQL 10/10 | [账本并发回归](refund-safety-summary.md)；当前 shell 待重登 `docker` 组复跑 |
+| `npm run check:db -- --suite=http` | 隔离 Medusa / PostgreSQL 13/13（评价 8/8） | 历史隔离库通过；当前 shell 待重登 `docker` 组复跑最新套件 |
+| `npm run check:browser` | `807c575` Chromium 10/10 套件通过 | 覆盖报表、双角色治理、会员前后台、售后、订单、评价问答、退款与运营位 |
+| `npm run check:stress` | `807c575` 并发守恒压测 5/5 通过 | 验证资金、库存、优惠券与未付超时 TOCTOU 并发不变量；非云端实网压测 |
+| `npm run check:backup-drill` | `807c575` 签名备份与恢复演练 5/5 通过 | SHA-256 常量时间验签、篡改拦截与零分差核对；生产实库仍须按 SOP 执行 |
+| `npm run check:readiness` | `807c575` `--mode=pre-handover` 通过 | 校验职责分离、Redis TLS 与 IPv6／元数据地址拦截；`go-live` 待甲方密钥 |
+| Medusa 生产构建 | 后端与 Admin 均通过（`807c575`） | 构建期无外部 Redis；生产须开启 `MAIKEDE_ENABLE_REDIS=true` 与 `rediss://` |
+| Next 15.3.9 生产构建 | 通过（`807c575`），动态目录离线容错预渲染 | 构建运行类型检查并跳过 lint；生产须注入正式 `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` |
 | 后端 lint | 0 错误、30 告警 | 本地检查，不把告警计为已修复 |
-| 真实商户资金 E2E、Webhook | 未运行 | PayPal 外部请求只连接替身，不发生真实资金操作 |
-| 远程 CI、生产压测 | 未运行 | Ubuntu 已定义退款数据库和浏览器门禁；生产多实例待验证 |
+| 真实商户资金 E2E、Webhook | 外部跳过（待 `C-1` PayPal 密钥） | PayPal 仅连离线替身；甲方移交密钥后做真实扣款与原路退款对账 |
+| 生产云域名、TLS、CDN 与远程 CI | 外部跳过（待 `C-2` 云域名与证书） | 已交付[生产部署与移交手册](../production-deployment-and-handover.md)；上线前须跑 `go-live` 核验 |
 
 ## 变更记录
 
+- 2026-12-12：P5 生产准备、灾备压测与移交 `807c575` 交付 `R-19 部署、回归与移交`（分布式 Redis 快速失败配置、离线双端构建 `check:build` 7/7、192/192 单测、108/108 回归、10/10 浏览器、压测 5/5、灾备演练 5/5 与移交手册）；外部凭证与云域名保持外部跳过，本地 Docker 实库待重登复跑。
 - 2026-12-12：P4 报表与双角色治理 `6ea6fc1` 交付 `R-10 销售报表`、`R-17 商家后台`与 `R-18 平台管理后台`；`check` 5/5（192/192、100/100）与 `check:browser` 10/10 通过，Docker 实库待重登复跑，外部凭证边界不变。
 - 2026-12-12：P3 会员与营销 `8613f04` 交付 `R-11 会员账号与注册资料`、`R-12 用户画像与标签`、`R-13 画像推荐与询价入口`与 `R-15 基础优惠券`；`check` 5/5（187/187、94/94）与 `check:browser` 8/8 通过，实库待重登复跑，外部凭证边界不变。
 - 2026-12-12：P2 交易与售后闭环 `4e498ce` 交付 `R-1 多商家数据骨架`、`R-7 订单全流程`超时与物流签收、`R-8 运费与销售税`分层税率表及 `R-9 售后`三态退换货入库闭环；`check` 5/5（184/184、90/90）与 `check:browser` 6/6 通过，Docker 实库待重登复跑，外部支付／税务凭证未验。
