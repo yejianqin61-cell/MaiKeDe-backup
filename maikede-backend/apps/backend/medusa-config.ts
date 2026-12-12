@@ -13,10 +13,26 @@ const mediaOptions = fixtureMediaRoot ? {
 } : { private_upload_dir: join(process.cwd(), ".private-files") }
 const useLocalMedia = Boolean(fixtureMediaRoot) || process.env.EXECUTION_CONTEXT !== "medusa-cloud"
 const configuredRedisUrl = typeof process.env.REDIS_URL === "string" ? process.env.REDIS_URL.trim() : ""
-const enableDistributedRedis =
-  !isolated &&
-  process.env.MAIKEDE_ENABLE_REDIS === "true" &&
-  /^rediss?:\/\/\S+$/i.test(configuredRedisUrl)
+const enableDistributedRedis = !isolated && process.env.MAIKEDE_ENABLE_REDIS === "true"
+if (enableDistributedRedis) {
+  if (!configuredRedisUrl || /[\u0000-\u001f\u007f-\u009f\s]/.test(configuredRedisUrl)) {
+    throw new Error(
+      "MAIKEDE_ENABLE_REDIS=true requires a non-empty REDIS_URL without whitespace or control characters"
+    )
+  }
+  let parsedRedisUrl: URL
+  try {
+    parsedRedisUrl = new URL(configuredRedisUrl)
+  } catch {
+    throw new Error("MAIKEDE_ENABLE_REDIS=true requires a valid REDIS_URL")
+  }
+  if (
+    (parsedRedisUrl.protocol !== "redis:" && parsedRedisUrl.protocol !== "rediss:") ||
+    !parsedRedisUrl.hostname
+  ) {
+    throw new Error("MAIKEDE_ENABLE_REDIS=true requires REDIS_URL with redis:// or rediss:// protocol")
+  }
+}
 
 module.exports = defineConfig({
   projectConfig: {

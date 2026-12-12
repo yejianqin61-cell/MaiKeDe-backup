@@ -1,13 +1,14 @@
 import assert from "node:assert/strict"
-import { createHash, createHmac } from "node:crypto"
+import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from "node:fs"
 import os from "node:os"
@@ -18,9 +19,70 @@ import { fileURLToPath } from "node:url"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const SAFE_BUNDLE_ENTRY_PATTERN = /^(?:tables|media)\/[A-Za-z0-9._-]{1,120}$/
 const ISOLATED_RESTORE_DB_NAME_PATTERN = /^[A-Za-z0-9_-]+_(?:restore|drill)_[A-Za-z0-9_-]+$/
+const CONTROL_OR_SPACE_PATTERN = /[\u0000-\u001f\u007f-\u009f\s]/
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f-\u009f]/
+const FORBIDDEN_TABLE_NAMES = new Set(["__proto__", "constructor", "prototype"])
+const MINOR_AMOUNT_PATTERN = /^(?:0|[1-9]\d{0,17})$/
 
 function sha256Hex(buffer) {
   return createHash("sha256").update(buffer).digest("hex")
+}
+
+function constantTimeStringEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string") return false
+  const leftBuf = Buffer.from(left, "utf8")
+  const rightBuf = Buffer.from(right, "utf8")
+  if (leftBuf.byteLength !== rightBuf.byteLength) return false
+  return timingSafeEqual(leftBuf, rightBuf)
+}
+
+function validateSafeDumpFilePath(rawPath, fieldName) {
+  if (typeof rawPath !== "string" || !rawPath.trim()) {
+    throw new Error(`${fieldName} must be a non-empty .dump file path`)
+  }
+  if (CONTROL_CHAR_PATTERN.test(rawPath)) {
+    throw new Error(`${fieldName} must not contain control characters`)
+  }
+  const trimmed = rawPath.trim()
+  const baseName = path.basename(trimmed)
+  if (
+    trimmed.startsWith("-") ||
+    baseName.startsWith("-") ||
+    trimmed.split(/[\\/]+/).includes("..")
+  ) {
+    throw new Error(`${fieldName} must not start with '-' or contain '..' traversal segments`)
+  }
+  if (!trimmed.endsWith(".dump") || baseName.length <= ".dump".length) {
+    throw new Error(`${fieldName} must end with .dump`)
+  }
+  return trimmed
+}
+
+function parseSafePostgresUrl(rawUrl, fieldName) {
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) {
+    throw new Error(`${fieldName} is required`)
+  }
+  if (CONTROL_OR_SPACE_PATTERN.test(rawUrl.trim()) || CONTROL_CHAR_PATTERN.test(rawUrl)) {
+    throw new Error(`${fieldName} must not contain whitespace or control characters`)
+  }
+  const trimmed = rawUrl.trim()
+  let parsed
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    throw new Error(`${fieldName} is malformed`)
+  }
+  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+    throw new Error(`${fieldName} must use postgres:// or postgresql://`)
+  }
+  if (!parsed.hostname) {
+    throw new Error(`${fieldName} must specify a hostname`)
+  }
+  const dbName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""))
+  if (!dbName || dbName.includes("/") || CONTROL_CHAR_PATTERN.test(dbName)) {
+    throw new Error(`${fieldName} must specify a valid database name`)
+  }
+  return { trimmed, parsed, dbName }
 }
 
 function canonicalManifestPayload(manifest) {
@@ -55,29 +117,37 @@ export function assertSafeRestoreTargetDatabaseUrl(targetDatabaseUrl, env = proc
       "Refusing database restore without MAIKEDE_RESTORE_DRILL_CONFIRMED=1 safety acknowledgement"
     )
   }
-  if (typeof targetDatabaseUrl !== "string" || !targetDatabaseUrl.trim()) {
-    throw new Error("Target restore DATABASE_URL is required")
-  }
-  let parsed
-  try {
-    parsed = new URL(targetDatabaseUrl.trim())
-  } catch {
-    throw new Error("Target restore DATABASE_URL is malformed")
-  }
-  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
-    throw new Error("Target restore DATABASE_URL must use postgres:// or postgresql://")
-  }
-  const dbName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""))
+  const { trimmed, parsed, dbName } = parseSafePostgresUrl(
+    targetDatabaseUrl,
+    "Target restore DATABASE_URL"
+  )
   if (!ISOLATED_RESTORE_DB_NAME_PATTERN.test(dbName)) {
     throw new Error(
       `Refusing restore into '${dbName || "(empty)"}': target database name must carry an explicit _restore_ or _drill_ isolation suffix`
     )
   }
-  if (
-    env.PRODUCTION_DATABASE_URL &&
-    targetDatabaseUrl.trim() === String(env.PRODUCTION_DATABASE_URL).trim()
-  ) {
-    throw new Error("Refusing restore: target DATABASE_URL matches PRODUCTION_DATABASE_URL")
+  if (env.PRODUCTION_DATABASE_URL) {
+    const rawProd = String(env.PRODUCTION_DATABASE_URL).trim()
+    if (trimmed === rawProd) {
+      throw new Error("Refusing restore: target DATABASE_URL matches PRODUCTION_DATABASE_URL")
+    }
+    try {
+      const prodParsed = new URL(rawProd)
+      const prodDbName = decodeURIComponent(prodParsed.pathname.replace(/^\/+/, ""))
+      if (
+        prodParsed.hostname.toLowerCase() === parsed.hostname.toLowerCase() &&
+        (prodParsed.port || "5432") === (parsed.port || "5432") &&
+        prodDbName === dbName
+      ) {
+        throw new Error(
+          "Refusing restore: target database endpoint matches PRODUCTION_DATABASE_URL"
+        )
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith("Refusing restore:")) {
+        throw err
+      }
+    }
   }
   return {
     protocol: parsed.protocol,
@@ -88,27 +158,25 @@ export function assertSafeRestoreTargetDatabaseUrl(targetDatabaseUrl, env = proc
 }
 
 export function buildPgDumpArgs({ sourceDatabaseUrl, outputDumpFile }) {
-  if (typeof sourceDatabaseUrl !== "string" || !/^postgres(?:ql)?:\/\/\S+$/i.test(sourceDatabaseUrl)) {
-    throw new Error("Invalid sourceDatabaseUrl for pg_dump")
-  }
-  if (typeof outputDumpFile !== "string" || !outputDumpFile.trim().endsWith(".dump")) {
-    throw new Error("outputDumpFile must end with .dump")
-  }
+  const { trimmed: safeSourceUrl } = parseSafePostgresUrl(
+    sourceDatabaseUrl,
+    "Invalid sourceDatabaseUrl for pg_dump"
+  )
+  const safeDumpFile = validateSafeDumpFilePath(outputDumpFile, "outputDumpFile")
   return [
     "--format=custom",
     "--no-owner",
     "--no-acl",
     "--compress=6",
-    `--file=${outputDumpFile.trim()}`,
-    sourceDatabaseUrl.trim(),
+    `--file=${safeDumpFile}`,
+    "--",
+    safeSourceUrl,
   ]
 }
 
 export function buildPgRestoreArgs({ targetDatabaseUrl, inputDumpFile, env = process.env }) {
   assertSafeRestoreTargetDatabaseUrl(targetDatabaseUrl, env)
-  if (typeof inputDumpFile !== "string" || !inputDumpFile.trim().endsWith(".dump")) {
-    throw new Error("inputDumpFile must end with .dump")
-  }
+  const safeDumpFile = validateSafeDumpFilePath(inputDumpFile, "inputDumpFile")
   return [
     "--clean",
     "--if-exists",
@@ -117,8 +185,17 @@ export function buildPgRestoreArgs({ targetDatabaseUrl, inputDumpFile, env = pro
     "--exit-on-error",
     "--single-transaction",
     `--dbname=${targetDatabaseUrl.trim()}`,
-    inputDumpFile.trim(),
+    "--",
+    safeDumpFile,
   ]
+}
+
+function parseStrictMinorAmount(rawValue, label) {
+  const str = typeof rawValue === "string" ? rawValue : String(rawValue ?? "")
+  if (!MINOR_AMOUNT_PATTERN.test(str)) {
+    throw new Error(`Invalid minor-unit ledger value in ${label}`)
+  }
+  return BigInt(str)
 }
 
 function summarizeSnapshotLedgers(tables) {
@@ -129,13 +206,13 @@ function summarizeSnapshotLedgers(tables) {
 
   for (const order of tables.orders ?? []) {
     if (order.status === "canceled") continue
-    const minor = BigInt(order.captured_minor)
+    const minor = parseStrictMinorAmount(order.captured_minor, "orders.captured_minor")
     if (order.currency_code === "usd") usdGross += minor
     if (order.currency_code === "eur") eurGross += minor
   }
   for (const intent of tables.refund_intents ?? []) {
     if (intent.status !== "succeeded") continue
-    const minor = BigInt(intent.amount_minor)
+    const minor = parseStrictMinorAmount(intent.amount_minor, "refund_intents.amount_minor")
     if (intent.currency_code === "usd") usdRefunded += minor
     if (intent.currency_code === "eur") eurRefunded += minor
   }
@@ -164,7 +241,7 @@ export function createLogicalBackupBundle({
   const sortedTableNames = Object.keys(tables).sort()
 
   for (const tableName of sortedTableNames) {
-    if (!/^[a-z0-9_]{1,64}$/.test(tableName)) {
+    if (!/^[a-z0-9_]{1,64}$/.test(tableName) || FORBIDDEN_TABLE_NAMES.has(tableName)) {
       throw new Error(`Invalid backup table name: ${tableName}`)
     }
     const rows = tables[tableName]
@@ -219,9 +296,17 @@ export function createLogicalBackupBundle({
 }
 
 export function verifyBackupBundle({ bundleDir, signingKey = null }) {
-  const manifestPath = path.join(bundleDir, "manifest.json")
+  const resolvedRoot = path.resolve(bundleDir)
+  if (!existsSync(resolvedRoot) || lstatSync(resolvedRoot).isSymbolicLink() || !lstatSync(resolvedRoot).isDirectory()) {
+    return { ok: false, error: "bundleDir must be a real directory (not a symlink)" }
+  }
+  const manifestPath = path.join(resolvedRoot, "manifest.json")
   if (!existsSync(manifestPath)) {
     return { ok: false, error: "manifest.json is missing from backup bundle" }
+  }
+  const manifestStat = lstatSync(manifestPath)
+  if (manifestStat.isSymbolicLink() || !manifestStat.isFile()) {
+    return { ok: false, error: "manifest.json must be a regular file (not a symlink)" }
   }
   let manifest
   try {
@@ -233,12 +318,17 @@ export function verifyBackupBundle({ bundleDir, signingKey = null }) {
     return { ok: false, error: "Unsupported backup manifest format_version" }
   }
 
-  const expectedSignature = computeManifestSignature(manifest, signingKey)
-  if (manifest.signature !== expectedSignature) {
+  let expectedSignature
+  try {
+    expectedSignature = computeManifestSignature(manifest, signingKey)
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Invalid signing key" }
+  }
+  if (!constantTimeStringEqual(manifest.signature, expectedSignature)) {
     return { ok: false, error: "Backup manifest signature verification failed" }
   }
 
-  const resolvedRoot = path.resolve(bundleDir)
+  const seenEntryPaths = new Set()
   for (const entry of manifest.entries) {
     if (
       typeof entry?.relative_path !== "string" ||
@@ -247,12 +337,37 @@ export function verifyBackupBundle({ bundleDir, signingKey = null }) {
     ) {
       return { ok: false, error: `Unsafe backup entry path: ${String(entry?.relative_path)}` }
     }
+    if (entry.relative_path.startsWith("tables/")) {
+      const tableBase = path.basename(entry.relative_path, ".json")
+      if (!entry.relative_path.endsWith(".json") || FORBIDDEN_TABLE_NAMES.has(tableBase)) {
+        return { ok: false, error: `Forbidden backup table entry: ${entry.relative_path}` }
+      }
+    }
+    if (seenEntryPaths.has(entry.relative_path)) {
+      return { ok: false, error: `Duplicate backup entry path: ${entry.relative_path}` }
+    }
+    seenEntryPaths.add(entry.relative_path)
+
+    if (!Number.isSafeInteger(entry.bytes) || entry.bytes < 0) {
+      return { ok: false, error: `Invalid byte length in manifest for ${entry.relative_path}` }
+    }
+    if (typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+      return { ok: false, error: `Invalid SHA-256 format in manifest for ${entry.relative_path}` }
+    }
+
     const fullPath = path.resolve(resolvedRoot, entry.relative_path)
     if (!fullPath.startsWith(resolvedRoot + path.sep)) {
       return { ok: false, error: "Backup entry escapes bundle root" }
     }
-    if (!existsSync(fullPath) || !statSync(fullPath).isFile()) {
+    if (!existsSync(fullPath)) {
       return { ok: false, error: `Missing backup artifact: ${entry.relative_path}` }
+    }
+    const entryStat = lstatSync(fullPath)
+    if (entryStat.isSymbolicLink() || !entryStat.isFile()) {
+      return {
+        ok: false,
+        error: `Backup artifact must be a regular file (symlinks forbidden): ${entry.relative_path}`,
+      }
     }
     const bytes = readFileSync(fullPath)
     if (bytes.byteLength !== entry.bytes) {
@@ -262,10 +377,32 @@ export function verifyBackupBundle({ bundleDir, signingKey = null }) {
       }
     }
     const actualHash = sha256Hex(bytes)
-    if (actualHash !== entry.sha256) {
+    if (!constantTimeStringEqual(actualHash, entry.sha256)) {
       return {
         ok: false,
         error: `SHA-256 checksum mismatch in ${entry.relative_path}`,
+      }
+    }
+  }
+
+  for (const topEntry of readdirSync(resolvedRoot)) {
+    if (topEntry !== "manifest.json" && topEntry !== "tables" && topEntry !== "media") {
+      return { ok: false, error: `Unlisted file or directory in backup bundle root: ${topEntry}` }
+    }
+  }
+  for (const subDir of ["tables", "media"]) {
+    const subPath = path.join(resolvedRoot, subDir)
+    if (!existsSync(subPath)) continue
+    const subStat = lstatSync(subPath)
+    if (subStat.isSymbolicLink() || !subStat.isDirectory()) {
+      return { ok: false, error: `Backup subdirectory ${subDir} must be a real directory` }
+    }
+    for (const childName of readdirSync(subPath)) {
+      const rel = `${subDir}/${childName}`
+      const childFull = path.join(subPath, childName)
+      const childStat = lstatSync(childFull)
+      if (childStat.isSymbolicLink() || !childStat.isFile() || !seenEntryPaths.has(rel)) {
+        return { ok: false, error: `Unlisted or non-regular file in backup bundle: ${rel}` }
       }
     }
   }
@@ -291,7 +428,7 @@ export function restoreLogicalBackupBundleToIsolatedTarget({
   mkdirSync(path.join(resolvedTarget, "tables"), { recursive: true })
   mkdirSync(path.join(resolvedTarget, "media"), { recursive: true })
 
-  const restoredTables = {}
+  const restoredTables = Object.create(null)
   const restoredMedia = new Map()
 
   for (const entry of verification.manifest.entries) {

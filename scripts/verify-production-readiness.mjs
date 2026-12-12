@@ -31,17 +31,130 @@ const REQUIRED_OPERATOR_ENV_KEYS = [
 
 const SAFE_OPERATOR_ID_PATTERN = /^[A-Za-z0-9_:@.-]{1,128}$/
 const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f-\u009f]/
+const ENV_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
+const FORBIDDEN_ENV_KEYS = new Set(["__proto__", "constructor", "prototype"])
+
+function parseIpv4Octets(host) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
+  if (!m) return null
+  const octets = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])]
+  return octets.every((n) => n >= 0 && n <= 255) ? octets : null
+}
+
+function expandIpv6Groups(rawIpv6) {
+  const zoneStripped = rawIpv6.split("%")[0]
+  let working = zoneStripped
+  const lastColon = working.lastIndexOf(":")
+  if (lastColon !== -1 && working.slice(lastColon + 1).includes(".")) {
+    const v4 = parseIpv4Octets(working.slice(lastColon + 1))
+    if (!v4) return null
+    const hi = ((v4[0] << 8) | v4[1]).toString(16)
+    const lo = ((v4[2] << 8) | v4[3]).toString(16)
+    working = `${working.slice(0, lastColon)}:${hi}:${lo}`
+  }
+  const halves = working.split("::")
+  if (halves.length > 2) return null
+  const left = halves[0] ? halves[0].split(":") : []
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : []
+  if (halves.length === 1 && left.length !== 8) return null
+  if (halves.length === 2 && left.length + right.length >= 8) return null
+  const missing = halves.length === 2 ? 8 - (left.length + right.length) : 0
+  const full = [...left, ...Array(missing).fill("0"), ...right]
+  if (full.length !== 8) return null
+  const nums = []
+  for (const part of full) {
+    if (!/^[0-9a-f]{1,4}$/i.test(part)) return null
+    nums.push(parseInt(part, 16))
+  }
+  return nums
+}
+
+function isLoopbackOrLinkLocalIpv4(octets) {
+  const [a, b] = octets
+  return a === 127 || a === 0 || (a === 169 && b === 254)
+}
+
+function isPrivateIpv4(octets) {
+  const [a, b] = octets
+  return (
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127)
+  )
+}
+
+function classifyHost(hostname) {
+  const clean = String(hostname || "")
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.+$/g, "")
+  if (!clean) {
+    return { loopbackOrLocal: true, privateNetwork: true }
+  }
+  if (
+    clean === "localhost" ||
+    clean.endsWith(".localhost") ||
+    clean.endsWith(".local") ||
+    clean.endsWith(".localdomain") ||
+    clean.endsWith(".invalid") ||
+    clean.endsWith(".test") ||
+    clean.endsWith(".example")
+  ) {
+    return { loopbackOrLocal: true, privateNetwork: true }
+  }
+
+  const v4 = parseIpv4Octets(clean)
+  if (v4) {
+    const lo = isLoopbackOrLinkLocalIpv4(v4)
+    return { loopbackOrLocal: lo, privateNetwork: lo || isPrivateIpv4(v4) }
+  }
+
+  if (clean.includes(":")) {
+    const groups = expandIpv6Groups(clean)
+    if (!groups) {
+      return { loopbackOrLocal: true, privateNetwork: true }
+    }
+    const allZeroPrefix6 = groups.slice(0, 6).every((g) => g === 0)
+    const allZeroPrefix5 = groups.slice(0, 5).every((g) => g === 0)
+    if (allZeroPrefix6 && groups[6] === 0 && (groups[7] === 0 || groups[7] === 1)) {
+      return { loopbackOrLocal: true, privateNetwork: true }
+    }
+    if ((allZeroPrefix5 && groups[5] === 0xffff) || (allZeroPrefix6 && (groups[6] !== 0 || groups[7] !== 0))) {
+      const mappedV4 = [
+        (groups[6] >> 8) & 0xff,
+        groups[6] & 0xff,
+        (groups[7] >> 8) & 0xff,
+        groups[7] & 0xff,
+      ]
+      const lo = isLoopbackOrLinkLocalIpv4(mappedV4)
+      return { loopbackOrLocal: lo, privateNetwork: lo || isPrivateIpv4(mappedV4) }
+    }
+    if ((groups[0] & 0xffc0) === 0xfe80) {
+      return { loopbackOrLocal: true, privateNetwork: true }
+    }
+    if ((groups[0] & 0xfe00) === 0xfc00) {
+      return { loopbackOrLocal: false, privateNetwork: true }
+    }
+    return { loopbackOrLocal: false, privateNetwork: false }
+  }
+
+  if (!clean.includes(".")) {
+    return { loopbackOrLocal: true, privateNetwork: true }
+  }
+  if (
+    clean.endsWith(".internal") ||
+    clean.endsWith(".corp") ||
+    clean.endsWith(".home.arpa") ||
+    clean.endsWith(".lan")
+  ) {
+    return { loopbackOrLocal: false, privateNetwork: true }
+  }
+  return { loopbackOrLocal: false, privateNetwork: false }
+}
 
 function isLoopbackHost(hostname) {
-  const lower = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "")
-  return (
-    lower === "localhost" ||
-    lower.endsWith(".localhost") ||
-    lower === "127.0.0.1" ||
-    lower.startsWith("127.") ||
-    lower === "::1" ||
-    lower === "0.0.0.0"
-  )
+  return classifyHost(hostname).loopbackOrLocal
 }
 
 export function validateHighEntropySecret(name, rawValue) {
@@ -71,8 +184,11 @@ function validateHttpsPublicUrl(name, rawValue, { allowPath = false } = {}) {
   if (typeof rawValue !== "string" || !rawValue.trim()) {
     return `${name} must be configured`
   }
+  if (CONTROL_CHAR_PATTERN.test(rawValue)) {
+    return `${name} contains whitespace or control characters`
+  }
   const trimmed = rawValue.trim()
-  if (CONTROL_CHAR_PATTERN.test(trimmed) || /\s/.test(trimmed)) {
+  if (/\s/.test(trimmed)) {
     return `${name} contains whitespace or control characters`
   }
   let parsed
@@ -84,8 +200,12 @@ function validateHttpsPublicUrl(name, rawValue, { allowPath = false } = {}) {
   if (parsed.protocol !== "https:") {
     return `${name} must use https:// in production`
   }
-  if (!parsed.hostname || isLoopbackHost(parsed.hostname)) {
+  const hostClass = classifyHost(parsed.hostname)
+  if (!parsed.hostname || hostClass.loopbackOrLocal) {
     return `${name} must not target a loopback host in production`
+  }
+  if (hostClass.privateNetwork) {
+    return `${name} must not target a private or non-public network host in production`
   }
   if (parsed.username || parsed.password || parsed.hash) {
     return `${name} must not embed credentials or URL fragments`
@@ -185,6 +305,8 @@ export function validateProductionReadiness({
   const rawRedis = typeof backendEnv.REDIS_URL === "string" ? backendEnv.REDIS_URL.trim() : ""
   if (!rawRedis) {
     blockers.push("REDIS_URL must be configured in production")
+  } else if (CONTROL_CHAR_PATTERN.test(backendEnv.REDIS_URL) || /\s/.test(rawRedis)) {
+    blockers.push("REDIS_URL must not contain whitespace or control characters")
   } else {
     let parsedRedis = null
     try {
@@ -215,6 +337,8 @@ export function validateProductionReadiness({
   const rawDb = typeof backendEnv.DATABASE_URL === "string" ? backendEnv.DATABASE_URL.trim() : ""
   if (!rawDb) {
     blockers.push("DATABASE_URL must be configured in production")
+  } else if (CONTROL_CHAR_PATTERN.test(backendEnv.DATABASE_URL) || /\s/.test(rawDb)) {
+    blockers.push("DATABASE_URL must not contain whitespace or control characters")
   } else {
     let parsedDb = null
     try {
@@ -249,14 +373,36 @@ export function validateProductionReadiness({
     if (err) blockers.push(err)
   }
 
-  for (const [key, val] of [
-    ["MEDUSA_BACKEND_URL", storefrontEnv.MEDUSA_BACKEND_URL],
-    ["NEXT_PUBLIC_MEDUSA_BACKEND_URL", storefrontEnv.NEXT_PUBLIC_MEDUSA_BACKEND_URL],
-    ["NEXT_PUBLIC_BASE_URL", storefrontEnv.NEXT_PUBLIC_BASE_URL],
-  ]) {
-    const err = validateHttpsPublicUrl(key, val, { allowPath: false })
-    if (err) blockers.push(err)
+  const ssrBackendErr = validateHttpsPublicUrl(
+    "MEDUSA_BACKEND_URL",
+    storefrontEnv.MEDUSA_BACKEND_URL,
+    { allowPath: false }
+  )
+  if (ssrBackendErr) blockers.push(ssrBackendErr)
+
+  const publicBackendErr = validateHttpsPublicUrl(
+    "NEXT_PUBLIC_MEDUSA_BACKEND_URL",
+    storefrontEnv.NEXT_PUBLIC_MEDUSA_BACKEND_URL,
+    { allowPath: false }
+  )
+  if (publicBackendErr) blockers.push(publicBackendErr)
+
+  if (
+    !ssrBackendErr &&
+    !publicBackendErr &&
+    new URL(storefrontEnv.MEDUSA_BACKEND_URL.trim()).origin !==
+      new URL(storefrontEnv.NEXT_PUBLIC_MEDUSA_BACKEND_URL.trim()).origin &&
+    storefrontEnv.MAIKEDE_ALLOW_SPLIT_BACKEND_ORIGIN !== "true"
+  ) {
+    blockers.push(
+      "MEDUSA_BACKEND_URL and NEXT_PUBLIC_MEDUSA_BACKEND_URL must resolve to the same HTTPS origin"
+    )
   }
+
+  const baseErr = validateHttpsPublicUrl("NEXT_PUBLIC_BASE_URL", storefrontEnv.NEXT_PUBLIC_BASE_URL, {
+    allowPath: false,
+  })
+  if (baseErr) blockers.push(baseErr)
 
   const operatorMap = new Map()
   for (const key of REQUIRED_OPERATOR_ENV_KEYS) {
@@ -343,24 +489,72 @@ export function validateProductionReadiness({
   }
 }
 
+function parseDotenvRhs(rawRhs) {
+  const trimmedLeft = rawRhs.replace(/^[ \t]+/, "")
+  if (!trimmedLeft) return ""
+  const quote = trimmedLeft[0]
+  if (quote === '"' || quote === "'") {
+    let out = ""
+    let closedAt = -1
+    for (let i = 1; i < trimmedLeft.length; i++) {
+      const ch = trimmedLeft[i]
+      if (quote === '"' && ch === "\\" && i + 1 < trimmedLeft.length) {
+        const next = trimmedLeft[i + 1]
+        if (next === '"' || next === "\\" || next === "$") {
+          out += next
+          i += 1
+          continue
+        }
+        if (next === "n") {
+          out += "\n"
+          i += 1
+          continue
+        }
+        if (next === "r") {
+          out += "\r"
+          i += 1
+          continue
+        }
+        if (next === "t") {
+          out += "\t"
+          i += 1
+          continue
+        }
+      }
+      if (ch === quote) {
+        closedAt = i
+        break
+      }
+      out += ch
+    }
+    if (closedAt === -1) {
+      throw new Error("Unterminated quoted value in dotenv file")
+    }
+    const trailing = trimmedLeft.slice(closedAt + 1).trim()
+    if (trailing && !trailing.startsWith("#")) {
+      throw new Error("Unexpected trailing characters after quoted dotenv value")
+    }
+    return out
+  }
+  return trimmedLeft.replace(/\s+#.*$/, "").trim()
+}
+
 export function parseDotenvText(content) {
-  const out = {}
-  for (const rawLine of String(content || "").split(/\r?\n/)) {
-    const line = rawLine.trim()
-    if (!line || line.startsWith("#")) continue
+  const out = Object.create(null)
+  const normalized = String(content || "").replace(/^\uFEFF/, "")
+  for (const rawLine of normalized.split(/\r?\n/)) {
+    const trimmed = rawLine.trim()
+    if (!trimmed || trimmed.startsWith("#")) continue
+    const line = trimmed.startsWith("export ") ? trimmed.slice(7).trim() : trimmed
     const eqIdx = line.indexOf("=")
     if (eqIdx <= 0) continue
     const key = line.slice(0, eqIdx).trim()
-    let val = line.slice(eqIdx + 1).trim()
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1)
+    if (!ENV_KEY_PATTERN.test(key) || FORBIDDEN_ENV_KEYS.has(key)) {
+      continue
     }
-    out[key] = val
+    out[key] = parseDotenvRhs(line.slice(eqIdx + 1))
   }
-  return out
+  return { ...out }
 }
 
 function runCli() {

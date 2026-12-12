@@ -24,16 +24,19 @@ export async function generateStaticParams() {
     }
 
     const countryCodes = await listRegions().then((regions: StoreRegion[]) =>
-      regions?.map((r) => r.countries?.map((c) => c.iso_2)).flat()
+      regions
+        ?.map((r) => r.countries?.map((c) => c.iso_2))
+        .flat()
+        .filter((code): code is string => typeof code === "string" && code.length > 0)
     )
 
-    const categoryHandles = product_categories.map(
-      (category: any) => category.handle
-    )
+    const categoryHandles = product_categories
+      .map((category: any) => category?.handle)
+      .filter((handle: unknown): handle is string => typeof handle === "string" && handle.length > 0)
 
     const staticParams = countryCodes
-      ?.map((countryCode: string | undefined) =>
-        categoryHandles.map((handle: any) => ({
+      ?.map((countryCode: string) =>
+        categoryHandles.map((handle: string) => ({
           countryCode,
           category: [handle],
         }))

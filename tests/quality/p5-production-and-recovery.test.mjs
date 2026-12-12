@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { createRequire } from "node:module"
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
@@ -8,12 +9,15 @@ import {
   assertSafeRestoreTargetDatabaseUrl,
   buildPgDumpArgs,
   buildPgRestoreArgs,
+  computeManifestSignature,
   createLogicalBackupBundle,
+  restoreLogicalBackupBundleToIsolatedTarget,
   runBackupRestoreDrill,
   verifyBackupBundle,
 } from "../../scripts/backup-restore-drill.mjs"
 import { runConcurrencyAndScaleStress } from "../../scripts/stress-invariants.mjs"
 import {
+  parseDotenvText,
   validateHighEntropySecret,
   validateProductionReadiness,
 } from "../../scripts/verify-production-readiness.mjs"
@@ -219,4 +223,285 @@ test("high-concurrency stress harness preserves coupon budgets, after-sales ceil
   const stress = await runConcurrencyAndScaleStress()
   assert.equal(stress.passed, true)
   assert.equal(stress.scenarios.length, 5)
+})
+
+test("readiness validator blocks IPv4/IPv6 loopback variants, private public-URL hosts, split backend origins, control-char URLs and dotenv injection", () => {
+  const { backendEnv, storefrontEnv } = buildValidProductionEnvs()
+
+  for (const sneakyLoopback of [
+    "https://127.0.0.2",
+    "https://0177.0.0.1",
+    "https://2130706433",
+    "https://0.0.0.0",
+    "https://0.1.2.3",
+    "https://169.254.169.254",
+    "https://[::1]",
+    "https://[::]",
+    "https://[::ffff:127.0.0.1]",
+    "https://[::ffff:0.0.0.0]",
+    "https://[fe80::1]",
+    "https://localhost.",
+    "https://api.localhost.",
+    "https://redis.local",
+    "https://singlelabel",
+    "https://shop.invalid",
+  ]) {
+    const res = validateProductionReadiness({
+      mode: "pre-handover",
+      backendEnv,
+      storefrontEnv: { ...storefrontEnv, NEXT_PUBLIC_BASE_URL: sneakyLoopback },
+    })
+    assert.equal(res.ready, false, `Expected ${sneakyLoopback} to be rejected`)
+  }
+
+  for (const sneakyRedisLoopback of [
+    "rediss://127.0.0.2:6379",
+    "rediss://[::ffff:127.0.0.1]:6379",
+    "rediss://[::]:6379",
+    "rediss://0.0.0.0:6379",
+    "rediss://localhost.:6379",
+    "rediss://redis:6379",
+    "rediss://redis.local:6379",
+    "rediss://redis\n-prod.maikede.internal:6379",
+  ]) {
+    const res = validateProductionReadiness({
+      mode: "pre-handover",
+      backendEnv: { ...backendEnv, REDIS_URL: sneakyRedisLoopback },
+      storefrontEnv,
+    })
+    assert.equal(res.ready, false, `Expected REDIS_URL ${JSON.stringify(sneakyRedisLoopback)} to fail`)
+  }
+
+  for (const privatePublicUrl of [
+    "https://10.0.0.15",
+    "https://172.20.1.4",
+    "https://192.168.1.9",
+    "https://[fd12:3456::1]",
+    "https://api.maikede.internal",
+  ]) {
+    const res = validateProductionReadiness({
+      mode: "pre-handover",
+      backendEnv,
+      storefrontEnv: {
+        ...storefrontEnv,
+        MEDUSA_BACKEND_URL: privatePublicUrl,
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: privatePublicUrl,
+      },
+    })
+    assert.equal(res.ready, false, `Expected private public URL ${privatePublicUrl} to fail`)
+  }
+
+  const splitOrigin = validateProductionReadiness({
+    mode: "pre-handover",
+    backendEnv,
+    storefrontEnv: {
+      ...storefrontEnv,
+      MEDUSA_BACKEND_URL: "https://api-primary.maikede.com",
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: "https://api-secondary.maikede.com",
+    },
+  })
+  assert.equal(splitOrigin.ready, false)
+  assert.ok(splitOrigin.blockers.some((b) => b.includes("same HTTPS origin")))
+
+  const parsedEnv = parseDotenvText(
+    [
+      "\uFEFF# production dotenv",
+      "export NODE_ENV=production # inline comment stripped",
+      'JWT_SECRET="jwt_#hash_inside_quotes_preserved=1" # rotational comment',
+      "COOKIE_SECRET='ck_single_#hash_preserved=2' # comment",
+      "DATABASE_URL=postgresql://u:p@pg.maikede.internal:5432/prod?sslmode=verify-full&connect_timeout=10",
+      "__proto__=polluted",
+      "constructor=polluted",
+      "prototype=polluted",
+    ].join("\n")
+  )
+  assert.equal(parsedEnv.NODE_ENV, "production")
+  assert.equal(parsedEnv.JWT_SECRET, "jwt_#hash_inside_quotes_preserved=1")
+  assert.equal(parsedEnv.COOKIE_SECRET, "ck_single_#hash_preserved=2")
+  assert.equal(
+    parsedEnv.DATABASE_URL,
+    "postgresql://u:p@pg.maikede.internal:5432/prod?sslmode=verify-full&connect_timeout=10"
+  )
+  assert.equal(Object.prototype.hasOwnProperty.call(parsedEnv, "__proto__"), false)
+  assert.equal(Object.prototype.hasOwnProperty.call(parsedEnv, "constructor"), false)
+  assert.equal(({}).polluted, undefined)
+
+  assert.throws(() => parseDotenvText('JWT_SECRET="unterminated'), /Unterminated quoted/)
+  assert.throws(() => parseDotenvText('JWT_SECRET="closed" trailing_garbage'), /Unexpected trailing/)
+})
+
+test("medusa-config fails fast when MAIKEDE_ENABLE_REDIS=true has missing, control-char, or non-redis REDIS_URL", () => {
+  const requireBackend = createRequire(path.join(root, "maikede-backend/package.json"))
+  const ts = requireBackend("typescript")
+  const source = readFileSync(
+    path.join(root, "maikede-backend/apps/backend/medusa-config.ts"),
+    "utf8"
+  )
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText
+
+  const evaluateConfig = (env) => {
+    const fixtureModule = { exports: {} }
+    const utils = { loadEnv() {}, defineConfig: (cfg) => cfg }
+    const req = (spec) => (spec === "node:path" ? path : utils)
+    new Function("require", "module", "exports", "process", transpiled)(
+      req,
+      fixtureModule,
+      fixtureModule.exports,
+      { env, cwd: () => "/tmp/maikede-cfg-test" }
+    )
+    return fixtureModule.exports
+  }
+
+  const validCfg = evaluateConfig({
+    NODE_ENV: "production",
+    MAIKEDE_ENABLE_REDIS: "true",
+    REDIS_URL: "rediss://default:pass@redis.maikede.internal:6379",
+  })
+  assert.equal(
+    validCfg.projectConfig.redisUrl,
+    "rediss://default:pass@redis.maikede.internal:6379"
+  )
+  assert.equal(
+    validCfg.modules.some((m) => m.resolve === "@medusajs/medusa/locking"),
+    true
+  )
+
+  for (const badRedisUrl of [
+    "",
+    "   ",
+    "https://redis.maikede.internal:6379",
+    "rediss://redis\u0000.maikede.internal:6379",
+    "rediss://bad url with spaces:6379",
+    "not-a-url",
+  ]) {
+    assert.throws(
+      () =>
+        evaluateConfig({
+          NODE_ENV: "production",
+          MAIKEDE_ENABLE_REDIS: "true",
+          REDIS_URL: badRedisUrl,
+        }),
+      /MAIKEDE_ENABLE_REDIS=true requires/
+    )
+  }
+})
+
+test("backup-restore hardens pg_dump/pg_restore option injection, symlink escapes, unlisted bundle files, duplicate entries and prototype-pollution tables", () => {
+  for (const badDumpPath of [
+    "--create.dump",
+    "-f/tmp/evil.dump",
+    "/backups/-option.dump",
+    "../escape/prod.dump",
+    "/backups/bad\u0000.dump",
+    "/backups/.dump",
+  ]) {
+    assert.throws(
+      () =>
+        buildPgDumpArgs({
+          sourceDatabaseUrl: "postgresql://u:p@db.internal:5432/maikede_prod",
+          outputDumpFile: badDumpPath,
+        }),
+      /outputDumpFile/
+    )
+    assert.throws(
+      () =>
+        buildPgRestoreArgs({
+          targetDatabaseUrl: "postgresql://u:p@db.internal:5432/maikede_drill_1",
+          inputDumpFile: badDumpPath,
+          env: { MAIKEDE_RESTORE_DRILL_CONFIRMED: "1" },
+        }),
+      /inputDumpFile/
+    )
+  }
+
+  for (const badPgUrl of [
+    "postgresql://u:p@db.internal:5432/maikede_drill_1\n--clean",
+    "postgresql://u:p@db.internal:5432/maikede_drill_1\u0000",
+    "postgresql://u:p@db.internal:5432/",
+  ]) {
+    assert.throws(() =>
+      assertSafeRestoreTargetDatabaseUrl(badPgUrl, { MAIKEDE_RESTORE_DRILL_CONFIRMED: "1" })
+    )
+  }
+
+  assert.throws(
+    () =>
+      assertSafeRestoreTargetDatabaseUrl(
+        "postgresql://drill_user:pw2@DB.INTERNAL:5432/maikede_drill_shared",
+        {
+          MAIKEDE_RESTORE_DRILL_CONFIRMED: "1",
+          PRODUCTION_DATABASE_URL:
+            "postgresql://prod_user:pw1@db.internal:5432/maikede_drill_shared?sslmode=verify-full",
+        }
+      ),
+    /matches PRODUCTION_DATABASE_URL/
+  )
+
+  for (const forbiddenTable of ["__proto__", "constructor", "prototype"]) {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "maikede-proto-bundle-"))
+    try {
+      const tables = Object.create(null)
+      tables[forbiddenTable] = []
+      assert.throws(
+        () => createLogicalBackupBundle({ bundleDir: tmp, tables }),
+        /Invalid backup table name/
+      )
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  }
+
+  const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "maikede-symlink-bundle-"))
+  try {
+    const key = "signing_key_32_bytes_minimum_for_manifest_test_02"
+    const bundleDir = path.join(tmpRoot, "bundle")
+    const outsideSecret = path.join(tmpRoot, "outside-secret.json")
+    writeFileSync(outsideSecret, "[]\n", "utf8")
+
+    createLogicalBackupBundle({
+      bundleDir,
+      tables: { orders: [] },
+      signingKey: key,
+    })
+
+    const extraPoison = path.join(bundleDir, "tables/unlisted_poison.json")
+    writeFileSync(extraPoison, "[]\n", "utf8")
+    const extraCheck = verifyBackupBundle({ bundleDir, signingKey: key })
+    assert.equal(extraCheck.ok, false)
+    assert.match(extraCheck.error, /Unlisted/)
+    rmSync(extraPoison, { force: true })
+
+    const manifestPath = path.join(bundleDir, "manifest.json")
+    const origManifest = JSON.parse(readFileSync(manifestPath, "utf8"))
+    const dupManifest = {
+      ...origManifest,
+      entries: [origManifest.entries[0], origManifest.entries[0]],
+    }
+    dupManifest.signature = computeManifestSignature(dupManifest, key)
+    writeFileSync(manifestPath, JSON.stringify(dupManifest))
+    const dupCheck = verifyBackupBundle({ bundleDir, signingKey: key })
+    assert.equal(dupCheck.ok, false)
+    assert.match(dupCheck.error, /Duplicate backup entry/)
+    writeFileSync(manifestPath, JSON.stringify(origManifest))
+
+    const ordersPath = path.join(bundleDir, "tables/orders.json")
+    rmSync(ordersPath)
+    symlinkSync(outsideSecret, ordersPath)
+    const symlinkCheck = verifyBackupBundle({ bundleDir, signingKey: key })
+    assert.equal(symlinkCheck.ok, false)
+    assert.match(symlinkCheck.error, /symlinks forbidden/)
+    assert.throws(
+      () =>
+        restoreLogicalBackupBundleToIsolatedTarget({
+          bundleDir,
+          isolatedRestoreDir: path.join(tmpRoot, "isolated-restore"),
+          signingKey: key,
+        }),
+      /symlinks forbidden/
+    )
+  } finally {
+    rmSync(tmpRoot, { recursive: true, force: true })
+  }
 })
