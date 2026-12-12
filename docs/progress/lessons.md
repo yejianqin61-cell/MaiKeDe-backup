@@ -1,6 +1,6 @@
 # 工程经验与回归入口
 
-2026-12-12 · V4 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
+2026-12-12 · V5 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
 
 **历史记录最值得保留的结论：**命令退出成功不保证落库正确；服务可达也不保证业务通过。下面的入口来自历史资料，尚未在当前版本重跑。当前交付状态以[需求台账](implementation-status.md)为准。
 
@@ -102,8 +102,24 @@
 `maikede-backend/apps/backend/src/scripts/lib/xlsx-to-csv.ts` 对 ZIP 偏移、解压字节上限、列跨度、XML 实体码点与空共享字符串单元格施加硬边界。
 对抗断言沉淀在 `tests/quality/p1-adversarial.test.mjs` 与 `xlsx-to-csv.unit.spec.ts`，已接入 `npm run check`，最近一次 `unit:backend` 179/179、`regression` 85/85 通过。
 
+**L-27 · 超时取消不能缺省信任订单聚合支付状态或跳过二次重查。** 2026-12-12（`6eb5f68`／`4e498ce`），原始 `query.graph` 订单若未加载 `payment_collections` 会把已付款订单误判为未付，且扫描至取消间隙到达的并发支付回调（TOCTOU）会导致误取消已付订单。
+
+`maikede-backend/apps/backend/src/lib/unpaid-order-timeout.ts` 强制校验 `payment_collections` 字段存在，并在执行取消前按单笔订单加锁二次重查最新支付集合状态。
+断言沉淀在 `p2-commerce-loop.unit.spec.ts` 与 `tests/quality/p2-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `unit:backend` 184/184、`regression` 90/90 通过。
+
+**L-28 · 退换货与退款必须共享同一实收净额与数量天花板。** 2026-12-12（`4e498ce`），`exchange_rebook` 若与 100% `refund_only` 或独立 `payment.refunds` 分开核算会超出实收净额，且二进制浮点 `* 100` 在半分位会产生舍入漂移。
+
+`after-sales-contract.ts` 与售后接口改用定点十进制解析分值，扣减独立退款后统一核算退款加换货占用的行件数与实收净额上限，阻断全额退款叠加免费换货。
+对抗断言沉淀在 `tests/quality/p2-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `regression` 90/90 通过。
+
+**L-29 · 实物退货入库不能在仓位缺失时静默跳过回补。** 2026-12-12（`4e498ce`），缺少 `inventory_item_id` 或 `location_id` 时若直接标记 `received_restocked` 会造成账面入库但库存未增，多行回补中途失败也会留下半截库存变更。
+
+售后流转接口改为先核实有效履约仓库位置再单次执行库存调增，任一行回补失败即对已调增行执行补偿回滚并拒绝状态流转。
+对抗断言沉淀在 `tests/quality/p2-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `regression` 90/90 通过。
+
 ## 变更记录
 
+- 2026-12-12：新增 `L-27 超时取消不能缺省信任订单聚合支付状态或跳过二次重查`、`L-28 退换货与退款必须共享同一实收净额与数量天花板`、`L-29 实物退货入库不能在仓位缺失时静默跳过回补`。
 - 2026-12-12：新增 `L-24 跨子项目挂载浏览器组件须对齐 React 实例与运行时环境变量`、`L-25 同源媒体代理不能整包读入内存或信任上游 Content-Type`、`L-26 自研 XLSX 解码须限制解压体积、稀疏列跨度与非法实体码点`。
 - 2026-12-12：新增 `L-21 浏览器门禁不能假设固定 Chrome 发行版路径`、`L-22 分块流只校验首块会泄漏超限半截响应并吞掉 404`、`L-23 稀疏数组与前置依赖解析必须在唯一预留前拦截`，同步 `L-20 文件名可以泄露身份`的旧接口退役状态。
 - 2026-12-10：建立历史经验表与当前执行窗口证据汇编。

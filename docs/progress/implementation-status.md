@@ -1,8 +1,8 @@
 # 一期商城需求状态台账
 
-2026-12-12 · V8 · 工作台账 · 历史基线：2026-12-06 / `d0d814d`
+2026-12-12 · V9 · 工作台账 · 历史基线：2026-12-06 / `d0d814d`
 
-**当前：**受管退款最小权限已隔离验证；真实商户未验收。双语评价问答前后台、同源媒体代理、站内运营位及双语搜索/XLSX 加固已通过根门禁与 4 套 Chromium 回归；Docker 实库待重登复跑，真实客户商品表与证书仍待提供。
+**当前：**多商家自营归属骨架、未付超时与物流签收、美欧分层运费税率表及三态售后闭环已通过根门禁与 6 套 Chromium 回归；Docker 实库待重登复跑，真实 PayPal／税务凭证与客户商品表／证书仍待提供。
 
 范围和验收标准沿用[一期交付排期](../phase-one-delivery-plan.md#2-逐项设计与验收)。执行顺序及外部跳过口径见[实施路线](implementation-plan.md)。
 
@@ -13,15 +13,15 @@
 
 | ID | 需求 | 实现 | 历史验收 | 当轮证据 | 外部跳过与复验 |
 | --- | --- | --- | --- | --- | --- |
-| R-1 | 多商家数据骨架 | 未证实：商品与订单商家归属 | 待验证 | 无 | — |
+| R-1 | 多商家数据骨架 | 部分：[自营归属回填、拆单组与核验接口](commerce-loop-summary.md) | 待验证 | `4e498ce` 单测与对抗回归通过；当轮实库回填待重登跑库 | — |
 | R-2 | 国际站双语顾客端 | 部分：双语首页、详情、搜索与结算骨架 | 部分通过：[本地浏览器](../tasks/phase-a/acceptance.md#2-运行命令与结果) | `e6ecf79` [双语搜索与分页钳制](b2-content-summary.md)回归通过；整站实库未跑 | — |
 | R-3 | 商品目录与批量维护 | 部分：目录、检索、渠道与 XLSX 加固 | 部分通过：[目录](../tasks/phase-b1/acceptance.md)、[表格](../tasks/phase-b2/excel-import-acceptance.md) | `e6ecf79` [XLSX 与渠道](b2-content-summary.md)通过 | 真实商品表待提供后复验 |
 | R-4 | 评价与问答 | 核心已接通：[API](review-api-summary.md)与[前后台页](b2-content-summary.md) | 待交付 | `e6ecf79` 单测、回归与浏览器 2/2 通过；`cc5ca04` 隔离 8/8；当轮实库待重登，RBAC 未验 | — |
 | R-5 | 定制询价 | 核心已接通：提交、报价和查看 | 历史通过：[同单连续流程](../tasks/phase-b2/r5-inquiry-continuous-pass-2026-12-01.md) | 无 | — |
 | R-6 | 认证字段与上架校验 | 部分：规则与后端发布闸门 | 部分通过：[Admin API](../tasks/phase-b2/r6-recheck-2026-12-01.md) | 无 | 真实商品证书待提供；用虚构证书验正反例，得到真件后复验 |
-| R-7 | 订单全流程 | 部分：手动下单、Admin 查单 | 部分通过：[手动订单](../tasks/phase-a/acceptance.md#3-订单证据admin-实测) | 无 | 真实付款核对随支付中心复验 |
-| R-8 | 运费与销售税 | 部分：基础配送和报价异常处理 | 部分通过：[测试结算](../tasks/phase-a/acceptance.md) | [报价替身回归](../../tests/quality/storefront-data.test.mjs#L141-L245)；业务 E2E 未运行 | 生产税务若缺凭证，配置后复验 |
-| R-9 | 售后 | 部分：受管退款、账本、对账和 Admin | 待交付 | [隔离退款与权限验证](refund-operator-summary.md)；未测真实资金或完整售后 | 真实退款随支付中心复验 |
+| R-7 | 订单全流程 | 核心已接通：[超时取消、追踪与签收](commerce-loop-summary.md) | 部分通过：[手动订单](../tasks/phase-a/acceptance.md#3-订单证据admin-实测) | `4e498ce` 单测、回归与 `order-lifecycle` 浏览器通过；实库待重登 | 真实付款核对随支付中心复验 |
+| R-8 | 运费与销售税 | 部分：[分层运费与美欧税率表](commerce-loop-summary.md) | 部分通过：[测试结算](../tasks/phase-a/acceptance.md) | `4e498ce` 分值算费、免税州与 `PR/GU` 422 拒送通过 | 生产税务若缺凭证，配置后复验 |
+| R-9 | 售后 | 核心已接通：[受管退款](refund-operator-summary.md)与[退换货闭环](commerce-loop-summary.md) | 待交付 | `4e498ce` 净额守恒、仓位回库与前后台浏览器通过；实库待重登 | 真实退款随支付中心复验 |
 | R-10 | 销售报表 | 未证实：按口径对账 | 待交付 | 无 | — |
 | R-11 | 会员账号与注册资料 | 骨架：已有账号流程 | 待交付 | 无 | 已确认的外部登录渠道若缺凭证，凭证就绪后复验 |
 | R-12 | 用户画像与标签 | 未证实：自动打标与导出 | 待交付 | 无 | — |
@@ -34,6 +34,10 @@
 | R-19 | 部署、回归与移交 | 部分：根门禁与 CI 定义 | 待交付 | 本地生产构建通过；未部署、未压测 | 生产云、域名权限或 TLS 证书缺失时跳过生产验证；就绪后复验 |
 
 ## 门禁证据
+
+2026-12-12 · [商家骨架、履约税费与售后闭环 P2](commerce-loop-summary.md) `4e498ce`：`npm run check` 5/5 通过（`unit:backend` 9/9 套件 184/184、`regression` 90/90）。
+`npm run check:browser` Chromium 6/6 通过（`after-sales-admin`、`order-lifecycle`、`product-reviews-qa`、`question-moderation`、`refund-admin`、`site-ops-admin`）。
+`npm run check:db`（含 `after-sales`、`site-ops` 迁移与 HTTP 套件）已通过类型检查；当前 shell 待重新登录激活本地 Docker socket，本轮未跑容器实库。
 
 2026-12-12 · [评价问答界面、站内运营位与目录收口 P1](b2-content-summary.md) `e6ecf79`：`npm run check` 5/5 通过（`unit:backend` 8/8 套件 179/179、`regression` 85/85）。
 `npm run check:browser` Chromium 4/4 通过（`product-reviews-qa`、`question-moderation`、`refund-admin`、`site-ops-admin`）。
@@ -58,7 +62,7 @@
 | `npm run check:build` | `db157f4` 七阶段通过；后端 166 条、根回归 60 条 | 两端生产构建通过；不是上线验收 |
 | `npm run check:db -- --suite=module` | 真实隔离 PostgreSQL 10/10 | [账本并发回归](refund-safety-summary.md)；不调用网关 |
 | `npm run check:db -- --suite=http` | 隔离 Medusa / PostgreSQL 13/13 | [对账与恢复回归](refund-safety-summary.md)；PayPal 为内存替身 |
-| `npm run check:browser` | `e6ecf79` Chromium 4/4 套件通过 | 覆盖评价问答、问答审核、退款与运营位组件（Mock API）；非真实网关或实库 E2E |
+| `npm run check:browser` | `4e498ce` Chromium 6/6 套件通过 | 覆盖售后、订单周期、评价问答、问答审核、退款与运营位（Mock API）；非真实网关或实库 E2E |
 | `npm run check:refund-browser` | Chromium 4 项检查（`01e7d18`） | 真实 Admin 组件配合 Mock API；现已统一并入 `check:browser` |
 | Medusa 生产构建 | 后端和 Admin 均通过 | 日志使用 fake Redis；未部署或压测 |
 | Next 15.3.9 生产构建 | 通过，类型检查运行，生成 77 个静态页面 | 构建跳过 lint，不声称前端 lint 通过 |
@@ -68,6 +72,7 @@
 
 ## 变更记录
 
+- 2026-12-12：P2 交易与售后闭环 `4e498ce` 交付 `R-1 多商家数据骨架`、`R-7 订单全流程`超时与物流签收、`R-8 运费与销售税`分层税率表及 `R-9 售后`三态退换货入库闭环；`check` 5/5（184/184、90/90）与 `check:browser` 6/6 通过，Docker 实库待重登复跑，外部支付／税务凭证未验。
 - 2026-12-12：P1 内容与目录收口 `e6ecf79` 交付 `R-4 评价与问答`前后台与同源媒体代理、`R-14 站内运营位`排期模块及 `R-2 国际站双语顾客端`／`R-3 商品目录与批量维护`搜索与 XLSX 加固；`check` 5/5（179/179、85/85）与 `check:browser` 4/4 通过，Docker 实库待重登复跑，真实商品表与证书仍待提供。
 - 2026-12-12：P0 私有媒体与浏览器基座 `e3a7dcd` 完成受控签名媒体流、有界上传补偿与复用浏览器基座；`check` 5/5（173/173、77/77）与 `check:browser`（5/5）通过，Docker 实库待重登复跑，`R-4 评价与问答`界面留待 P1 前后台界面阶段。
 - 2026-12-10：受管退款自托管读写权限默认拒绝；浏览器验证撤权时清空旧记录，真实资金未验。
