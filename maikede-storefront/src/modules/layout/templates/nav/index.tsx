@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { listRegions } from "@lib/data/regions"
 import { listLocales } from "@lib/data/locales"
 import { getLocale } from "@lib/data/locale-actions"
+import { dictionary, resolveLocale } from "@lib/i18n/dictionary"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import CartButton from "@modules/layout/components/cart-button"
@@ -14,6 +15,7 @@ export default async function Nav() {
     listLocales(),
     getLocale(),
   ])
+  const t = dictionary[resolveLocale(currentLocale)]
 
   return (
     <div className="sticky top-0 inset-x-0 z-50 group">
@@ -39,10 +41,17 @@ export default async function Nav() {
             <div className="hidden small:flex items-center gap-x-6 h-full">
               <LocalizedClientLink
                 className="hover:text-ui-fg-base"
+                href="/store"
+                data-testid="nav-catalog-link"
+              >
+                {t.navStore}
+              </LocalizedClientLink>
+              <LocalizedClientLink
+                className="hover:text-ui-fg-base"
                 href="/account"
                 data-testid="nav-account-link"
               >
-                Account
+                {t.navAccount}
               </LocalizedClientLink>
             </div>
             <Suspense
@@ -52,7 +61,7 @@ export default async function Nav() {
                   href="/cart"
                   data-testid="nav-cart-link"
                 >
-                  Cart (0)
+                  {t.navCart} (0)
                 </LocalizedClientLink>
               }
             >

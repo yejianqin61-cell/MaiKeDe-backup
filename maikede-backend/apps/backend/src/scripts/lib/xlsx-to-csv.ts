@@ -24,6 +24,11 @@ const END_OF_CENTRAL_DIRECTORY = 0x06054b50
 const CENTRAL_DIRECTORY_ENTRY = 0x02014b50
 const LOCAL_FILE_HEADER = 0x04034b50
 const MAX_COMMENT_LENGTH = 65_535
+const MAX_ZIP_ENTRIES = 1_024
+const MAX_XML_ENTRY_BYTES = 16 * 1024 * 1024
+const MAX_TOTAL_XML_BYTES = 32 * 1024 * 1024
+const MAX_WORKSHEET_COLUMNS = 512
+const MAX_WORKSHEET_ROWS = 50_000
 
 type ZipEntry = {
   name: string
@@ -40,6 +45,11 @@ export type XlsxDecoded = {
 }
 
 const findEndOfCentralDirectory = (buffer: Buffer): number => {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 22) {
+    throw new Error(
+      "not an .xlsx/.zip container: end of central directory not found"
+    )
+  }
   const lowest = Math.max(0, buffer.length - 22 - MAX_COMMENT_LENGTH)
   for (let offset = buffer.length - 22; offset >= lowest; offset--) {
     if (buffer.readUInt32LE(offset) === END_OF_CENTRAL_DIRECTORY) {
@@ -51,13 +61,28 @@ const findEndOfCentralDirectory = (buffer: Buffer): number => {
   )
 }
 
+const isSafeZipEntryName = (name: string): boolean => {
+  if (!name || name.length > 512 || /[\u0000-\u001f\u007f\\]/.test(name)) {
+    return false
+  }
+  if (name.startsWith("/")) return false
+  const segments = name.split("/")
+  return !segments.some((seg) => seg === ".." || seg === ".")
+}
+
 const readCentralDirectory = (buffer: Buffer): Map<string, ZipEntry> => {
   const end = findEndOfCentralDirectory(buffer)
   const entryCount = buffer.readUInt16LE(end + 10)
+  if (entryCount > MAX_ZIP_ENTRIES) {
+    throw new Error("corrupt .xlsx container: excessive zip entry count")
+  }
   let offset = buffer.readUInt32LE(end + 16)
   const entries = new Map<string, ZipEntry>()
 
   for (let index = 0; index < entryCount; index++) {
+    if (offset < 0 || offset + 46 > end) {
+      throw new Error("corrupt .xlsx container: central directory out of bounds")
+    }
     if (buffer.readUInt32LE(offset) !== CENTRAL_DIRECTORY_ENTRY) {
       throw new Error("corrupt .xlsx container: bad central directory entry")
     }
@@ -67,33 +92,67 @@ const readCentralDirectory = (buffer: Buffer): Map<string, ZipEntry> => {
     const extraLength = buffer.readUInt16LE(offset + 30)
     const commentLength = buffer.readUInt16LE(offset + 32)
     const localOffset = buffer.readUInt32LE(offset + 42)
+    const nextOffset = offset + 46 + nameLength + extraLength + commentLength
+    if (nextOffset > end) {
+      throw new Error("corrupt .xlsx container: truncated central directory entry")
+    }
     const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength)
+    if (!isSafeZipEntryName(name)) {
+      throw new Error("corrupt .xlsx container: unsafe zip entry path")
+    }
     entries.set(name, { name, method, compressedSize, localOffset })
-    offset += 46 + nameLength + extraLength + commentLength
+    offset = nextOffset
   }
 
   return entries
 }
 
-const readEntry = (buffer: Buffer, entry: ZipEntry): Buffer => {
+const readEntry = (
+  buffer: Buffer,
+  entry: ZipEntry,
+  budget: { remainingBytes: number }
+): Buffer => {
+  if (entry.localOffset < 0 || entry.localOffset + 30 > buffer.length) {
+    throw new Error(
+      `corrupt .xlsx container: local file header out of bounds for ${entry.name}`
+    )
+  }
   if (buffer.readUInt32LE(entry.localOffset) !== LOCAL_FILE_HEADER) {
     throw new Error(
       `corrupt .xlsx container: bad local file header for ${entry.name}`
     )
   }
+  if (entry.compressedSize > MAX_XML_ENTRY_BYTES) {
+    throw new Error(
+      `corrupt .xlsx container: compressed entry exceeds limit in ${entry.name}`
+    )
+  }
   const nameLength = buffer.readUInt16LE(entry.localOffset + 26)
   const extraLength = buffer.readUInt16LE(entry.localOffset + 28)
   const start = entry.localOffset + 30 + nameLength + extraLength
-  const data = buffer.subarray(start, start + entry.compressedSize)
+  const finish = start + entry.compressedSize
+  if (start < 0 || finish > buffer.length) {
+    throw new Error(
+      `corrupt .xlsx container: truncated entry payload for ${entry.name}`
+    )
+  }
+  const data = buffer.subarray(start, finish)
+  const maxAllowed = Math.min(MAX_XML_ENTRY_BYTES, budget.remainingBytes)
+  let decoded: Buffer
   if (entry.method === 0) {
-    return data
+    if (data.length > maxAllowed) {
+      throw new Error(`workbook XML exceeds size limit in ${entry.name}`)
+    }
+    decoded = data
+  } else if (entry.method === 8) {
+    decoded = inflateRawSync(data, { maxOutputLength: maxAllowed })
+  } else {
+    throw new Error(
+      `unsupported compression method ${entry.method} in ${entry.name}`
+    )
   }
-  if (entry.method === 8) {
-    return inflateRawSync(data)
-  }
-  throw new Error(
-    `unsupported compression method ${entry.method} in ${entry.name}`
-  )
+  budget.remainingBytes -= decoded.length
+  return decoded
 }
 
 const XML_ENTITIES: Record<string, string> = {
@@ -104,15 +163,27 @@ const XML_ENTITIES: Record<string, string> = {
   apos: "'",
 }
 
+const decodeXmlCodePoint = (codePoint: number, fallback: string): string => {
+  if (
+    !Number.isInteger(codePoint) ||
+    codePoint < 0x01 ||
+    codePoint > 0x10ffff ||
+    (codePoint >= 0xd800 && codePoint <= 0xdfff)
+  ) {
+    return fallback
+  }
+  return String.fromCodePoint(codePoint)
+}
+
 const decodeXml = (value: string): string =>
   value.replace(
     /&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g,
     (match: string, entity: string) => {
       if (entity.startsWith("#x") || entity.startsWith("#X")) {
-        return String.fromCodePoint(parseInt(entity.slice(2), 16))
+        return decodeXmlCodePoint(parseInt(entity.slice(2), 16), match)
       }
       if (entity.startsWith("#")) {
-        return String.fromCodePoint(parseInt(entity.slice(1), 10))
+        return decodeXmlCodePoint(parseInt(entity.slice(1), 10), match)
       }
       return XML_ENTITIES[entity] ?? match
     }
@@ -122,13 +193,14 @@ const textContent = (xml: string): string => decodeXml(xml.replace(/<[^>]*>/g, "
 
 const readSharedStrings = (
   buffer: Buffer,
-  entries: Map<string, ZipEntry>
+  entries: Map<string, ZipEntry>,
+  budget: { remainingBytes: number }
 ): string[] => {
   const entry = entries.get("xl/sharedStrings.xml")
   if (!entry) {
     return []
   }
-  const xml = readEntry(buffer, entry).toString("utf8")
+  const xml = readEntry(buffer, entry, budget).toString("utf8")
   const strings: string[] = []
   for (const match of xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)) {
     strings.push(textContent(match[1]))
@@ -137,15 +209,22 @@ const readSharedStrings = (
 }
 
 const columnIndexOf = (reference: string): number => {
-  const letters = /^([A-Z]+)/.exec(reference)?.[1]
+  const letters = /^([A-Z]+)[0-9]+$/.exec(reference)?.[1]
   if (!letters) {
     return -1
+  }
+  if (letters.length > 3) {
+    throw new Error(`worksheet cell ${reference} exceeds maximum column limit`)
   }
   let index = 0
   for (const letter of letters) {
     index = index * 26 + (letter.charCodeAt(0) - 64)
   }
-  return index - 1
+  const zeroBased = index - 1
+  if (zeroBased >= MAX_WORKSHEET_COLUMNS) {
+    throw new Error(`worksheet cell ${reference} exceeds maximum column limit`)
+  }
+  return zeroBased
 }
 
 const parseRow = (rowXml: string, sharedStrings: string[]): string[] => {
@@ -165,8 +244,14 @@ const parseRow = (rowXml: string, sharedStrings: string[]): string[] => {
       value = inline ? textContent(inline[1]) : ""
     } else {
       const raw = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? ""
-      value =
-        type === "s" ? (sharedStrings[Number(raw)] ?? "") : decodeXml(raw)
+      if (type === "s") {
+        const trimmedIndex = raw.trim()
+        value = /^\d+$/.test(trimmedIndex)
+          ? (sharedStrings[Number(trimmedIndex)] ?? "")
+          : ""
+      } else {
+        value = decodeXml(raw)
+      }
     }
     while (row.length < column) {
       row.push("")
@@ -179,6 +264,9 @@ const parseRow = (rowXml: string, sharedStrings: string[]): string[] => {
 const parseSheet = (xml: string, sharedStrings: string[]): string[][] => {
   const rows: string[][] = []
   for (const match of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    if (rows.length >= MAX_WORKSHEET_ROWS) {
+      throw new Error("worksheet exceeds maximum row limit")
+    }
     rows.push(parseRow(match[1], sharedStrings))
   }
   return rows
@@ -194,8 +282,9 @@ const sheetOrder = (name: string): number =>
   Number(/(\d+)\.xml$/.exec(name)?.[1] ?? 0)
 
 export const xlsxToCsv = (buffer: Buffer, sourceName: string): XlsxDecoded => {
+  const budget = { remainingBytes: MAX_TOTAL_XML_BYTES }
   const entries = readCentralDirectory(buffer)
-  const sharedStrings = readSharedStrings(buffer, entries)
+  const sharedStrings = readSharedStrings(buffer, entries, budget)
   const sheets = [...entries.keys()]
     .filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
     .sort((left, right) => sheetOrder(left) - sheetOrder(right))
@@ -209,7 +298,7 @@ export const xlsxToCsv = (buffer: Buffer, sourceName: string): XlsxDecoded => {
     if (!entry) {
       continue
     }
-    const xml = readEntry(buffer, entry)
+    const xml = readEntry(buffer, entry, budget)
       .toString("utf8")
       .replace(/^\uFEFF/, "")
     const rows = parseSheet(xml, sharedStrings)

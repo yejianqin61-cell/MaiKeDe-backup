@@ -46,7 +46,7 @@ const createQuestionStep = createStep(
       question: question.text,
       answer: null,
       answered_at: null,
-      status: "published",
+      status: "pending",
     })
 
     // The question is only readable through its product link, so the row is

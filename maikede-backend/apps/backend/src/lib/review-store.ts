@@ -1,6 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { MedusaRequest } from "@medusajs/framework/http"
-import { PUBLIC_STATUSES, mintImageToken, signImageIds } from "./review-public"
+import { MAX_REVIEW_IMAGES } from "./review-input"
+import { PUBLIC_STATUSES, mintReviewMediaToken, reviewMediaType } from "./review-public"
 
 type QueryGraph = {
   graph: (input: {
@@ -33,8 +34,8 @@ export function questionsOfProduct(
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY) as QueryGraph
   return query.graph({
     entity: "product_question",
-    fields: ["id", "question", "answer", "answered_at", "created_at", "product.id", "asker_id"],
-    filters: { product: { id: productId }, status: PUBLIC_STATUSES },
+    fields: ["id", "question", "answer", "answered_at", "created_at", "product.id"],
+    filters: { product: { id: productId }, status: "published" },
   })
 }
 
@@ -48,32 +49,32 @@ export const REVIEW_PUBLIC_FIELDS = [
   "images",
   "created_at",
   "product.id",
-  "customer.id",
 ]
 
 export const REVIEW_LIST_DEFAULT_LIMIT = 10
 export const REVIEW_LIST_MAX_LIMIT = 50
 
-/**
- * Public review shape: no customer id, no email, no file key. `image_ids` are
- * opaque handles for the images the caller may request links for, and
- * `image_token` is the signature those requests must present.
- */
 export function toPublicReview(review: Record<string, any>) {
-  const imageIds = (Array.isArray(review.images) ? review.images : []).filter(
-    (id: unknown): id is string => typeof id === "string" && id.length > 0
-  )
+  const productId = review.product?.id ?? review.product_id ?? null
+  const reviewId = typeof review.id === "string" ? review.id : ""
+  const images: unknown[] = Array.isArray(review.images) ? review.images.slice(0, MAX_REVIEW_IMAGES) : []
+  const media = typeof productId === "string" && productId.length > 0 && reviewId.length > 0
+    ? images.flatMap((key, index) => {
+        if (typeof key !== "string" || !reviewMediaType(key)) return []
+        const token = mintReviewMediaToken({ productId, reviewId, index, key })
+        return token ? [{ index, token }] : []
+      })
+    : []
   return {
     id: review.id,
-    product_id: review.product?.id ?? review.product_id ?? null,
+    product_id: productId,
     rating: review.rating,
     title: review.title,
     content: review.content,
     flagged: Boolean(review.flagged),
     author_name: "Verified buyer",
-    image_count: imageIds.length,
-    image_ids: imageIds,
-    image_token: imageIds.length ? mintImageToken(review.id, imageIds) : null,
+    image_count: images.filter(reviewMediaType).length,
+    media,
     created_at: review.created_at,
   }
 }
@@ -127,5 +128,3 @@ export function toPublicQuestion(question: Record<string, any>, purchasedProduct
     created_at: question.created_at,
   }
 }
-
-export { signImageIds }

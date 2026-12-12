@@ -6,6 +6,7 @@ import { createReviewWorkflow } from "../../../../../workflows/review"
 import { listPublicReviews, parseListQuery } from "../../../../../lib/review-store"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
+  res.setHeader("Cache-Control", "no-store")
   res.json(await listPublicReviews(req, req.params.id, parseListQuery(req)))
 }
 

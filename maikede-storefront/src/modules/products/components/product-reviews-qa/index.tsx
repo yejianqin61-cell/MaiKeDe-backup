@@ -1,11 +1,15 @@
 "use client"
 
-import { sdk } from "@lib/config"
-import { HttpTypes } from "@medusajs/types"
+import { buildReviewMediaProxyPath, StoreLocale } from "../../../../lib/util/bilingual"
 import { Button, Heading, Input, Label, Text, Textarea } from "@medusajs/ui"
-import { FormEvent, useCallback, useEffect, useState } from "react"
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react"
 
-type ReviewItem = {
+export type PublicReviewMedia = {
+  index: number
+  token: string
+}
+
+export type PublicReviewItem = {
   id: string
   product_id: string
   rating: number
@@ -14,10 +18,11 @@ type ReviewItem = {
   flagged: boolean
   author_name: string
   image_count: number
+  media?: PublicReviewMedia[]
   created_at: string
 }
 
-type QuestionItem = {
+export type PublicQuestionItem = {
   id: string
   product_id: string
   question: string
@@ -28,396 +33,559 @@ type QuestionItem = {
 }
 
 type ProductReviewsQaProps = {
-  product: HttpTypes.StoreProduct
+  product: { id: string; title?: string | null }
+  locale?: StoreLocale
+  apiBaseUrl?: string
+  publishableKey?: string
 }
 
-const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
+const MAX_FILES = 3
+const MAX_FILE_BYTES = 5 * 1024 * 1024
+const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp"])
 
-export default function ProductReviewsQa({ product }: ProductReviewsQaProps) {
-  // Reviews state
-  const [reviews, setReviews] = useState<ReviewItem[]>([])
+const copy = {
+  en: {
+    reviewsHeading: "Customer reviews",
+    noReviews: "No verified buyer reviews yet.",
+    averageLabel: "Average rating",
+    flaggedLabel: "Low-rating follow-ups",
+    flaggedTag: "Flagged for support",
+    writeReviewHeading: "Write a verified buyer review",
+    ratingLabel: "Rating (1-5)",
+    titleLabel: "Review title",
+    contentLabel: "Your experience",
+    photosLabel: "Photos (up to 3 PNG/JPEG/WebP, max 5 MiB each)",
+    submitReview: "Submit review",
+    reviewSaved: "Your review has been published.",
+    errAuth: "Please sign in to your buyer account before submitting a review.",
+    errNotBuyer: "Only customers who purchased this product can submit a review.",
+    errDuplicate: "You have already reviewed this product.",
+    errTooLarge: "Review attachment payload exceeds the upload limit.",
+    errInvalidReview: "Check the rating (1-5), title, content, and up to 3 valid images.",
+    errFileLimit: "Select at most 3 PNG, JPEG, or WebP images under 5 MiB each.",
+    qaHeading: "Questions & official answers",
+    noQuestions: "No published answers yet.",
+    verifiedAsker: "Verified buyer question",
+    askHeading: "Ask a question about this product",
+    questionLabel: "Your question (5-2000 characters)",
+    submitQuestion: "Submit question",
+    questionPending: "Question submitted. It will appear once an operator publishes an answer.",
+    errQuestionLength: "Question must be between 5 and 2000 characters.",
+    errQuestionSubmit: "Could not submit your question right now. Please try again.",
+  },
+  zh: {
+    reviewsHeading: "已购用户评价",
+    noReviews: "暂无已购用户评价。",
+    averageLabel: "综合评分",
+    flaggedLabel: "低分关注数",
+    flaggedTag: "客服重点跟进",
+    writeReviewHeading: "提交已购评价",
+    ratingLabel: "评分（1-5 分）",
+    titleLabel: "评价标题",
+    contentLabel: "使用体验",
+    photosLabel: "晒图（最多 3 张 PNG/JPEG/WebP，单张不超过 5 MiB）",
+    submitReview: "发布评价",
+    reviewSaved: "评价已成功发布。",
+    errAuth: "请先登录购买过该商品的会员账号。",
+    errNotBuyer: "仅购买过该商品的客户可以提交评价。",
+    errDuplicate: "您已经评价过该商品，不可重复提交。",
+    errTooLarge: "上传的图片总大小超过限制。",
+    errInvalidReview: "请检查评分（1-5）、标题、正文及最多 3 张合规图片。",
+    errFileLimit: "最多选择 3 张 5 MiB 以内的 PNG、JPEG 或 WebP 图片。",
+    qaHeading: "商品问答",
+    noQuestions: "暂无已公开的问答回复。",
+    verifiedAsker: "已购客户提问",
+    askHeading: "向商家提问",
+    questionLabel: "问题内容（5-2000 字）",
+    submitQuestion: "提交问题",
+    questionPending: "问题已提交，运营审核并回复后将公开展示。",
+    errQuestionLength: "问题长度须在 5 到 2000 个字符之间。",
+    errQuestionSubmit: "问题提交失败，请稍后重试。",
+  },
+} as const
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result)
+      else reject(new Error("Invalid image data"))
+    }
+    reader.onerror = () => reject(new Error("Could not read image file"))
+    reader.readAsDataURL(file)
+  })
+}
+
+export default function ProductReviewsQa({
+  product,
+  locale = "en",
+  apiBaseUrl,
+  publishableKey,
+}: ProductReviewsQaProps) {
+  const t = copy[locale]
+  const envBackendUrl =
+    typeof process !== "undefined" ? process.env?.NEXT_PUBLIC_MEDUSA_BACKEND_URL : undefined
+  const envPublishableKey =
+    typeof process !== "undefined" ? process.env?.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY : undefined
+  const resolvedBase = (apiBaseUrl ?? envBackendUrl ?? "").replace(/\/+$/, "")
+  const resolvedKey = publishableKey ?? envPublishableKey ?? ""
+
+  const [reviews, setReviews] = useState<PublicReviewItem[]>([])
   const [averageRating, setAverageRating] = useState<number | null>(null)
   const [flaggedCount, setFlaggedCount] = useState(0)
   const [loadingReviews, setLoadingReviews] = useState(false)
 
-  // Review form state
   const [reviewRating, setReviewRating] = useState("5")
   const [reviewTitle, setReviewTitle] = useState("")
   const [reviewContent, setReviewContent] = useState("")
+  const [imageDataUrls, setImageDataUrls] = useState<string[]>([])
   const [submittingReview, setSubmittingReview] = useState(false)
   const [reviewError, setReviewError] = useState<string | null>(null)
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null)
 
-  // Questions state
-  const [questions, setQuestions] = useState<QuestionItem[]>([])
+  const [questions, setQuestions] = useState<PublicQuestionItem[]>([])
   const [loadingQuestions, setLoadingQuestions] = useState(false)
-
-  // Question form state
   const [questionText, setQuestionText] = useState("")
   const [submittingQuestion, setSubmittingQuestion] = useState(false)
   const [questionError, setQuestionError] = useState<string | null>(null)
   const [questionSuccess, setQuestionSuccess] = useState<string | null>(null)
 
-  const fetchReviews = useCallback(async () => {
+  const reviewBusyRef = useRef(false)
+  const questionBusyRef = useRef(false)
+  const reviewsEpochRef = useRef(0)
+  const questionsEpochRef = useRef(0)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const buildHeaders = useCallback(
+    (json = false): Record<string, string> => ({
+      ...(resolvedKey ? { "x-publishable-api-key": resolvedKey } : {}),
+      ...(json ? { "Content-Type": "application/json" } : {}),
+    }),
+    [resolvedKey]
+  )
+
+  const loadReviews = useCallback(async () => {
+    const version = ++reviewsEpochRef.current
     setLoadingReviews(true)
     try {
-      const res = await sdk.client.fetch<{
-        reviews: ReviewItem[]
-        average_rating: number | null
-        flagged_count: number
-      }>(`/store/products/${product.id}/reviews`, {
+      const response = await fetch(`${resolvedBase}/store/products/${product.id}/reviews`, {
         method: "GET",
-        headers: { "x-publishable-api-key": PUBLISHABLE_KEY },
+        headers: buildHeaders(),
+        credentials: "include",
+        cache: "no-store",
       })
-      setReviews(res.reviews || [])
-      setAverageRating(res.average_rating)
-      setFlaggedCount(res.flagged_count || 0)
+      if (!response.ok || version !== reviewsEpochRef.current) return
+      const data = (await response.json()) as {
+        reviews?: PublicReviewItem[]
+        average_rating?: number | null
+        flagged_count?: number
+      }
+      if (version !== reviewsEpochRef.current) return
+      setReviews(Array.isArray(data.reviews) ? data.reviews : [])
+      setAverageRating(typeof data.average_rating === "number" ? data.average_rating : null)
+      setFlaggedCount(typeof data.flagged_count === "number" ? data.flagged_count : 0)
     } catch {
-      // Ignore network/load errors quietly or handle gracefully
+      if (version === reviewsEpochRef.current) {
+        setReviews((prev) => prev)
+      }
     } finally {
-      setLoadingReviews(false)
+      if (version === reviewsEpochRef.current) {
+        setLoadingReviews(false)
+      }
     }
-  }, [product.id])
+  }, [buildHeaders, product.id, resolvedBase])
 
-  const fetchQuestions = useCallback(async () => {
+  const loadQuestions = useCallback(async () => {
+    const version = ++questionsEpochRef.current
     setLoadingQuestions(true)
     try {
-      const res = await sdk.client.fetch<{
-        questions: QuestionItem[]
-      }>(`/store/questions?product_id=${product.id}`, {
-        method: "GET",
-        headers: { "x-publishable-api-key": PUBLISHABLE_KEY },
-      })
-      setQuestions(res.questions || [])
+      const response = await fetch(
+        `${resolvedBase}/store/questions?product_id=${encodeURIComponent(product.id)}`,
+        {
+          method: "GET",
+          headers: buildHeaders(),
+          credentials: "include",
+          cache: "no-store",
+        }
+      )
+      if (!response.ok || version !== questionsEpochRef.current) return
+      const data = (await response.json()) as { questions?: PublicQuestionItem[] }
+      if (version !== questionsEpochRef.current) return
+      setQuestions(Array.isArray(data.questions) ? data.questions : [])
     } catch {
-      // Ignore load errors quietly
+      if (version === questionsEpochRef.current) {
+        setQuestions((prev) => prev)
+      }
     } finally {
-      setLoadingQuestions(false)
+      if (version === questionsEpochRef.current) {
+        setLoadingQuestions(false)
+      }
     }
-  }, [product.id])
+  }, [buildHeaders, product.id, resolvedBase])
 
   useEffect(() => {
-    void fetchReviews()
-    void fetchQuestions()
-  }, [fetchReviews, fetchQuestions])
+    void loadReviews()
+    void loadQuestions()
+  }, [loadQuestions, loadReviews])
 
-  const handleReviewSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const onFilesSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    setReviewError(null)
+    const files = Array.from(event.target.files ?? [])
+    if (files.length === 0) {
+      setImageDataUrls([])
+      return
+    }
+    if (
+      files.length > MAX_FILES ||
+      files.some((file) => !ALLOWED_MIME.has(file.type) || file.size === 0 || file.size > MAX_FILE_BYTES)
+    ) {
+      setImageDataUrls([])
+      event.target.value = ""
+      setReviewError(t.errFileLimit)
+      return
+    }
+    try {
+      const encoded = await Promise.all(files.map(readFileAsDataUrl))
+      setImageDataUrls(encoded)
+    } catch {
+      setImageDataUrls([])
+      setReviewError(t.errFileLimit)
+    }
+  }
+
+  const handleReviewSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (reviewBusyRef.current) return
     setReviewError(null)
     setReviewSuccess(null)
 
     const ratingNum = Number(reviewRating)
-    if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) {
-      setReviewError("Rating must be an integer between 1 and 5. / 评分必须是 1 到 5 之间的整数。")
+    const titleClean = reviewTitle.replace(/\s+/g, " ").trim()
+    const contentClean = reviewContent.replace(/\s+/g, " ").trim()
+    if (
+      !Number.isInteger(ratingNum) ||
+      ratingNum < 1 ||
+      ratingNum > 5 ||
+      !titleClean ||
+      titleClean.length > 120 ||
+      !contentClean ||
+      contentClean.length > 5000 ||
+      imageDataUrls.length > MAX_FILES
+    ) {
+      setReviewError(t.errInvalidReview)
       return
     }
 
+    reviewBusyRef.current = true
     setSubmittingReview(true)
     try {
-      await sdk.client.fetch(`/store/products/${product.id}/reviews`, {
+      const response = await fetch(`${resolvedBase}/store/products/${product.id}/reviews`, {
         method: "POST",
-        headers: { "x-publishable-api-key": PUBLISHABLE_KEY },
-        body: {
+        headers: buildHeaders(true),
+        credentials: "include",
+        body: JSON.stringify({
           product_id: product.id,
           rating: ratingNum,
-          title: reviewTitle.trim(),
-          content: reviewContent.trim(),
-        },
+          title: titleClean,
+          content: contentClean,
+          images: imageDataUrls,
+        }),
       })
-      setReviewSuccess("Review submitted successfully. / 评价提交成功。")
+      if (response.status === 401) {
+        setReviewError(t.errAuth)
+        return
+      }
+      if (response.status === 403) {
+        setReviewError(t.errNotBuyer)
+        return
+      }
+      if (response.status === 409) {
+        setReviewError(t.errDuplicate)
+        return
+      }
+      if (response.status === 413) {
+        setReviewError(t.errTooLarge)
+        return
+      }
+      if (!response.ok) {
+        setReviewError(t.errInvalidReview)
+        return
+      }
+      setReviewSuccess(t.reviewSaved)
       setReviewTitle("")
       setReviewContent("")
       setReviewRating("5")
-      void fetchReviews()
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : "Could not submit review (authentication or purchase required). / 无法提交评价（需要登录或购买记录）。"
-      setReviewError(msg)
+      setImageDataUrls([])
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      await loadReviews()
+    } catch {
+      setReviewError(t.errInvalidReview)
     } finally {
+      reviewBusyRef.current = false
       setSubmittingReview(false)
     }
   }
 
-  const handleQuestionSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const handleQuestionSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (questionBusyRef.current) return
     setQuestionError(null)
     setQuestionSuccess(null)
 
-    if (!questionText.trim()) {
-      setQuestionError("Question cannot be empty. / 问题不能为空。")
+    const cleaned = questionText.replace(/\s+/g, " ").trim()
+    if (cleaned.length < 5 || cleaned.length > 2000) {
+      setQuestionError(t.errQuestionLength)
       return
     }
 
+    questionBusyRef.current = true
     setSubmittingQuestion(true)
     try {
-      await sdk.client.fetch(`/store/questions`, {
+      const response = await fetch(`${resolvedBase}/store/questions`, {
         method: "POST",
-        headers: { "x-publishable-api-key": PUBLISHABLE_KEY },
-        body: {
+        headers: buildHeaders(true),
+        credentials: "include",
+        body: JSON.stringify({
           product_id: product.id,
-          question: questionText.trim(),
-        },
+          question: cleaned,
+        }),
       })
-      setQuestionSuccess("Question submitted successfully. / 问题提交成功。")
+      if (!response.ok) {
+        setQuestionError(t.errQuestionSubmit)
+        return
+      }
+      setQuestionSuccess(t.questionPending)
       setQuestionText("")
-      void fetchQuestions()
-    } catch (err) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : "Could not submit question. / 无法提交问题。"
-      setQuestionError(msg)
+      await loadQuestions()
+    } catch {
+      setQuestionError(t.errQuestionSubmit)
     } finally {
+      questionBusyRef.current = false
       setSubmittingQuestion(false)
     }
   }
 
   return (
-    <div className="flex flex-col gap-y-16" data-testid="product-reviews-qa">
-      {/* Reviews Section */}
-      <div className="flex flex-col gap-y-8 small:flex-row small:gap-x-16">
-        <div className="w-full small:max-w-[420px]">
-          <Heading level="h2" className="text-xl mb-2">
-            Customer Reviews / 客户评价
+    <div className="grid grid-cols-1 gap-12 medium:grid-cols-2" data-testid="reviews-qa-root">
+      <section className="flex flex-col gap-6" data-testid="reviews-section">
+        <div>
+          <Heading level="h2" className="text-xl mb-1">
+            {t.reviewsHeading}
           </Heading>
-          <div className="flex items-center gap-x-3 mb-4">
-            <Text className="text-2xl font-bold" data-testid="average-rating">
-              {averageRating !== null ? `${averageRating} / 5` : "No ratings / 暂无评分"}
+          {averageRating !== null && (
+            <Text className="text-sm text-ui-fg-subtle" data-testid="reviews-summary">
+              {t.averageLabel}: {averageRating.toFixed(1)} / 5 ({reviews.length})
+              {flaggedCount > 0 ? ` · ${t.flaggedLabel}: ${flaggedCount}` : ""}
             </Text>
-            <Text className="text-ui-fg-subtle text-small-regular">
-              ({reviews.length} reviews / 条评价)
-            </Text>
-          </div>
-          <Text className="text-ui-fg-subtle mb-6">
-            Share your experience with this product. Verified buyers only. / 分享您对该商品的体验。仅限已购买家。
-          </Text>
-
-          <form
-            className="flex flex-col gap-y-4"
-            onSubmit={handleReviewSubmit}
-            data-testid="review-form"
-          >
-            <div className="flex flex-col gap-y-1">
-              <Label htmlFor="review-rating" className="text-small-regular">
-                Rating (1-5) / 评分 (1-5)
-              </Label>
-              <Input
-                id="review-rating"
-                data-testid="review-rating-input"
-                type="number"
-                min={1}
-                max={5}
-                value={reviewRating}
-                onChange={(e) => setReviewRating(e.target.value)}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-y-1">
-              <Label htmlFor="review-title" className="text-small-regular">
-                Title / 标题
-              </Label>
-              <Input
-                id="review-title"
-                data-testid="review-title-input"
-                value={reviewTitle}
-                onChange={(e) => setReviewTitle(e.target.value)}
-                required
-                maxLength={120}
-              />
-            </div>
-            <div className="flex flex-col gap-y-1">
-              <Label htmlFor="review-content" className="text-small-regular">
-                Review / 内容
-              </Label>
-              <Textarea
-                id="review-content"
-                data-testid="review-content-input"
-                value={reviewContent}
-                onChange={(e) => setReviewContent(e.target.value)}
-                required
-                maxLength={5000}
-                rows={4}
-              />
-            </div>
-            {reviewError && (
-              <Text className="text-ui-fg-error" data-testid="review-error">
-                {reviewError}
-              </Text>
-            )}
-            {reviewSuccess && (
-              <Text className="text-ui-fg-interactive" data-testid="review-success">
-                {reviewSuccess}
-              </Text>
-            )}
-            <Button
-              type="submit"
-              variant="primary"
-              className="w-full h-10"
-              isLoading={submittingReview}
-              data-testid="review-submit-button"
-            >
-              Submit Review / 提交评价
-            </Button>
-          </form>
-        </div>
-
-        <div className="w-full">
-          <div className="flex items-center justify-between mb-4">
-            <Heading level="h2" className="text-xl">
-              Reviews List / 评价列表
-            </Heading>
-            <Button
-              size="small"
-              variant="transparent"
-              onClick={() => void fetchReviews()}
-              isLoading={loadingReviews}
-              data-testid="reviews-refresh"
-            >
-              Refresh / 刷新
-            </Button>
-          </div>
-          {reviews.length === 0 ? (
-            <Text className="text-ui-fg-muted" data-testid="reviews-empty">
-              No public reviews yet. / 暂无公开评价。
-            </Text>
-          ) : (
-            <ul className="flex flex-col gap-y-4" data-testid="reviews-list">
-              {reviews.map((rev) => (
-                <li
-                  key={rev.id}
-                  className="border rounded-rounded p-4 flex flex-col gap-y-2"
-                  data-testid={`review-item-${rev.id}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <Text className="font-semibold text-small-regular">
-                      {rev.title}
-                    </Text>
-                    <Text className="text-small-regular text-ui-fg-subtle">
-                      ★ {rev.rating} / 5
-                    </Text>
-                  </div>
-                  <Text className="text-small-regular">{rev.content}</Text>
-                  <div className="flex items-center justify-between text-xs text-ui-fg-muted">
-                    <span>{rev.author_name}</span>
-                    <span>{new Date(rev.created_at).toLocaleDateString()}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
           )}
         </div>
-      </div>
 
-      {/* Q&A Section */}
-      <div className="flex flex-col gap-y-8 small:flex-row small:gap-x-16 border-t border-ui-border-base pt-12">
-        <div className="w-full small:max-w-[420px]">
-          <Heading level="h2" className="text-xl mb-2">
-            Customer Q&A / 顾客问答
-          </Heading>
-          <Text className="text-ui-fg-subtle mb-6">
-            Have a question about this product? Ask below. / 对此商品有疑问？在下方提问。
+        {!loadingReviews && reviews.length === 0 ? (
+          <Text className="text-sm text-ui-fg-muted" data-testid="reviews-empty">
+            {t.noReviews}
           </Text>
-
-          <form
-            className="flex flex-col gap-y-4"
-            onSubmit={handleQuestionSubmit}
-            data-testid="question-form"
-          >
-            <div className="flex flex-col gap-y-1">
-              <Label htmlFor="question-text" className="text-small-regular">
-                Your Question / 你的问题
-              </Label>
-              <Textarea
-                id="question-text"
-                data-testid="question-input"
-                value={questionText}
-                onChange={(e) => setQuestionText(e.target.value)}
-                required
-                maxLength={2000}
-                rows={3}
-              />
-            </div>
-            {questionError && (
-              <Text className="text-ui-fg-error" data-testid="question-error">
-                {questionError}
-              </Text>
-            )}
-            {questionSuccess && (
-              <Text className="text-ui-fg-interactive" data-testid="question-success">
-                {questionSuccess}
-              </Text>
-            )}
-            <Button
-              type="submit"
-              variant="primary"
-              className="w-full h-10"
-              isLoading={submittingQuestion}
-              data-testid="question-submit-button"
-            >
-              Ask Question / 提交提问
-            </Button>
-          </form>
-        </div>
-
-        <div className="w-full">
-          <div className="flex items-center justify-between mb-4">
-            <Heading level="h2" className="text-xl">
-              Questions & Answers / 问答列表
-            </Heading>
-            <Button
-              size="small"
-              variant="transparent"
-              onClick={() => void fetchQuestions()}
-              isLoading={loadingQuestions}
-              data-testid="questions-refresh"
-            >
-              Refresh / 刷新
-            </Button>
-          </div>
-          {questions.length === 0 ? (
-            <Text className="text-ui-fg-muted" data-testid="questions-empty">
-              No questions yet. / 暂无问答。
-            </Text>
-          ) : (
-            <ul className="flex flex-col gap-y-4" data-testid="questions-list">
-              {questions.map((q) => (
+        ) : (
+          <ul className="flex flex-col gap-4" data-testid="reviews-list">
+            {reviews.map((review) => {
+              const mediaItems = (Array.isArray(review.media) ? review.media : [])
+                .map((entry) => ({
+                  index: entry.index,
+                  src: buildReviewMediaProxyPath(product.id, review.id, entry.index, entry.token),
+                }))
+                .filter((entry): entry is { index: number; src: string } => entry.src !== null)
+              return (
                 <li
-                  key={q.id}
-                  className="border rounded-rounded p-4 flex flex-col gap-y-2"
-                  data-testid={`question-item-${q.id}`}
+                  key={review.id}
+                  className="rounded border border-ui-border-base p-4 flex flex-col gap-2"
+                  data-testid={`review-card-${review.id}`}
                 >
-                  <div className="flex items-start justify-between gap-x-2">
-                    <Text className="font-semibold text-small-regular">
-                      Q: {q.question}
+                  <div className="flex items-center justify-between gap-2">
+                    <Text className="font-semibold text-ui-fg-base">
+                      {"★".repeat(Math.max(1, Math.min(5, review.rating)))} · {review.title}
                     </Text>
-                    {q.verified_purchase && (
-                      <span className="text-xs px-2 py-0.5 bg-ui-tag-neutral-bg text-ui-tag-neutral-text rounded-full whitespace-nowrap">
-                        Verified Buyer / 已购买家
+                    {review.flagged && (
+                      <span
+                        className="rounded bg-ui-bg-subtle px-2 py-0.5 text-xs text-ui-fg-subtle"
+                        data-testid={`review-flagged-${review.id}`}
+                      >
+                        {t.flaggedTag}
                       </span>
                     )}
                   </div>
-                  {q.answer ? (
-                    <div className="bg-ui-bg-subtle p-3 rounded-rounded mt-1">
-                      <Text className="text-small-regular text-ui-fg-subtle">
-                        <strong className="text-ui-fg-base">Answer / 回复:</strong> {q.answer}
-                      </Text>
+                  <Text className="text-sm text-ui-fg-subtle">{review.content}</Text>
+                  {mediaItems.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1" data-testid={`review-media-${review.id}`}>
+                      {mediaItems.map((media) => (
+                        <img
+                          key={`${review.id}-${media.index}`}
+                          src={media.src}
+                          alt={`${review.title} ${media.index + 1}`}
+                          className="h-20 w-20 rounded border object-cover"
+                          data-testid={`review-image-${review.id}-${media.index}`}
+                        />
+                      ))}
                     </div>
-                  ) : (
-                    <Text className="text-small-regular text-ui-fg-muted italic">
-                      Awaiting answer… / 等待商家回复…
-                    </Text>
                   )}
-                  <Text className="text-xs text-ui-fg-muted">
-                    {new Date(q.created_at).toLocaleDateString()}
-                  </Text>
+                  <Text className="text-xs text-ui-fg-muted">{review.author_name}</Text>
                 </li>
+              )
+            })}
+          </ul>
+        )}
+
+        <form
+          onSubmit={(event) => void handleReviewSubmit(event)}
+          className="flex flex-col gap-3 rounded border border-ui-border-base p-4"
+          data-testid="review-form"
+        >
+          <Heading level="h3" className="text-base">
+            {t.writeReviewHeading}
+          </Heading>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="review-rating-select">{t.ratingLabel}</Label>
+            <select
+              id="review-rating-select"
+              data-testid="review-rating"
+              className="rounded border px-2 py-1.5 text-sm"
+              value={reviewRating}
+              onChange={(event) => setReviewRating(event.target.value)}
+            >
+              {[5, 4, 3, 2, 1].map((score) => (
+                <option key={score} value={String(score)}>
+                  {score}
+                </option>
               ))}
-            </ul>
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="review-title-input">{t.titleLabel}</Label>
+            <Input
+              id="review-title-input"
+              data-testid="review-title"
+              value={reviewTitle}
+              onChange={(event) => setReviewTitle(event.target.value)}
+              maxLength={120}
+              required
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="review-content-input">{t.contentLabel}</Label>
+            <Textarea
+              id="review-content-input"
+              data-testid="review-content"
+              value={reviewContent}
+              onChange={(event) => setReviewContent(event.target.value)}
+              maxLength={5000}
+              rows={3}
+              required
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="review-photos-input">{t.photosLabel}</Label>
+            <input
+              ref={fileInputRef}
+              id="review-photos-input"
+              data-testid="review-photos"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              onChange={(event) => void onFilesSelected(event)}
+            />
+          </div>
+          {reviewError && (
+            <Text role="alert" className="text-sm text-ui-fg-error" data-testid="review-error">
+              {reviewError}
+            </Text>
           )}
-        </div>
-      </div>
+          {reviewSuccess && (
+            <Text className="text-sm text-ui-fg-interactive" data-testid="review-success">
+              {reviewSuccess}
+            </Text>
+          )}
+          <Button
+            type="submit"
+            disabled={submittingReview}
+            isLoading={submittingReview}
+            data-testid="review-submit"
+          >
+            {t.submitReview}
+          </Button>
+        </form>
+      </section>
+
+      <section className="flex flex-col gap-6" data-testid="questions-section">
+        <Heading level="h2" className="text-xl">
+          {t.qaHeading}
+        </Heading>
+
+        {!loadingQuestions && questions.length === 0 ? (
+          <Text className="text-sm text-ui-fg-muted" data-testid="questions-empty">
+            {t.noQuestions}
+          </Text>
+        ) : (
+          <ul className="flex flex-col gap-4" data-testid="questions-list">
+            {questions.map((item) => (
+              <li
+                key={item.id}
+                className="rounded border border-ui-border-base p-4 flex flex-col gap-2"
+                data-testid={`question-card-${item.id}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Text className="font-medium text-ui-fg-base">Q: {item.question}</Text>
+                  {item.verified_purchase && (
+                    <span className="rounded bg-ui-bg-subtle px-2 py-0.5 text-xs text-ui-fg-subtle">
+                      {t.verifiedAsker}
+                    </span>
+                  )}
+                </div>
+                {item.answer && (
+                  <Text className="text-sm text-ui-fg-subtle">A: {item.answer}</Text>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form
+          onSubmit={(event) => void handleQuestionSubmit(event)}
+          className="flex flex-col gap-3 rounded border border-ui-border-base p-4"
+          data-testid="question-form"
+        >
+          <Heading level="h3" className="text-base">
+            {t.askHeading}
+          </Heading>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="question-input">{t.questionLabel}</Label>
+            <Textarea
+              id="question-input"
+              data-testid="question-input"
+              value={questionText}
+              onChange={(event) => setQuestionText(event.target.value)}
+              maxLength={2000}
+              rows={3}
+              required
+            />
+          </div>
+          {questionError && (
+            <Text role="alert" className="text-sm text-ui-fg-error" data-testid="question-error">
+              {questionError}
+            </Text>
+          )}
+          {questionSuccess && (
+            <Text className="text-sm text-ui-fg-interactive" data-testid="question-success">
+              {questionSuccess}
+            </Text>
+          )}
+          <Button
+            type="submit"
+            disabled={submittingQuestion}
+            isLoading={submittingQuestion}
+            data-testid="question-submit"
+          >
+            {t.submitQuestion}
+          </Button>
+        </form>
+      </section>
     </div>
   )
 }

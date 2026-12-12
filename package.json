@@ -1,0 +1,19 @@
+{
+  "name": "maikede-quality",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "check": "node scripts/quality.mjs",
+    "check:build": "node scripts/quality.mjs --build",
+    "check:db": "node scripts/isolated-postgres.mjs",
+    "check:refunds": "node scripts/quality.mjs --refund-db",
+    "check:refund-browser": "node tests/browser/refund-admin.mjs",
+    "check:browser": "node tests/browser/run-all.mjs",
+    "check:stress": "node scripts/stress-invariants.mjs",
+    "check:backup-drill": "node scripts/backup-restore-drill.mjs --drill",
+    "check:readiness": "node scripts/verify-production-readiness.mjs",
+    "test:quality": "node --test tests/quality/*.test.mjs"
+  }
+}

@@ -2,8 +2,10 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
+import { getLocale } from "@lib/data/locale-actions"
+import { resolveLocale } from "@lib/i18n/dictionary"
 import ProductTemplate from "@modules/products/templates"
-import { HttpTypes } from "@medusajs/types"
+import { getImagesForVariant } from "@lib/util/product-images"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -52,23 +54,6 @@ export async function generateStaticParams() {
   }
 }
 
-function getImagesForVariant(
-  product: HttpTypes.StoreProduct,
-  selectedVariantId?: string
-) {
-  if (!selectedVariantId || !product.variants) {
-    return product.images ?? []
-  }
-
-  const variant = product.variants!.find((v) => v.id === selectedVariantId)
-  if (!variant || !variant.images?.length) {
-    return product.images ?? []
-  }
-
-  const imageIdsMap = new Map((variant.images ?? []).map((i) => [i.id, true]))
-  return product.images ?? []
-}
-
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   const { handle } = params
@@ -114,11 +99,12 @@ export default async function ProductPage(props: Props) {
     queryParams: { handle: params.handle },
   }).then(({ response }) => response.products[0])
 
-  const images = getImagesForVariant(pricedProduct, selectedVariantId)
-
   if (!pricedProduct) {
     notFound()
   }
+
+  const images = getImagesForVariant(pricedProduct, selectedVariantId)
+  const locale = resolveLocale(await getLocale())
 
   return (
     <ProductTemplate
@@ -126,6 +112,7 @@ export default async function ProductPage(props: Props) {
       region={region}
       countryCode={params.countryCode}
       images={images}
+      locale={locale}
     />
   )
 }

@@ -1,5 +1,7 @@
 import { listProductsWithSort } from "@lib/data/products"
+import { getLocale } from "@lib/data/locale-actions"
 import { getRegion } from "@lib/data/regions"
+import { dictionary, resolveLocale } from "@lib/i18n/dictionary"
 import ProductPreview from "@modules/products/components/product-preview"
 import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -20,6 +22,7 @@ export default async function PaginatedProducts({
   collectionId,
   categoryId,
   productsIds,
+  searchQuery,
   countryCode,
 }: {
   sortBy?: SortOptions
@@ -27,6 +30,7 @@ export default async function PaginatedProducts({
   collectionId?: string
   categoryId?: string
   productsIds?: string[]
+  searchQuery?: string
   countryCode: string
 }) {
   const queryParams: PaginatedProductsParams = {
@@ -49,11 +53,15 @@ export default async function PaginatedProducts({
     queryParams["order"] = "created_at"
   }
 
-  const region = await getRegion(countryCode)
+  const [region, rawLocale] = await Promise.all([
+    getRegion(countryCode),
+    getLocale(),
+  ])
 
   if (!region) {
     return null
   }
+  const t = dictionary[resolveLocale(rawLocale)]
 
   let {
     response: { products, count },
@@ -61,10 +69,19 @@ export default async function PaginatedProducts({
     page,
     queryParams,
     sortBy,
+    searchQuery,
     countryCode,
   })
 
   const totalPages = Math.ceil(count / PRODUCT_LIMIT)
+
+  if (!products.length) {
+    return (
+      <p className="text-sm text-ui-fg-subtle" data-testid="no-products-found">
+        {t.noProductsFound}
+      </p>
+    )
+  }
 
   return (
     <>

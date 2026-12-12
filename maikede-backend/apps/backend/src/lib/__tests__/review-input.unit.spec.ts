@@ -8,6 +8,7 @@
  * (docs/tasks/phase-b2/r4-reviews-backend.md).
  */
 import { createHash } from "node:crypto"
+import { PassThrough, Readable } from "node:stream"
 import {
   MAX_IMAGE_BYTES,
   decodeImageDataUrl,
@@ -16,7 +17,10 @@ import {
   validateQuestionBody,
   validateReviewBody,
 } from "../review-input"
-import { mintImageToken, verifyImageToken } from "../review-public"
+import { mintReviewMediaToken, reviewMediaType, verifyReviewMediaToken } from "../review-public"
+import { toPublicReview } from "../review-store"
+import { POST as postRetiredImages } from "../../api/store/products/[id]/reviews/images/route"
+import { GET as getReviewMedia } from "../../api/store/products/[id]/reviews/[review_id]/media/[index]/route"
 
 const png = (extra = 0) =>
   `data:image/png;base64,${Buffer.concat([
@@ -103,9 +107,14 @@ describe("validateReviewBody", () => {
     }
   })
 
-  it("treats a body that is not an object as invalid", () => {
+  it("treats a body that is not an object or has sparse image holes as invalid", () => {
     expect("issues" in validateReviewBody(null)).toBe(true)
     expect("issues" in validateReviewBody([])).toBe(true)
+    expect("issues" in validateReviewBody(new Date())).toBe(true)
+    const sparse = Array(2)
+    sparse[1] = png()
+    const parsedSparse = validateReviewBody(validReview({ images: sparse }))
+    expect("issues" in parsedSparse).toBe(true)
   })
 })
 
@@ -132,37 +141,191 @@ describe("question input", () => {
   })
 })
 
-describe("image link token", () => {
+describe("image link token and scoped media stream", () => {
+  const secretValue = "0123456789abcdef0123456789abcdef"
   const before = process.env.REVIEW_IMAGE_SECRET
-  before
-    ? (process.env.REVIEW_IMAGE_SECRET = before)
-    : (process.env.REVIEW_IMAGE_SECRET = "unit-test-secret")
+  const baseScope = {
+    productId: "prod_01JTESTPRODUCT",
+    reviewId: "rev_01JTESTREVIEW",
+    index: 0,
+    key: "private-1-review-anon.png",
+  }
+
+  beforeEach(() => {
+    process.env.REVIEW_IMAGE_SECRET = secretValue
+  })
 
   afterAll(() => {
     if (before === undefined) delete process.env.REVIEW_IMAGE_SECRET
     else process.env.REVIEW_IMAGE_SECRET = before
   })
 
-  it("verifies only for the exact review and image set it was minted for", () => {
-    const token = mintImageToken("rev_1", ["a", "b"])
-    expect(verifyImageToken("rev_1", ["a", "b"], token)).toBe(true)
-    expect(verifyImageToken("rev_1", ["a"], token)).toBe(false)
-    expect(verifyImageToken("rev_1", ["a", "b", "c"], token)).toBe(false)
-    expect(verifyImageToken("rev_2", ["a", "b"], token)).toBe(false)
+  it("verifies only for the exact product, review, index and storage key it was minted for", () => {
+    const now = 1_760_000_000_000
+    const token = mintReviewMediaToken(baseScope, now)
+    expect(typeof token).toBe("string")
+    expect(verifyReviewMediaToken(baseScope, token!, now)).toBe(true)
+    expect(verifyReviewMediaToken({ ...baseScope, productId: "prod_OTHER" }, token!, now)).toBe(false)
+    expect(verifyReviewMediaToken({ ...baseScope, reviewId: "rev_OTHER" }, token!, now)).toBe(false)
+    expect(verifyReviewMediaToken({ ...baseScope, index: 1 }, token!, now)).toBe(false)
+    expect(verifyReviewMediaToken({ ...baseScope, key: "private-2-review-anon.png" }, token!, now)).toBe(false)
   })
 
-  it("expires and refuses a tampered token", () => {
-    const token = mintImageToken("rev_1", ["a"])
-    expect(verifyImageToken("rev_1", ["a"], token, Date.now() + 6 * 60 * 1000)).toBe(false)
-    expect(verifyImageToken("rev_1", ["a"], token.replace(/\.[0-9a-f]{8}/, ".deadbeef"))).toBe(false)
-    expect(verifyImageToken("rev_1", ["a"], "not-a-token")).toBe(false)
-  })
+  it("expires, rejects far-future timestamps, requires a 32-byte secret and uses HMAC", () => {
+    const now = 1_760_000_000_000
+    const token = mintReviewMediaToken(baseScope, now)!
+    expect(verifyReviewMediaToken(baseScope, token, now + 5 * 60 * 1000)).toBe(false)
+    expect(verifyReviewMediaToken(baseScope, token, now - 1000)).toBe(false)
+    expect(verifyReviewMediaToken(baseScope, token.replace(/[0-9a-f]{8}$/, "deadbeef"), now)).toBe(false)
+    expect(verifyReviewMediaToken(baseScope, "not-a-token", now)).toBe(false)
 
-  it("is a keyed hash, not a bare digest of public parts", () => {
-    const [expiry, signature] = mintImageToken("rev_1", ["a"]).split(".")
+    const [, expiry, signature] = token.split(".")
     const unkeyed = createHash("sha256")
-      .update(JSON.stringify(["rev_1", ["a"], Number(expiry)]))
+      .update(JSON.stringify(["review-media/v1", baseScope.productId, baseScope.reviewId, baseScope.index, baseScope.key, Number(expiry)]))
       .digest("hex")
     expect(signature).not.toBe(unkeyed)
+
+    process.env.REVIEW_IMAGE_SECRET = "too-short-secret"
+    expect(mintReviewMediaToken(baseScope, now)).toBeUndefined()
+    expect(verifyReviewMediaToken(baseScope, token, now)).toBe(false)
+    expect(reviewMediaType("review-1.png")).toBe("image/png")
+    expect(reviewMediaType("review-1.JPG")).toBe("image/jpeg")
+    expect(reviewMediaType("review-1.webp")).toBe("image/webp")
+    expect(reviewMediaType("review-1.svg")).toBeUndefined()
+    expect(reviewMediaType("review-1\u0000.png")).toBeUndefined()
+  })
+
+  it("projects public reviews with scoped media tokens only and retires the legacy exchange route", async () => {
+    const projected = toPublicReview({
+      id: baseScope.reviewId,
+      product_id: baseScope.productId,
+      customer_id: "cus_secret_author",
+      rating: 4,
+      title: "Umbrella",
+      content: "Solid ribs",
+      flagged: false,
+      images: [baseScope.key, "bad.svg"],
+      created_at: "2026-12-11T00:00:00.000Z",
+    })
+    expect(projected).not.toHaveProperty("image_ids")
+    expect(projected).not.toHaveProperty("image_token")
+    expect(JSON.stringify(projected)).not.toContain(baseScope.key)
+    expect(JSON.stringify(projected)).not.toContain("cus_secret_author")
+    expect(projected.image_count).toBe(1)
+    expect(projected.media).toHaveLength(1)
+    expect(projected.media[0].index).toBe(0)
+
+    delete process.env.REVIEW_IMAGE_SECRET
+    const withoutSecret = toPublicReview({
+      id: baseScope.reviewId,
+      product_id: baseScope.productId,
+      rating: 4,
+      title: "Umbrella",
+      content: "Solid ribs",
+      flagged: false,
+      images: [baseScope.key],
+      created_at: "2026-12-11T00:00:00.000Z",
+    })
+    expect(withoutSecret.image_count).toBe(1)
+    expect(withoutSecret.media).toEqual([])
+
+    const headers: Record<string, string> = {}
+    let retiredCode = 0
+    let retiredBody: unknown = null
+    await postRetiredImages({} as never, {
+      setHeader: (name: string, val: string) => { headers[name.toLowerCase()] = val },
+      status: (code: number) => ({ json: (payload: unknown) => { retiredCode = code; retiredBody = payload } }),
+    } as never)
+    expect(retiredCode).toBe(410)
+    expect(headers["cache-control"]).toBe("no-store")
+    expect(retiredBody).toEqual({ message: "Refresh the review for its current image access token." })
+  })
+
+  it("streams private review media only for valid public scopes within the byte limit", async () => {
+    const payload = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+    const token = mintReviewMediaToken(baseScope)!
+    let reviewRow: Record<string, unknown> | undefined = {
+      id: baseScope.reviewId,
+      product_id: baseScope.productId,
+      status: "published",
+      images: [baseScope.key],
+    }
+    let streamBytes: Buffer = payload
+    const makeScope = () => ({
+      resolve: (tokenKey: unknown) => {
+        if (tokenKey === "review") {
+          return {
+            listReviews: async (filter: { id: string; product_id: string }) =>
+              reviewRow && reviewRow.id === filter.id && reviewRow.product_id === filter.product_id ? [reviewRow] : [],
+          }
+        }
+        return {
+          getDownloadStream: async (requestedKey: string) => {
+            expect(requestedKey).toBe(baseScope.key)
+            return Readable.from([new Uint8Array(streamBytes)])
+          },
+        }
+      },
+    })
+
+    const headers: Record<string, string> = {}
+    const sink = new PassThrough()
+    const chunks: Buffer[] = []
+    sink.on("data", (chunk) => chunks.push(Buffer.from(chunk)))
+    Object.assign(sink, {
+      setHeader: (name: string, val: string) => { headers[name.toLowerCase()] = val },
+    })
+
+    await getReviewMedia({
+      params: { id: baseScope.productId, review_id: baseScope.reviewId, index: "0" },
+      query: { token },
+      scope: makeScope(),
+    } as never, sink as never)
+
+    expect(Buffer.concat(chunks)).toEqual(payload)
+    expect(headers["content-type"]).toBe("image/png")
+    expect(headers["cache-control"]).toBe("no-store")
+    expect(headers["x-content-type-options"]).toBe("nosniff")
+
+    await expect(getReviewMedia({
+      params: { id: "prod_WRONG", review_id: baseScope.reviewId, index: "0" },
+      query: { token },
+      scope: makeScope(),
+    } as never, new PassThrough() as never)).rejects.toThrow()
+
+    reviewRow = { ...reviewRow, status: "pending" }
+    const nopSink = Object.assign(new PassThrough(), { setHeader: () => undefined })
+    await expect(getReviewMedia({
+      params: { id: baseScope.productId, review_id: baseScope.reviewId, index: "0" },
+      query: { token },
+      scope: makeScope(),
+    } as never, nopSink as never)).rejects.toThrow(/not found/i)
+
+    reviewRow = { id: baseScope.reviewId, product_id: baseScope.productId, status: "flagged", images: [baseScope.key] }
+    streamBytes = Buffer.alloc(MAX_IMAGE_BYTES + 1, 9)
+    const oversizeSink = Object.assign(new PassThrough(), { setHeader: () => undefined })
+    await expect(getReviewMedia({
+      params: { id: baseScope.productId, review_id: baseScope.reviewId, index: "0" },
+      query: { token },
+      scope: makeScope(),
+    } as never, oversizeSink as never)).rejects.toThrow(/not found/i)
+
+    streamBytes = Buffer.from("<html>not-a-png</html>")
+    const mismatchHeaders: Record<string, string> = {}
+    const mismatchChunks: Buffer[] = []
+    const mismatchSink = new PassThrough()
+    mismatchSink.on("data", (chunk) => mismatchChunks.push(Buffer.from(chunk)))
+    Object.assign(mismatchSink, {
+      setHeader: (name: string, val: string) => { mismatchHeaders[name.toLowerCase()] = val },
+    })
+    await expect(getReviewMedia({
+      params: { id: baseScope.productId, review_id: baseScope.reviewId, index: "0" },
+      query: { token },
+      scope: makeScope(),
+    } as never, mismatchSink as never)).rejects.toThrow(/not found/i)
+    expect(mismatchChunks).toHaveLength(0)
+    expect(mismatchHeaders["content-type"]).toBeUndefined()
+    expect(verifyReviewMediaToken(baseScope, token, Number.NaN)).toBe(false)
+    expect(reviewMediaType("../private-1-review-anon.png")).toBeUndefined()
   })
 })

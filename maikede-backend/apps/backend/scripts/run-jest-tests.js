@@ -32,6 +32,7 @@ const args = [
   type === "unit" ? "--silent" : "--silent=false",
   "--runInBand",
   "--forceExit",
+  ...process.argv.slice(3),
 ]
 
 const result = spawnSync(process.execPath, args, {

@@ -9,6 +9,7 @@ import ProductReviewsQa from "@modules/products/components/product-reviews-qa"
 import RelatedProducts from "@modules/products/components/related-products"
 import ProductInfo from "@modules/products/templates/product-info"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
+import { SupportedLocale } from "@lib/i18n/dictionary"
 import { notFound } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
 
@@ -19,6 +20,7 @@ type ProductTemplateProps = {
   region: HttpTypes.StoreRegion
   countryCode: string
   images: HttpTypes.StoreProductImage[]
+  locale?: SupportedLocale
 }
 
 const ProductTemplate: React.FC<ProductTemplateProps> = ({
@@ -26,6 +28,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   region,
   countryCode,
   images,
+  locale = "en",
 }) => {
   if (!product || !product.id) {
     return notFound()
@@ -69,7 +72,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         className="content-container py-16 small:py-24 border-t border-ui-border-base"
         data-testid="product-reviews-qa-section"
       >
-        <ProductReviewsQa product={product} />
+        <ProductReviewsQa product={product} locale={locale} />
       </div>
       <div
         className="content-container my-16 small:my-32"

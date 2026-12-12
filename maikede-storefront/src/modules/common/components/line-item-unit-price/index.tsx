@@ -1,4 +1,5 @@
 import { convertToLocale } from "@lib/util/money"
+import { getLineItemPrices } from "@lib/util/line-item-pricing"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 
@@ -13,17 +14,11 @@ const LineItemUnitPrice = ({
   style = "default",
   currencyCode,
 }: LineItemUnitPriceProps) => {
-  const total = item.total ?? 0
-  const original_total = item.original_total ?? 0
-  const hasReducedPrice = total < original_total
-
-  const percentage_diff = Math.round(
-    ((original_total - total) / (original_total || 1)) * 100
-  )
+  const { unitTotal, originalUnitTotal, hasReducedPrice, discountPercentage } = getLineItemPrices(item)
 
   return (
     <div className="flex flex-col text-ui-fg-muted justify-center h-full">
-      {hasReducedPrice && (
+      {hasReducedPrice && originalUnitTotal !== null && (
         <>
           <p>
             {style === "default" && (
@@ -34,13 +29,13 @@ const LineItemUnitPrice = ({
               data-testid="product-unit-original-price"
             >
               {convertToLocale({
-                amount: original_total / (item.quantity ?? 1),
+                amount: originalUnitTotal,
                 currency_code: currencyCode,
               })}
             </span>
           </p>
           {style === "default" && (
-            <span className="text-ui-fg-interactive">-{percentage_diff}%</span>
+            <span className="text-ui-fg-interactive">-{discountPercentage}%</span>
           )}
         </>
       )}
@@ -50,8 +45,8 @@ const LineItemUnitPrice = ({
         })}
         data-testid="product-unit-price"
       >
-        {convertToLocale({
-          amount: total / item.quantity,
+        {unitTotal === null ? "—" : convertToLocale({
+          amount: unitTotal,
           currency_code: currencyCode,
         })}
       </span>

@@ -1,5 +1,7 @@
 const { loadEnv } = require("@medusajs/utils");
-loadEnv("test", process.cwd());
+if (!(process.env.NODE_ENV === "test" && process.env.MAIKEDE_TEST_ISOLATED === "1")) {
+  loadEnv("test", process.cwd())
+}
 
 module.exports = {
   transform: {

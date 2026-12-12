@@ -18,10 +18,7 @@
     "resolveJsonModule": true,
     "checkJs": false,
     "strictNullChecks": true,
-    "types": [
-      "jest",
-      "node"
-    ]
+    "types": ["node", "jest"]
   },
   "ts-node": {
     "swc": true

@@ -1,4 +1,4 @@
-import { getPercentageDiff } from "@lib/util/get-percentage-diff"
+import { getLineItemPrices } from "@lib/util/line-item-pricing"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
@@ -14,15 +14,12 @@ const LineItemPrice = ({
   style = "default",
   currencyCode,
 }: LineItemPriceProps) => {
-  const { total, original_total } = item
-  const originalPrice = original_total ?? 0
-  const currentPrice = total ?? 0
-  const hasReducedPrice = currentPrice < originalPrice
+  const { total: currentPrice, originalTotal: originalPrice, hasReducedPrice, discountPercentage } = getLineItemPrices(item)
 
   return (
     <div className="flex flex-col gap-x-2 text-ui-fg-subtle items-end">
       <div className="text-left">
-        {hasReducedPrice && (
+        {hasReducedPrice && originalPrice !== null && (
           <>
             <p>
               {style === "default" && (
@@ -40,7 +37,7 @@ const LineItemPrice = ({
             </p>
             {style === "default" && (
               <span className="text-ui-fg-interactive">
-                -{getPercentageDiff(originalPrice, currentPrice || 0)}%
+                -{discountPercentage}%
               </span>
             )}
           </>
@@ -51,7 +48,7 @@ const LineItemPrice = ({
           })}
           data-testid="product-price"
         >
-          {convertToLocale({
+          {currentPrice === null ? "—" : convertToLocale({
             amount: currentPrice,
             currency_code: currencyCode,
           })}

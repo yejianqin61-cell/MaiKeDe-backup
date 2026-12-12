@@ -3,6 +3,7 @@ import { Heading, Text } from "@medusajs/ui"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { getLocale } from "@lib/data/locale-actions"
 import { dictionary, resolveLocale } from "@lib/i18n/dictionary"
+import { localizedProductDescription, localizedProductTitle } from "@lib/util/bilingual"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
@@ -11,7 +12,8 @@ type ProductInfoProps = {
 const ProductInfo = async ({ product }: ProductInfoProps) => {
   const locale = resolveLocale(await getLocale())
   const t = dictionary[locale]
-  const localizedDescription = product.metadata?.[`description_${locale}`]
+  const displayTitle = localizedProductTitle(product, locale)
+  const displayDescription = localizedProductDescription(product, locale)
 
   return (
     <div id="product-info">
@@ -35,16 +37,14 @@ const ProductInfo = async ({ product }: ProductInfoProps) => {
           className="text-3xl leading-10 text-ui-fg-base"
           data-testid="product-title"
         >
-          {product.title}
+          {displayTitle}
         </Heading>
 
         <Text
           className="text-medium text-ui-fg-subtle whitespace-pre-line"
           data-testid="product-description"
         >
-          {typeof localizedDescription === "string" && localizedDescription.trim()
-            ? localizedDescription
-            : product.description}
+          {displayDescription}
         </Text>
       </div>
     </div>

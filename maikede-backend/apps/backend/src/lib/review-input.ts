@@ -9,19 +9,39 @@
 
 export const MAX_REVIEW_IMAGES = 3
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+export const MAX_REVIEW_REQUEST_BYTES = 22 * 1024 * 1024
 export const MAX_QUESTION_LENGTH = 2000
 export const MAX_TITLE_LENGTH = 120
 export const MAX_CONTENT_LENGTH = 5000
+
+export function exceedsReviewRequestByteLimit(contentLengthHeader: unknown): boolean {
+  if (contentLengthHeader === undefined || contentLengthHeader === null) {
+    return false
+  }
+  const values = Array.isArray(contentLengthHeader) ? contentLengthHeader : [contentLengthHeader]
+  if (values.length !== 1) return true
+  const raw = values[0]
+  if (typeof raw === "number") {
+    return !Number.isSafeInteger(raw) || raw < 0 || Object.is(raw, -0) || raw > MAX_REVIEW_REQUEST_BYTES
+  }
+  if (typeof raw !== "string") return true
+  const match = /^[ \t]*(0|[1-9]\d*)[ \t]*$/.exec(raw)
+  if (!match) return true
+  const parsed = Number(match[1])
+  return !Number.isSafeInteger(parsed) || parsed > MAX_REVIEW_REQUEST_BYTES
+}
 
 export type ReviewInputIssue = { path: string; message: string }
 export type Validated<T> = { value: T } | { issues: ReviewInputIssue[] }
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const
-type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number]
+export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number]
 
+const MAX_ENCODED_IMAGE_CHARS = Math.ceil(MAX_IMAGE_BYTES / 3) * 4
+const DATA_URL_PREFIX_RE = /^data:(image\/jpeg|image\/png|image\/webp);base64,/
 const DATA_URL_RE = /^data:(image\/jpeg|image\/png|image\/webp);base64,([A-Za-z0-9+/]+={0,2})$/
 
-function matchesMagicBytes(type: AllowedImageType, bytes: Buffer): boolean {
+export function matchesMagicBytes(type: AllowedImageType, bytes: Buffer): boolean {
   switch (type) {
     case "image/jpeg":
       return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
@@ -43,6 +63,13 @@ function matchesMagicBytes(type: AllowedImageType, bytes: Buffer): boolean {
 export function decodeImageDataUrl(value: unknown): Buffer | string {
   if (typeof value !== "string") {
     return "image must be a data URL string"
+  }
+  const prefix = DATA_URL_PREFIX_RE.exec(value)
+  if (!prefix) {
+    return "image must be a data: URL of type image/jpeg, image/png or image/webp"
+  }
+  if (value.length - prefix[0].length > MAX_ENCODED_IMAGE_CHARS) {
+    return `image exceeds ${MAX_IMAGE_BYTES} bytes`
   }
   const match = DATA_URL_RE.exec(value)
   if (!match) {
@@ -67,8 +94,11 @@ export function needsFlag(rating: number): boolean {
   return rating <= 2
 }
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
 
 const cleanText = (value: unknown, max: number) =>
   typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : ""
@@ -104,15 +134,21 @@ export function validateReviewBody(body: unknown): Validated<{
   const content = cleanText(body.content, MAX_CONTENT_LENGTH)
   if (!content) issues.push({ path: "content", message: "content is required" })
   const images = body.images ?? []
+  const normalizedImages: string[] = []
   if (!Array.isArray(images)) {
     issues.push({ path: "images", message: "images must be an array" })
   } else if (images.length > MAX_REVIEW_IMAGES) {
     issues.push({ path: "images", message: `at most ${MAX_REVIEW_IMAGES} images` })
   } else {
-    images.forEach((image, index) => {
-      const decoded = decodeImageDataUrl(image)
-      if (typeof decoded === "string") issues.push({ path: `images.${index}`, message: decoded })
-    })
+    for (let index = 0; index < images.length; index++) {
+      const entry = Object.prototype.hasOwnProperty.call(images, index) ? images[index] : undefined
+      const decoded = decodeImageDataUrl(entry)
+      if (typeof decoded === "string") {
+        issues.push({ path: `images.${index}`, message: decoded })
+      } else {
+        normalizedImages.push(entry as string)
+      }
+    }
   }
   if (issues.length) return { issues }
   return {
@@ -121,7 +157,7 @@ export function validateReviewBody(body: unknown): Validated<{
       rating: rating as number,
       title,
       content,
-      images: (images as unknown[]).map((image) => image as string),
+      images: normalizedImages,
     },
   }
 }

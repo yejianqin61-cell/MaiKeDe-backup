@@ -12,15 +12,20 @@ export type SiteOpItem = {
   image_url?: string | null
   link_url?: string | null
   category_handle?: string | null
-  start_at?: string | null
-  end_at?: string | null
-  is_active: boolean
   sort_order: number
 }
 
-export const listSiteOps = async (): Promise<{ site_ops: SiteOpItem[]; count: number }> => {
+export const listSiteOps = async (filters?: {
+  type?: "banner" | "category_rec" | "topic"
+  category_handle?: string
+}): Promise<{ site_ops: SiteOpItem[]; count: number }> => {
+  const query: Record<string, string> = {}
+  if (filters?.type) query.type = filters.type
+  if (filters?.category_handle) query.category_handle = filters.category_handle
   return sdk.client
     .fetch<{ site_ops: SiteOpItem[]; count: number }>("/store/site-ops", {
+      method: "GET",
+      query,
       cache: "no-store",
     })
     .catch(() => ({ site_ops: [], count: 0 }))

@@ -21,7 +21,7 @@ export interface PayPalOrder {
   purchase_units?: {
     amount?: { currency_code?: string; value?: string }
     payments?: {
-      captures?: { id: string; status?: string }[]
+      captures?: { id: string; status?: string; amount?: { currency_code?: string; value?: string } }[]
       refunds?: { id: string; status?: string }[]
     }
   }[]
@@ -36,13 +36,11 @@ export interface PayPalTokenResponse {
 
 export class PayPalApiError extends Error {
   readonly status: number
-  readonly body: unknown
 
-  constructor(message: string, status: number, body: unknown) {
+  constructor(message: string, status: number) {
     super(message)
     this.name = "PayPalApiError"
     this.status = status
-    this.body = body
   }
 }
 
@@ -56,9 +54,16 @@ export class PayPalRestClient {
   protected readonly options: PayPalProviderOptions
   protected readonly fetchImpl: typeof fetch
   protected tokenCache?: { token: string; expires_at: number }
+  protected tokenRequest?: Promise<string>
+  protected readonly requestTimeoutMs: number
 
   constructor(options: PayPalProviderOptions) {
     this.options = options ?? {}
+    const timeout = this.options.request_timeout_ms ?? 10000
+    if (!Number.isSafeInteger(timeout) || timeout < 10 || timeout > 60000) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal request timeout must be an integer between 10 and 60000 ms.")
+    }
+    this.requestTimeoutMs = timeout
     this.fetchImpl = this.options.fetch_impl ?? fetch.bind(globalThis)
   }
 
@@ -83,17 +88,55 @@ export class PayPalRestClient {
     }
   }
 
+  protected async fetchBody(url: string, init: RequestInit): Promise<{ response: Response; body: unknown }> {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let timedOut = false
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true
+        controller.abort()
+        reject(new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0))
+      }, this.requestTimeoutMs)
+    })
+    const operation = (async () => {
+      const response = await this.fetchImpl(url, { ...init, redirect: "error", signal: controller.signal })
+      const body = await this.parseBody(response)
+      return { response, body }
+    })()
+    try {
+      return await Promise.race([operation, deadline])
+    } catch (error) {
+      if (timedOut) {
+        throw new PayPalApiError("PayPal request timed out; its outcome may be unknown.", 0)
+      }
+      if (error instanceof PayPalApiError) {
+        throw error
+      }
+      throw new PayPalApiError("PayPal network request failed before a verified response.", 0)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   protected async getAccessToken(): Promise<string> {
     this.assertCredentials()
     const now = Date.now()
     if (this.tokenCache && this.tokenCache.expires_at > now) {
       return this.tokenCache.token
     }
+    if (!this.tokenRequest) {
+      this.tokenRequest = this.fetchAccessToken().finally(() => { this.tokenRequest = undefined })
+    }
+    return this.tokenRequest
+  }
 
+  protected async fetchAccessToken(): Promise<string> {
+    const now = Date.now()
     const basic = Buffer.from(
       `${this.options.client_id}:${this.options.client_secret}`
     ).toString("base64")
-    const res = await this.fetchImpl(`${this.baseUrl}/v1/oauth2/token`, {
+    const { response: res, body } = await this.fetchBody(`${this.baseUrl}/v1/oauth2/token`, {
       method: "POST",
       headers: {
         Authorization: `Basic ${basic}`,
@@ -101,27 +144,21 @@ export class PayPalRestClient {
       },
       body: "grant_type=client_credentials",
     })
-    const body = await this.parseBody(res)
     if (!res.ok) {
       throw new PayPalApiError(
         `PayPal OAuth token request failed with status ${res.status}`,
-        res.status,
-        body
+        res.status
       )
     }
     const token = (body as PayPalTokenResponse)?.access_token
-    if (!token) {
-      throw new PayPalApiError(
-        "PayPal OAuth token response did not contain access_token",
-        res.status,
-        body
-      )
-    }
     const expiresIn = Number((body as PayPalTokenResponse)?.expires_in ?? 0)
+    if (typeof token !== "string" || !token.trim() || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+      throw new PayPalApiError("PayPal OAuth token response was invalid.", res.status)
+    }
     // Refresh one minute before PayPal's stated expiry.
     this.tokenCache = {
       token,
-      expires_at: now + Math.max(60, expiresIn - 60) * 1000,
+      expires_at: now + Math.max(0, expiresIn - 60) * 1000,
     }
     return token
   }
@@ -141,22 +178,28 @@ export class PayPalRestClient {
     }
   }
 
-  protected async request(method: string, path: string, body?: unknown): Promise<any> {
+  protected async request(method: string, path: string, body?: unknown, requestId?: string, refundExpiresAt?: number): Promise<any> {
+    if (method === "POST" && (typeof requestId !== "string" || !/^[a-f0-9]{38}$/.test(requestId))) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "PayPal POST requires an idempotency request ID.")
+    }
     const token = await this.getAccessToken()
-    const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
+    if (refundExpiresAt !== undefined && (!Number.isSafeInteger(refundExpiresAt) || refundExpiresAt <= Date.now())) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "PayPal refund authorization expired before dispatch.")
+    }
+    const { response: res, body: parsed } = await this.fetchBody(`${this.baseUrl}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
+        ...(requestId ? { "PayPal-Request-Id": requestId } : {}),
+        ...(refundExpiresAt !== undefined ? { Prefer: "return=representation" } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-    const parsed = await this.parseBody(res)
     if (!res.ok) {
       throw new PayPalApiError(
-        `PayPal ${method} ${path} failed with status ${res.status}`,
-        res.status,
-        parsed
+        `PayPal API request failed with status ${res.status}`,
+        res.status
       )
     }
     return parsed
@@ -168,6 +211,7 @@ export class PayPalRestClient {
     reference_id?: string
     custom_id?: string
     description?: string
+    request_id?: string
   }): Promise<PayPalOrder> {
     const payload: Record<string, unknown> = {
       intent: "CAPTURE",
@@ -189,22 +233,22 @@ export class PayPalRestClient {
         ...(this.options.cancel_url ? { cancel_url: this.options.cancel_url } : {}),
       }
     }
-    return this.request("POST", "/v2/checkout/orders", payload)
+    return this.request("POST", "/v2/checkout/orders", payload, input.request_id)
   }
 
   async getOrder(orderId: string): Promise<PayPalOrder> {
     return this.request("GET", `/v2/checkout/orders/${encodeURIComponent(orderId)}`)
   }
 
-  async captureOrder(orderId: string): Promise<PayPalOrder> {
-    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`)
+  async captureOrder(orderId: string, requestId?: string): Promise<PayPalOrder> {
+    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, undefined, requestId)
   }
 
-  async cancelOrder(orderId: string): Promise<PayPalOrder | null> {
-    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/cancel`)
+  async cancelOrder(orderId: string, requestId?: string): Promise<PayPalOrder | null> {
+    return this.request("POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/cancel`, undefined, requestId)
   }
 
-  async patchOrder(orderId: string, patches: unknown[]): Promise<PayPalOrder> {
+  async patchOrder(orderId: string, patches: unknown[]): Promise<PayPalOrder | null> {
     return this.request(
       "PATCH",
       `/v2/checkout/orders/${encodeURIComponent(orderId)}`,
@@ -212,11 +256,39 @@ export class PayPalRestClient {
     )
   }
 
+  async getVerifiedRefund(input: {
+    refund_id: string
+    intent_id: string
+    capture_id: string
+    amount_value: string
+    currency_code: string
+  }): Promise<{ id: string }> {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(input.refund_id) || !/^[A-Za-z0-9_-]{1,128}$/.test(input.capture_id)) {
+      throw new MedusaError(MedusaError.Types.INVALID_DATA, "Invalid PayPal refund evidence identifier.")
+    }
+    const refund: unknown = await this.request("GET", `/v2/payments/refunds/${encodeURIComponent(input.refund_id)}`)
+    const evidence = refund as {
+      id?: unknown; status?: unknown; invoice_id?: unknown; amount?: { value?: unknown; currency_code?: unknown };
+      links?: { rel?: unknown; href?: unknown }[]
+    } | null
+    const parent = `${this.baseUrl}/v2/payments/captures/${encodeURIComponent(input.capture_id)}`
+    const parents = Array.isArray(evidence?.links) ? evidence.links.filter((link) => link?.rel === "up") : []
+    if (evidence?.id !== input.refund_id || evidence.status !== "COMPLETED" || evidence.invoice_id !== input.intent_id ||
+      evidence.amount?.currency_code !== input.currency_code.toUpperCase() || evidence.amount?.value !== input.amount_value ||
+      parents.length !== 1 || parents[0].href !== parent) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "PayPal refund evidence does not match the original intent.")
+    }
+    return { id: input.refund_id }
+  }
+
   async refundCapture(input: {
     capture_id: string
     amount_value: string
     currency_code: string
-  }): Promise<{ id?: string; status?: string } & Record<string, unknown>> {
+    intent_id: string
+    expires_at: number
+    request_id?: string
+  }): Promise<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } } & Record<string, unknown>> {
     return this.request(
       "POST",
       `/v2/payments/captures/${encodeURIComponent(input.capture_id)}/refund`,
@@ -225,7 +297,10 @@ export class PayPalRestClient {
           currency_code: input.currency_code.toUpperCase(),
           value: input.amount_value,
         },
-      }
+        invoice_id: input.intent_id,
+      },
+      input.request_id,
+      input.expires_at
     )
   }
 }
