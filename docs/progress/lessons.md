@@ -1,6 +1,6 @@
 # 工程经验与回归入口
 
-2026-12-10 · V2 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
+2026-12-12 · V3 · 历史窗口：2026-11-30 至 2026-12-06；追加当前离线验证经验
 
 **历史记录最值得保留的结论：**命令退出成功不保证落库正确；服务可达也不保证业务通过。下面的入口来自历史资料，尚未在当前版本重跑。当前交付状态以[需求台账](implementation-status.md)为准。
 
@@ -69,4 +69,25 @@
 
 **L-20 · 文件名可以泄露身份。** `e81640f` 使用真实 File Local 和合成 PNG 复现顾客 ID 出现在公开列表；`cc5ca04` 把新名匿名化并写到静态目录之外。
 
-`npm run check:db -- --suite=review-http` 的八项通过，核对字节、公开目录为空及新目录清理。旧文件未改；旧交换接口仍待替换，商品页尚未接入。
+`npm run check:db -- --suite=review-http` 的八项通过，核对字节、公开目录为空及新目录清理。
+旧文件未改；旧 `/images` 交换接口已在 P0 私有媒体阶段（`0a097c7`）退役返回 410，商品页尚未接入。[P0 媒体流小结](review-media-summary.md)
+
+**L-21 · 浏览器门禁不能假设固定 Chrome 发行版路径。** 2026-12-12（`499a08e`／`e3a7dcd`），迁移至 Ubuntu 后本机无 Playwright 浏览器缓存且不存在 `/opt/google/chrome/chrome`，但存在 `/snap/bin/chromium`，固定路径假设导致浏览器回归直接启动失败。
+
+抽离 `tests/browser/harness.mjs` 按环境变量与候选路径自动发现可用 Chromium，并为每次运行分配独立 Vite 端口与临时配置目录。
+断言沉淀在 `tests/quality/browser-harness.test.mjs`，已接入 `npm run check`（`regression` 77/77 通过）与 `npm run check:browser`（`refund-admin` 5/5 通过）。
+
+**L-22 · 分块流只校验首块会泄漏超限半截响应并吞掉 404。** 2026-12-12（`e3a7dcd`），64 KiB 分块文件流若在刷出 `Content-Type` 后才在后续分块累计超过 5 MiB，或首块之后才暴露魔数不符与底层文件缺失，就会泄漏半截 `200` 响应体或把缺失吞成流异常而非 `404`。
+
+`src/api/store/products/[id]/reviews/[review_id]/media/[index]/route.ts` 改为在写出响应头前完整读入并核对 5 MiB 上限与魔数，缺文件统一返回 `404`。
+多块对抗断言沉淀在 `tests/quality/review-media-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `regression` 77/77 通过。
+
+**L-23 · 稀疏数组与前置依赖解析必须在唯一预留前拦截。** 2026-12-12（`3bdc116`／`e3a7dcd`），JavaScript 稀疏 `images` 数组会跳过 `.map`／`.forEach` 逐项校验，而未注册的文件模块容器令牌若在写入 `pending` 唯一预留行之后才报错，会把 `(customer_id, product_id)` 预留遗留在挂起状态。
+
+`src/lib/review-input.ts` 改为按索引逐位拒绝空洞元素，`src/workflows/review.ts` 在落库 `pending` 预留前先解析文件服务并在部分上传失败时补偿删除私有文件与预留行。
+对抗断言沉淀在 `tests/quality/review-media-adversarial.test.mjs`，已接入 `npm run check`，最近一次 `unit:backend` 173/173、`regression` 77/77 通过。
+
+## 变更记录
+
+- 2026-12-12：新增 `L-21 浏览器门禁不能假设固定 Chrome 发行版路径`、`L-22 分块流只校验首块会泄漏超限半截响应并吞掉 404`、`L-23 稀疏数组与前置依赖解析必须在唯一预留前拦截`，同步 `L-20 文件名可以泄露身份`的旧接口退役状态。
+- 2026-12-10：建立历史经验表与当前执行窗口证据汇编。
