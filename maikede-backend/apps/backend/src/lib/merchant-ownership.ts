@@ -17,8 +17,10 @@ export const DEFAULT_SELF_MERCHANT: MerchantDescriptor = Object.freeze({
   is_self_operated: true,
 })
 
-const MERCHANT_ID_PATTERN = /^merch_[a-z0-9][a-z0-9_-]{2,63}$/
-const MERCHANT_CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{2,63}$/
+export type MerchantSite = "international" | "cn_reserved"
+
+export const MERCHANT_ID_PATTERN = /^merch_[a-z0-9][a-z0-9_-]{2,63}$/
+export const MERCHANT_CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{2,63}$/
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false

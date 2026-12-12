@@ -1,6 +1,19 @@
 import { authenticate, configureStoreSearch, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
-import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { MedusaError, PolicyOperation } from "@medusajs/framework/utils"
+import type { AuthenticatedMedusaRequest, MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys, MedusaError, PolicyOperation } from "@medusajs/framework/utils"
+import {
+  findForbiddenProductPayloadReason,
+  isOperatorInAnyEnv,
+  readInquiries,
+  readMerchantWorkspace,
+  readPlatformGovernance,
+  readProductAuditStatus,
+  readSalesReports,
+  requireAuthenticatedAdminSession,
+  writeInquiries,
+  writeMerchantWorkspace,
+  writePlatformGovernance,
+} from "../lib/operator-roles"
 import { exceedsReviewRequestByteLimit, MAX_REVIEW_REQUEST_BYTES } from "../lib/review-input"
 import { operatorPolicy } from "./auth/operator-policy"
 import { moderateProductQuestions, readProductQuestions } from "./admin/product-questions/permission"
@@ -36,6 +49,83 @@ export function enforceReviewPayloadLimit(req: MedusaRequest, res: MedusaRespons
     return
   }
   next()
+}
+
+export function setPrivateNoStore(_req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  res.setHeader("Cache-Control", "private, no-store")
+  res.setHeader("Vary", "Authorization, Cookie")
+  next()
+}
+
+export async function guardPlatformProductAuditMetadata(
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: MedusaNextFunction
+) {
+  try {
+    const auth = (req as AuthenticatedMedusaRequest).auth_context
+    const actorId =
+      auth?.actor_type === "user" && typeof auth.actor_id === "string" ? auth.actor_id : null
+    const candidates = [req.body, (req as unknown as { validatedBody?: unknown }).validatedBody]
+    for (const candidate of candidates) {
+      const forbiddenReason = findForbiddenProductPayloadReason(candidate, actorId)
+      if (forbiddenReason) {
+        return next(new MedusaError(MedusaError.Types.FORBIDDEN, forbiddenReason))
+      }
+    }
+
+    const isPlatformWriter = Boolean(
+      actorId && isOperatorInAnyEnv(actorId, ["PLATFORM_ADMIN_WRITE_IDS"])
+    )
+    if (!isPlatformWriter && req.scope && typeof req.scope.resolve === "function") {
+      const publishTargetIds = new Set<string>()
+      const singleId = typeof req.params?.id === "string" ? req.params.id.trim() : ""
+      for (const candidate of candidates) {
+        if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue
+        const rec = candidate as Record<string, unknown>
+        if (singleId && rec.status === "published") {
+          publishTargetIds.add(singleId)
+        }
+        if (Array.isArray(rec.update)) {
+          for (const item of rec.update) {
+            if (
+              item &&
+              typeof item === "object" &&
+              !Array.isArray(item) &&
+              (item as Record<string, unknown>).status === "published" &&
+              typeof (item as Record<string, unknown>).id === "string"
+            ) {
+              publishTargetIds.add(((item as Record<string, unknown>).id as string).trim())
+            }
+          }
+        }
+      }
+      if (publishTargetIds.size > 0) {
+        const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+        const { data: existingProducts } = await query.graph({
+          entity: "product",
+          fields: ["id", "metadata"],
+          filters: { id: [...publishTargetIds] },
+        })
+        for (const prod of Array.isArray(existingProducts) ? existingProducts : []) {
+          const auditStatus = readProductAuditStatus(
+            (prod?.metadata ?? null) as Record<string, unknown> | null
+          )
+          if (auditStatus === "pending" || auditStatus === "rejected") {
+            return next(
+              new MedusaError(
+                MedusaError.Types.FORBIDDEN,
+                `Product ${prod.id} has platform_audit_status=${auditStatus} and requires platform governance approval before publishing`
+              )
+            )
+          }
+        }
+      }
+    }
+    return next()
+  } catch (err) {
+    return next(err)
+  }
 }
 
 export function denyStoreCustomerMetadata(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
@@ -96,6 +186,56 @@ export default defineMiddlewares({
       methods: ["GET"],
       middlewares: [authenticate("user", ["session", "bearer"]), authorizeMerchantRead],
     },
+    {
+      matcher: "/admin/operator-session/capabilities",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), requireAuthenticatedAdminSession],
+    },
+    {
+      matcher: "/admin/reports/sales",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readSalesReports],
+    },
+    {
+      matcher: "/admin/merchant-workspace/overview",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readMerchantWorkspace],
+    },
+    {
+      matcher: "/admin/merchant-workspace/products/:id/submit-audit",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), writeMerchantWorkspace],
+    },
+    {
+      matcher: "/admin/platform/product-audits",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readPlatformGovernance],
+    },
+    {
+      matcher: "/admin/platform/product-audits/:id",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), writePlatformGovernance],
+    },
+    {
+      matcher: "/admin/inquiries",
+      methods: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readInquiries, setPrivateNoStore],
+    },
+    {
+      matcher: "/admin/inquiries/:id/quote",
+      methods: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"]), writeInquiries, setPrivateNoStore],
+    },
+    {
+      matcher: "/admin/custom",
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      middlewares: [authenticate("user", ["session", "bearer"]), readPlatformGovernance, setPrivateNoStore],
+    },
+    ...["/admin/products", "/admin/products/:id", "/admin/products/batch"].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
+      middlewares: [authenticate("user", ["session", "bearer"]), guardPlatformProductAuditMetadata],
+    })),
     {
       matcher: "/admin/after-sales",
       methods: ["GET"],
